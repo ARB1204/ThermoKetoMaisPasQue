@@ -137,3 +137,18 @@ def test_log_ocr_event_appends_structured_line(tmp_path: Path):
     assert "page=12" in content
     assert "OCR_OK" in content
     assert "420 chars" in content
+
+
+def test_normalize_recipe_derives_id_from_french_title_not_drifting_llm_id():
+    rec = er.normalize_recipe(
+        {
+            "id": "drifting-llm-slug-v2",
+            "title": "Velouté de courgettes",
+            "ingredients": [{"section": "Principal", "name": "Courgettes", "qty": 500, "unit": "g"}],
+            "steps": [{"instruction": "Cuire 15 min", "timeSec": 900, "temp": "100°C", "speed": "2", "reverse": False}],
+        },
+        source="Livre",
+        notebook_tag="Notebook TMX",
+    )
+    assert rec is not None
+    assert rec["id"] == "veloute-de-courgettes"

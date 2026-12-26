@@ -65,3 +65,9 @@ def test_index_html_has_required_pwa_schema_security_and_copyright():
     for illus in ["plat", "soupe", "poisson", "cake", "chocolat", "millefeuille", "pain", "beurre"]:
         assert illus in html, f"Missing illustration handler: {illus}"
     assert "https://cdn" not in html and "fonts.googleapis" not in html
+
+
+def test_index_html_coerces_and_escapes_active_servings():
+    html = INDEX.read_text(encoding="utf-8")
+    assert "Math.max(1, parseInt(found.servings, 10) || 4)" in html
+    assert "escapeHtml(String(state.activeServings))" in html

@@ -86,36 +86,37 @@ func recognizeText(in image: CGImage) throws -> String {
     }
 
     // Vision coordinates: origin at bottom-left (higher midY = closer to top of page).
-    let sorted = observations.sorted { a, b in
-        let ay = a.boundingBox.midY
-        let by = b.boundingBox.midY
-        if abs(ay - by) > 0.012 {
-            return ay > by
+    // Sort strictly by midY descending first (strict weak ordering), then group lines and sort each line by minX.
+    let byY = observations.sorted { $0.boundingBox.midY > $1.boundingBox.midY }
+
+    var lineGroups: [[VNRecognizedTextObservation]] = []
+    var currentGroup: [VNRecognizedTextObservation] = []
+    var anchorY: CGFloat? = nil
+
+    for obs in byY {
+        let y = obs.boundingBox.midY
+        if let prevY = anchorY, abs(prevY - y) <= 0.012 {
+            currentGroup.append(obs)
+        } else {
+            if !currentGroup.isEmpty {
+                lineGroups.append(currentGroup)
+            }
+            currentGroup = [obs]
+            anchorY = y
         }
-        return a.boundingBox.minX < b.boundingBox.minX
+    }
+    if !currentGroup.isEmpty {
+        lineGroups.append(currentGroup)
     }
 
     var lines: [String] = []
-    var currentLine: [String] = []
-    var lastY: CGFloat? = nil
-
-    for obs in sorted {
-        guard let candidate = obs.topCandidates(1).first else { continue }
-        let text = candidate.string.trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.isEmpty { continue }
-        let y = obs.boundingBox.midY
-        if let prevY = lastY, abs(prevY - y) <= 0.012 {
-            currentLine.append(text)
-        } else {
-            if !currentLine.isEmpty {
-                lines.append(currentLine.joined(separator: " "))
-            }
-            currentLine = [text]
-            lastY = y
+    for group in lineGroups {
+        let sortedLine = group.sorted { $0.boundingBox.minX < $1.boundingBox.minX }
+        let parts = sortedLine.compactMap { $0.topCandidates(1).first?.string.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        if !parts.isEmpty {
+            lines.append(parts.joined(separator: " "))
         }
-    }
-    if !currentLine.isEmpty {
-        lines.append(currentLine.joined(separator: " "))
     }
     return lines.joined(separator: "\n")
 }

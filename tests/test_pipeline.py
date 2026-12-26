@@ -204,3 +204,93 @@ def test_pipeline_dry_run_on_real_library(tmp_path: Path):
     ])
     assert rc == 0
     assert not recipes_db.exists()
+
+
+def test_pipeline_does_not_advance_checkpoint_on_ollama_failure(tmp_path: Path):
+    pdfs_root = tmp_path / "tmx_pdfs"
+    epub = pdfs_root / "keto" / "FailKeto.epub"
+    chapters = [
+        (
+            f"Plat {i}",
+            f"Ingrédients (4 personnes) : 300 g de poulet, 50 g de beurre, 100 ml de crème fraîche entière. "
+            f"Préparation : 10 min. Cuisson : 15 min / 100°C / vitesse 1. Étape détaillée {i}.",
+        )
+        for i in range(4)
+    ]
+    _make_test_epub(epub, chapters)
+
+    recipes_db = tmp_path / "recipes.json"
+    checkpoint = tmp_path / "cp.json"
+    ocr_log = tmp_path / "needs_ocr.log"
+
+    calls = {"n": 0}
+
+    def flaky_extract(text, source_name, notebook_tag, model, base_url, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return [
+                er.normalize_recipe(
+                    {
+                        "title": "Plat 0",
+                        "ingredients": [{"section": "Principal", "name": "Poulet", "qty": 300, "unit": "g"}],
+                        "steps": [{"instruction": "Cuire", "timeSec": 900, "temp": "100°C", "speed": "1", "reverse": False}],
+                    },
+                    source=source_name,
+                    notebook_tag=notebook_tag,
+                )
+            ]
+        raise RuntimeError("Connection refused to Ollama")
+
+    with patch("extract_recipes.select_ollama_model", return_value="qwen2.5:7b"), patch(
+        "extract_recipes.call_ollama_extract", side_effect=flaky_extract
+    ):
+        rc = er.run_pipeline([
+            "--root", str(pdfs_root),
+            "--recipes", str(recipes_db),
+            "--checkpoint", str(checkpoint),
+            "--ocr-log", str(ocr_log),
+        ])
+
+    assert calls["n"] == 2
+    assert rc != 0
+    cp = er.load_checkpoint(checkpoint)
+    assert cp["keto/FailKeto.epub"]["status"] == "in_progress"
+    assert cp["keto/FailKeto.epub"]["last_unit_index"] == 0
+
+
+def test_pipeline_processes_pdf_in_bounded_chunks(tmp_path: Path):
+    pdfs_root = tmp_path / "tmx_pdfs"
+    pdf_path = pdfs_root / "tmx" / "BigScanned.pdf"
+    pdf_path.parent.mkdir(parents=True, exist_ok=True)
+    pdf_path.write_bytes(b"%PDF-1.4\n")
+
+    recipes_db = tmp_path / "recipes.json"
+    checkpoint = tmp_path / "cp.json"
+    ocr_log = tmp_path / "needs_ocr.log"
+
+    observed_max_units: list[int | None] = []
+
+    def fake_pdf_units(pdf_path, rel_path, ocr_bin, enable_ocr, ocr_log_path, start_index=0, max_units=None, **kwargs):
+        observed_max_units.append(max_units)
+        total = 20
+        if start_index >= total:
+            return []
+        end = total if max_units is None else min(total, start_index + max_units)
+        return [
+            er.TextUnit(index=i, total=total, label=f"page {i + 1}", text="Page blanche", used_ocr=False)
+            for i in range(start_index, end)
+        ]
+
+    with patch("extract_recipes.select_ollama_model", return_value="qwen2.5:7b"), patch(
+        "extract_recipes.extract_pdf_units", side_effect=fake_pdf_units
+    ):
+        rc = er.run_pipeline([
+            "--root", str(pdfs_root),
+            "--recipes", str(recipes_db),
+            "--checkpoint", str(checkpoint),
+            "--ocr-log", str(ocr_log),
+        ])
+
+    assert rc == 0
+    assert len(observed_max_units) >= 2, "Large PDF must be extracted in multiple bounded chunks, not all at once"
+    assert all(m is not None and m <= 12 for m in observed_max_units)

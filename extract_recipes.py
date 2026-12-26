@@ -20,6 +20,7 @@ import sys
 import time
 import unicodedata
 import urllib.error
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
@@ -322,7 +323,7 @@ def normalize_recipe(raw: Any, source: str, notebook_tag: str) -> dict[str, Any]
     illustration = _infer_illustration(raw.get("illustration"), category, title)
     difficulty = _normalize_difficulty(raw.get("difficulty"))
 
-    rec_id = slugify(str(raw.get("id") or "")) or slugify(title)
+    rec_id = slugify(title) or slugify(str(raw.get("id") or ""))
     if not rec_id:
         return None
 
@@ -820,7 +821,8 @@ def _parse_opf_spine(read_member: Any, member_list: list[str]) -> list[str]:
             manifest: dict[str, tuple[str, str]] = {}
             for elem in opf_root.iter():
                 if elem.tag.endswith("item") and elem.attrib.get("id") and elem.attrib.get("href"):
-                    href = posixpath.normpath(posixpath.join(opf_dir, elem.attrib["href"])) if opf_dir else elem.attrib["href"]
+                    raw_href = urllib.parse.unquote(elem.attrib["href"].split("#", 1)[0])
+                    href = posixpath.normpath(posixpath.join(opf_dir, raw_href)) if opf_dir else raw_href
                     media_type = elem.attrib.get("media-type", "")
                     manifest[elem.attrib["id"]] = (href, media_type)
             for elem in opf_root.iter():
@@ -845,39 +847,43 @@ def extract_epub_units(epub_path: Path, max_chars: int = 3800) -> list[TextUnit]
     """Extract ordered text chunks from either a zipped .epub file or an unpacked .epub directory."""
     raw_sections: list[tuple[str, str]] = []
 
-    if epub_path.is_dir():
-        nested_epubs = sorted(p for p in epub_path.iterdir() if p.is_file() and p.suffix.lower() == ".epub")
-        if nested_epubs and not (epub_path / "META-INF" / "container.xml").is_file():
-            return extract_epub_units(nested_epubs[0], max_chars=max_chars)
-        member_list = sorted(
-            p.relative_to(epub_path).as_posix()
-            for p in epub_path.rglob("*")
-            if p.is_file()
-        )
-        spine_paths = _parse_opf_spine(lambda rel: (epub_path / rel).read_bytes(), member_list)
-        for sp in spine_paths:
-            target = epub_path / sp
-            if not target.is_file():
-                continue
-            txt = _html_to_text(target.read_bytes())
-            if txt.strip():
-                raw_sections.append((posixpath.basename(sp), txt))
-    else:
-        with zipfile.ZipFile(epub_path, "r") as zf:
-            names = zf.namelist()
-            name_lookup = {n: n for n in names}
-            spine_paths = _parse_opf_spine(lambda rel: zf.read(rel), names)
+    try:
+        if epub_path.is_dir():
+            nested_epubs = sorted(p for p in epub_path.iterdir() if p.is_file() and p.suffix.lower() == ".epub")
+            if nested_epubs and not (epub_path / "META-INF" / "container.xml").is_file():
+                return extract_epub_units(nested_epubs[0], max_chars=max_chars)
+            member_list = sorted(
+                p.relative_to(epub_path).as_posix()
+                for p in epub_path.rglob("*")
+                if p.is_file()
+            )
+            spine_paths = _parse_opf_spine(lambda rel: (epub_path / rel).read_bytes(), member_list)
             for sp in spine_paths:
-                member = name_lookup.get(sp)
-                if not member:
-                    # Fallback case-insensitive match
-                    low_sp = sp.lower()
-                    member = next((n for n in names if n.lower() == low_sp), None)
-                if not member:
+                target = epub_path / sp
+                if not target.is_file():
                     continue
-                txt = _html_to_text(zf.read(member))
+                txt = _html_to_text(target.read_bytes())
                 if txt.strip():
-                    raw_sections.append((posixpath.basename(member), txt))
+                    raw_sections.append((posixpath.basename(sp), txt))
+        else:
+            with zipfile.ZipFile(epub_path, "r") as zf:
+                names = zf.namelist()
+                name_lookup = {n: n for n in names}
+                spine_paths = _parse_opf_spine(lambda rel: zf.read(rel), names)
+                for sp in spine_paths:
+                    member = name_lookup.get(sp)
+                    if not member:
+                        # Fallback case-insensitive match
+                        low_sp = sp.lower()
+                        member = next((n for n in names if n.lower() == low_sp), None)
+                    if not member:
+                        continue
+                    txt = _html_to_text(zf.read(member))
+                    if txt.strip():
+                        raw_sections.append((posixpath.basename(member), txt))
+    except (zipfile.BadZipFile, OSError, KeyError, ET.ParseError) as exc:
+        print(f"[ThermoKeto] EPUB illisible ({epub_path.name}) : {exc}", file=sys.stderr)
+        return []
 
     chunked_items: list[tuple[str, str]] = []
     for sec_label, sec_text in raw_sections:
@@ -1226,10 +1232,13 @@ def run_pipeline(argv: list[str] | None = None) -> int:
 
     units_processed_total = 0
     recipes_added_total = 0
+    ollama_aborted = False
+    consecutive_ollama_errors = 0
+    pdf_chunk_size = 8
 
     try:
         for sf in files:
-            if stop_requested:
+            if stop_requested or ollama_aborted:
                 break
             if args.max_units is not None and units_processed_total >= args.max_units:
                 break
@@ -1247,92 +1256,145 @@ def run_pipeline(argv: list[str] | None = None) -> int:
 
             print(f"\n[LIVRE] {sf.rel_path} ({sf.kind}, reprise à l'unité {start_idx})")
 
-            if sf.kind == "pdf":
-                # Fetch +1 extra unit when available so 2-page sliding window can inspect page i+1
-                fetch_limit = None if remaining_budget is None else remaining_budget + 1
-                units = extract_pdf_units(
-                    sf.abs_path,
-                    rel_path=sf.rel_path,
-                    ocr_bin=args.ocr_bin,
-                    enable_ocr=not args.no_ocr,
-                    ocr_log_path=args.ocr_log,
-                    start_index=start_idx,
-                    max_units=fetch_limit,
-                )
-            else:
-                all_epub_units = extract_epub_units(sf.abs_path)
-                units = [u for u in all_epub_units if u.index >= start_idx]
-
-            if not units:
-                checkpoint[sf.rel_path] = {
-                    "status": "completed" if start_idx > 0 else "error",
-                    "fingerprint": _file_fingerprint(sf.abs_path),
-                    "total_units": cp_entry.get("total_units", 0),
-                    "last_unit_index": cp_entry.get("last_unit_index", -1),
-                    "ocr_pages": cp_entry.get("ocr_pages", []),
-                    "recipes_extracted": cp_entry.get("recipes_extracted", 0),
-                    "updated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                }
-                save_checkpoint_atomic(args.checkpoint, checkpoint)
-                continue
-
-            total_units = units[0].total
             ocr_pages: list[int] = list(cp_entry.get("ocr_pages") or [])
             file_recipes = int(cp_entry.get("recipes_extracted", 0))
 
-            for pos, unit in enumerate(units):
-                if stop_requested:
-                    break
-                if args.max_units is not None and units_processed_total >= args.max_units:
-                    break
+            if sf.kind != "pdf":
+                all_epub_units = extract_epub_units(sf.abs_path)
+                unit_batches: list[tuple[list[TextUnit], int]] = []
+                remaining_epub = [u for u in all_epub_units if u.index >= start_idx]
+                if remaining_epub:
+                    unit_batches.append((remaining_epub, len(remaining_epub)))
+            else:
+                unit_batches = []
 
-                if unit.used_ocr and (unit.index + 1) not in ocr_pages:
-                    ocr_pages.append(unit.index + 1)
+            def _process_batch(units_batch: list[TextUnit], process_count: int) -> bool:
+                """Process up to process_count items from units_batch. Returns False to stop file."""
+                nonlocal units_processed_total, recipes_added_total, consecutive_ollama_errors, ollama_aborted, file_recipes
+                total_units = units_batch[0].total
+                for pos in range(min(process_count, len(units_batch))):
+                    unit = units_batch[pos]
+                    if stop_requested or ollama_aborted:
+                        return False
+                    if args.max_units is not None and units_processed_total >= args.max_units:
+                        return False
 
-                # For PDFs, pair with next page text to avoid slicing 2-page recipes in half
-                excerpt = unit.text
-                if sf.kind == "pdf" and pos + 1 < len(units):
-                    nxt = units[pos + 1]
-                    if nxt.text and len(excerpt) + len(nxt.text) <= 4500:
-                        excerpt = f"{excerpt}\n\n--- SUITE PAGE SUIVANTE ---\n\n{nxt.text}"
+                    if unit.used_ocr and (unit.index + 1) not in ocr_pages:
+                        ocr_pages.append(unit.index + 1)
 
-                added_here = 0
-                if is_likely_recipe_text(excerpt):
-                    try:
-                        extracted = call_ollama_extract(
-                            text=excerpt,
-                            source_name=sf.source_name,
-                            notebook_tag=sf.notebook_tag,
-                            model=model,
-                            base_url=args.ollama_url,
-                        )
-                        if extracted:
-                            added_here, dup_here = append_recipes_atomic(args.recipes, extracted)
-                            file_recipes += added_here
-                            recipes_added_total += added_here
-                            if args.verbose or added_here > 0:
-                                titles = ", ".join(r["title"] for r in extracted[:3])
-                                print(f"  [{unit.label}/{total_units}] +{added_here} recette(s) ({dup_here} doublon(s)) : {titles}")
-                    except Exception as exc:
-                        print(f"  [{unit.label}/{total_units}] Erreur Ollama : {exc}", file=sys.stderr)
-                elif args.verbose:
-                    print(f"  [{unit.label}/{total_units}] Ignoré (hors recette)")
+                    excerpt = unit.text
+                    if sf.kind == "pdf" and pos + 1 < len(units_batch):
+                        nxt = units_batch[pos + 1]
+                        if nxt.text and len(excerpt) + len(nxt.text) <= 4500:
+                            excerpt = f"{excerpt}\n\n--- SUITE PAGE SUIVANTE ---\n\n{nxt.text}"
 
-                units_processed_total += 1
-                is_done = unit.index >= total_units - 1
-                checkpoint[sf.rel_path] = {
-                    "status": "completed" if is_done else "in_progress",
-                    "fingerprint": _file_fingerprint(sf.abs_path),
-                    "total_units": total_units,
-                    "last_unit_index": unit.index,
-                    "ocr_pages": sorted(set(ocr_pages)),
-                    "recipes_extracted": file_recipes,
-                    "updated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                }
-                save_checkpoint_atomic(args.checkpoint, checkpoint)
+                    if is_likely_recipe_text(excerpt):
+                        try:
+                            extracted = call_ollama_extract(
+                                text=excerpt,
+                                source_name=sf.source_name,
+                                notebook_tag=sf.notebook_tag,
+                                model=model,
+                                base_url=args.ollama_url,
+                            )
+                            consecutive_ollama_errors = 0
+                            if extracted:
+                                added_here, dup_here = append_recipes_atomic(args.recipes, extracted)
+                                file_recipes += added_here
+                                recipes_added_total += added_here
+                                if args.verbose or added_here > 0:
+                                    titles = ", ".join(r["title"] for r in extracted[:3])
+                                    print(f"  [{unit.label}/{total_units}] +{added_here} recette(s) ({dup_here} doublon(s)) : {titles}")
+                        except Exception as exc:
+                            consecutive_ollama_errors += 1
+                            print(f"  [{unit.label}/{total_units}] Erreur Ollama : {exc}", file=sys.stderr)
+                            # Do NOT advance checkpoint past a failed unit; abort cleanly to prevent data loss
+                            ollama_aborted = True
+                            return False
+                    elif args.verbose:
+                        print(f"  [{unit.label}/{total_units}] Ignoré (hors recette)")
+
+                    units_processed_total += 1
+                    is_done = unit.index >= total_units - 1
+                    checkpoint[sf.rel_path] = {
+                        "status": "completed" if is_done else "in_progress",
+                        "fingerprint": _file_fingerprint(sf.abs_path),
+                        "total_units": total_units,
+                        "last_unit_index": unit.index,
+                        "ocr_pages": sorted(set(ocr_pages)),
+                        "recipes_extracted": file_recipes,
+                        "updated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                    }
+                    save_checkpoint_atomic(args.checkpoint, checkpoint)
+                return True
+
+            if sf.kind == "pdf":
+                cursor = start_idx
+                saw_any = False
+                while not stop_requested and not ollama_aborted:
+                    rem = None if args.max_units is None else max(0, args.max_units - units_processed_total)
+                    if rem == 0:
+                        break
+                    step_count = pdf_chunk_size if rem is None else min(pdf_chunk_size, rem)
+                    # Fetch +1 lookahead page for 2-page sliding window without OCRing the entire PDF eagerly
+                    batch = extract_pdf_units(
+                        sf.abs_path,
+                        rel_path=sf.rel_path,
+                        ocr_bin=args.ocr_bin,
+                        enable_ocr=not args.no_ocr,
+                        ocr_log_path=args.ocr_log,
+                        start_index=cursor,
+                        max_units=step_count + 1,
+                    )
+                    if not batch:
+                        if not saw_any:
+                            checkpoint[sf.rel_path] = {
+                                "status": "error",
+                                "fingerprint": _file_fingerprint(sf.abs_path),
+                                "total_units": cp_entry.get("total_units", 0),
+                                "last_unit_index": cp_entry.get("last_unit_index", -1),
+                                "ocr_pages": sorted(set(ocr_pages)),
+                                "recipes_extracted": file_recipes,
+                                "updated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                            }
+                            save_checkpoint_atomic(args.checkpoint, checkpoint)
+                        break
+                    saw_any = True
+                    to_process = min(step_count, len(batch))
+                    keep_going = _process_batch(batch, to_process)
+                    if not keep_going:
+                        break
+                    last_done = batch[to_process - 1].index
+                    if last_done >= batch[0].total - 1:
+                        break
+                    cursor = last_done + 1
+            else:
+                if not unit_batches:
+                    checkpoint[sf.rel_path] = {
+                        "status": "completed" if start_idx > 0 else "error",
+                        "fingerprint": _file_fingerprint(sf.abs_path),
+                        "total_units": cp_entry.get("total_units", 0),
+                        "last_unit_index": cp_entry.get("last_unit_index", -1),
+                        "ocr_pages": sorted(set(ocr_pages)),
+                        "recipes_extracted": file_recipes,
+                        "updated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                    }
+                    save_checkpoint_atomic(args.checkpoint, checkpoint)
+                    continue
+                for batch, count in unit_batches:
+                    if not _process_batch(batch, count):
+                        break
     finally:
         signal.signal(signal.SIGINT, prev_sigint)
         signal.signal(signal.SIGTERM, prev_sigterm)
+
+    if ollama_aborted:
+        print(
+            f"\n[ThermoKeto] Arrêté sur erreur Ollama (checkpoint préservé) : "
+            f"{units_processed_total} unité(s) traitée(s), +{recipes_added_total} nouvelle(s) recette(s).",
+            file=sys.stderr,
+        )
+        return 2
 
     print(
         f"\n[ThermoKeto] Terminé ({'interrompu proprement' if stop_requested else 'OK'}) : "

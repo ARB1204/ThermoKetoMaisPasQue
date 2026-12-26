@@ -148,3 +148,30 @@ def test_is_likely_recipe_text():
         "2. Ajouter le cheddar et mixer 30 sec / vitesse 8.\n"
     )
     assert er.is_likely_recipe_text(recipe_text) is True
+
+
+def test_extract_epub_units_handles_corrupt_epub_and_percent_encoded_href(tmp_path: Path):
+    import zipfile
+
+    bad_epub = tmp_path / "corrupt.epub"
+    bad_epub.write_bytes(b"NOT A ZIP ARCHIVE")
+    assert er.extract_epub_units(bad_epub) == []
+
+    encoded_epub = tmp_path / "encoded.epub"
+    with zipfile.ZipFile(encoded_epub, "w") as zf:
+        zf.writestr(
+            "META-INF/container.xml",
+            '<?xml version="1.0"?><container><rootfiles><rootfile full-path="OEBPS/content.opf"/></rootfiles></container>',
+        )
+        zf.writestr(
+            "OEBPS/content.opf",
+            '<package><manifest><item id="c1" href="chapitre%201%20%C3%A9t%C3%A9.xhtml#top" media-type="application/xhtml+xml"/></manifest>'
+            '<spine><itemref idref="c1"/></spine></package>',
+        )
+        zf.writestr(
+            "OEBPS/chapitre 1 été.xhtml",
+            "<html><body><h1>Soupe d'été</h1><p>Ingrédients : 500 g de tomates, sel.</p></body></html>",
+        )
+    units = er.extract_epub_units(encoded_epub)
+    assert len(units) == 1
+    assert "Soupe d'été" in units[0].text

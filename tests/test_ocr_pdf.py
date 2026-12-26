@@ -43,3 +43,8 @@ def test_ocr_binary_fails_cleanly_on_missing_file():
     )
     assert proc.returncode != 0
     assert proc.stderr.strip() != ""
+
+
+def test_ocr_swift_uses_strict_weak_ordering_for_line_sorting():
+    src = (ROOT / "ocr_pdf.swift").read_text(encoding="utf-8")
+    assert "if abs(ay - by) >" not in src, "Non-transitive comparator violates Swift strict weak ordering"
