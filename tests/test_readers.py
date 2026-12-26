@@ -1,0 +1,150 @@
+import json
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+import extract_recipes as er
+
+ROOT = Path(__file__).resolve().parent.parent
+TMX_PDFS = ROOT / "tmx_pdfs"
+
+
+def test_discover_source_files_finds_pdfs_uppercase_pdf_and_both_epub_kinds():
+    all_files = er.discover_source_files(TMX_PDFS, source_filter="all")
+    assert len(all_files) >= 140
+    rel_paths = [f.rel_path for f in all_files]
+    assert any(p.endswith("Thermomix et vous 25.PDF") for p in rel_paths)
+    assert any(f.kind == "epub_file" for f in all_files)
+    assert any("Challenge" in p and p.endswith(".epub") for p in rel_paths)
+    assert not any(p.lower().endswith((".xlsx", ".rtf", ".ds_store", ".nfo")) for p in rel_paths)
+
+    keto_files = er.discover_source_files(TMX_PDFS, source_filter="keto")
+    assert len(keto_files) == 10
+    assert all(f.notebook_tag == "Notebook Keto" for f in keto_files)
+
+    tmx_files = er.discover_source_files(TMX_PDFS, source_filter="tmx")
+    assert len(tmx_files) >= 130
+    assert all(f.notebook_tag == "Notebook TMX" for f in tmx_files)
+
+
+def test_extract_epub_units_zip_nested_and_unpacked_dir(tmp_path: Path):
+    keto_files = er.discover_source_files(TMX_PDFS, source_filter="keto")
+    zip_epub = next(f for f in keto_files if f.kind == "epub_file" and "50 Nuances" in f.source_name)
+    nested_epub = next(f for f in keto_files if "Challenge" in f.rel_path)
+
+    zip_units = er.extract_epub_units(zip_epub.abs_path, max_chars=3800)
+    assert len(zip_units) >= 5
+    assert all(len(u.text) <= 4500 for u in zip_units)
+    assert any("gras" in u.text.lower() or "recette" in u.text.lower() or "beurre" in u.text.lower() for u in zip_units)
+
+    nested_units = er.extract_epub_units(nested_epub.abs_path, max_chars=3800)
+    assert len(nested_units) >= 5
+    assert any(len(u.text.strip()) > 100 for u in nested_units)
+
+    # Also verify genuine unpacked Apple Books .epub directory bundle
+    unpacked = tmp_path / "keto" / "AppleBooks.epub"
+    (unpacked / "META-INF").mkdir(parents=True)
+    (unpacked / "META-INF" / "container.xml").write_text(
+        '<?xml version="1.0"?><container><rootfiles><rootfile full-path="content.opf"/></rootfiles></container>',
+        encoding="utf-8",
+    )
+    (unpacked / "content.opf").write_text(
+        '<package><manifest><item id="c1" href="ch1.xhtml" media-type="application/xhtml+xml"/></manifest>'
+        '<spine><itemref idref="c1"/></spine></package>',
+        encoding="utf-8",
+    )
+    (unpacked / "ch1.xhtml").write_text(
+        "<html><body><h1>Omelette Keto</h1><p>Ingrédients : 3 oeufs, 20 g de beurre, sel et poivre.</p></body></html>",
+        encoding="utf-8",
+    )
+    discovered = er.discover_source_files(tmp_path, source_filter="keto")
+    assert len(discovered) == 1 and discovered[0].kind == "epub_dir"
+    unpacked_units = er.extract_epub_units(discovered[0].abs_path)
+    assert len(unpacked_units) == 1
+    assert "Omelette Keto" in unpacked_units[0].text
+
+
+def test_needs_ocr_heuristic():
+    assert er.needs_ocr_heuristic("") is True
+    assert er.needs_ocr_heuristic("   \n 12  \n ") is True
+    assert er.needs_ocr_heuristic("\x00\x01\x02\x03\x04\x05" * 20) is True
+    normal = "Velouté de courgettes au fromage frais. Ingrédients : 500 g de courgettes, 100 g de crème fraîche, 1 gousse d'ail. Mettre dans le bol et mixer 10 sec / vitesse 5."
+    assert er.needs_ocr_heuristic(normal) is False
+
+
+def test_extract_pdf_units_triggers_ocr_and_logs_needs_ocr(tmp_path: Path):
+    fake_pdf = tmp_path / "scanned.pdf"
+    fake_pdf.write_bytes(b"%PDF-1.4\n")
+    ocr_log = tmp_path / "needs_ocr.log"
+    fake_ocr_bin = tmp_path / "ocr_pdf"
+    fake_ocr_bin.write_text("#!/bin/sh\n", encoding="utf-8")
+
+    mock_page = MagicMock()
+    mock_page.extract_text.return_value = "  12 "
+    mock_reader = MagicMock()
+    mock_reader.pages = [mock_page]
+
+    ocr_stdout = json.dumps({
+        "pages": {"1": "Velouté de courgettes\nIngrédients : 500 g de courgettes, 200 g d'eau.\nCuire 15 min / 100°C / vitesse 2."},
+        "errors": {},
+    })
+    mock_proc = MagicMock(returncode=0, stdout=ocr_stdout, stderr="")
+
+    with patch("extract_recipes.PdfReader", return_value=mock_reader), patch("extract_recipes.subprocess.run", return_value=mock_proc):
+        units = er.extract_pdf_units(
+            fake_pdf,
+            rel_path="tmx/scanned.pdf",
+            ocr_bin=fake_ocr_bin,
+            enable_ocr=True,
+            ocr_log_path=ocr_log,
+        )
+    assert len(units) == 1
+    assert units[0].used_ocr is True
+    assert "Velouté de courgettes" in units[0].text
+    log_text = ocr_log.read_text(encoding="utf-8")
+    assert "tmx/scanned.pdf" in log_text and "OCR_OK" in log_text
+
+    # Verify --no-ocr logs SKIPPED_NO_OCR
+    ocr_log2 = tmp_path / "needs_ocr_disabled.log"
+    with patch("extract_recipes.PdfReader", return_value=mock_reader):
+        units2 = er.extract_pdf_units(
+            fake_pdf,
+            rel_path="tmx/scanned.pdf",
+            ocr_bin=fake_ocr_bin,
+            enable_ocr=False,
+            ocr_log_path=ocr_log2,
+        )
+    assert len(units2) == 1
+    assert units2[0].used_ocr is False
+    assert "SKIPPED_NO_OCR" in ocr_log2.read_text(encoding="utf-8")
+
+
+def test_extract_pdf_units_handles_corrupted_pdf_gracefully(tmp_path: Path):
+    bad_pdf = tmp_path / "corrupt.pdf"
+    bad_pdf.write_bytes(b"NOT A REAL PDF AT ALL")
+    ocr_log = tmp_path / "needs_ocr.log"
+
+    units = er.extract_pdf_units(
+        bad_pdf,
+        rel_path="tmx/corrupt.pdf",
+        ocr_bin=None,
+        enable_ocr=True,
+        ocr_log_path=ocr_log,
+    )
+    assert units == []
+    assert "PDF_ERROR" in ocr_log.read_text(encoding="utf-8")
+
+
+def test_is_likely_recipe_text():
+    assert er.is_likely_recipe_text("") is False
+    assert er.is_likely_recipe_text("Table des matières\nSoupes .... 12\nPoissons .... 34\nDesserts .... 56") is False
+    recipe_text = (
+        "Velouté de brocolis au cheddar\n"
+        "Ingrédients (4 personnes) :\n"
+        "- 500 g de brocolis\n"
+        "- 150 g de cheddar râpé\n"
+        "- 400 g de bouillon de légumes\n"
+        "Préparation : 10 min | Cuisson : 15 min\n"
+        "1. Mettre les brocolis et le bouillon dans le bol, cuire 15 min / 100°C / vitesse 1.\n"
+        "2. Ajouter le cheddar et mixer 30 sec / vitesse 8.\n"
+    )
+    assert er.is_likely_recipe_text(recipe_text) is True

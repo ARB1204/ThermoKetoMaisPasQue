@@ -10,11 +10,19 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import posixpath
 import re
 import shutil
+import subprocess
 import unicodedata
+import xml.etree.ElementTree as ET
+import zipfile
+from dataclasses import dataclass
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
+
+from pypdf import PdfReader
 
 # ---------------------------------------------------------------------------
 # Strict JSON Schema Constants
@@ -538,3 +546,438 @@ def log_ocr_event(log_path: Path, rel_path: str, page_num: int, status: str, det
     line = f"{ts} | {rel_path} | page={page_num} | {status}{suffix}\n"
     with open(log_path, "a", encoding="utf-8") as fh:
         fh.write(line)
+
+
+# ---------------------------------------------------------------------------
+# Document Discovery & Readers (PDF + Apple Vision OCR + EPUB)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class SourceFile:
+    abs_path: Path
+    rel_path: str
+    source_name: str
+    notebook_tag: str
+    kind: str  # "pdf" | "epub_file" | "epub_dir"
+
+
+@dataclass
+class TextUnit:
+    index: int
+    total: int
+    label: str
+    text: str
+    used_ocr: bool = False
+
+
+def discover_source_files(
+    root_dir: Path,
+    source_filter: str = "all",
+    name_filter: str | None = None,
+) -> list[SourceFile]:
+    """Discover all PDFs and EPUBs (both archives and unpacked .epub directories) under tmx_pdfs/."""
+    buckets: list[tuple[str, str]] = []
+    if source_filter in ("all", "keto"):
+        buckets.append(("keto", "Notebook Keto"))
+    if source_filter in ("all", "tmx"):
+        buckets.append(("tmx", "Notebook TMX"))
+
+    found: list[SourceFile] = []
+    needle = name_filter.lower().strip() if name_filter else None
+
+    for sub, tag in buckets:
+        base = root_dir / sub
+        if not base.exists():
+            continue
+        for dirpath, dirnames, filenames in os.walk(base, followlinks=True):
+            # Sort in-place for deterministic traversal
+            dirnames.sort()
+            filenames.sort()
+
+            # Detect genuine unpacked Apple Books .epub bundles (with META-INF/container.xml or .opf),
+            # while descending into wrapper folders that happen to end with .epub and contain inner .epub files.
+            epub_dirs = [
+                d for d in dirnames
+                if d.lower().endswith(".epub")
+                and (
+                    (Path(dirpath) / d / "META-INF" / "container.xml").is_file()
+                    or any((Path(dirpath) / d).glob("*.opf"))
+                )
+            ]
+            for d in epub_dirs:
+                dirnames.remove(d)
+                full = Path(dirpath) / d
+                rel = f"{sub}/{full.relative_to(base).as_posix()}"
+                if needle and needle not in rel.lower():
+                    continue
+                found.append(
+                    SourceFile(
+                        abs_path=full,
+                        rel_path=rel,
+                        source_name=full.stem.strip(),
+                        notebook_tag=tag,
+                        kind="epub_dir",
+                    )
+                )
+
+            for fname in filenames:
+                if fname.startswith("."):
+                    continue
+                low = fname.lower()
+                if low.endswith(".pdf"):
+                    kind = "pdf"
+                elif low.endswith(".epub"):
+                    kind = "epub_file"
+                else:
+                    continue
+                full = Path(dirpath) / fname
+                rel = f"{sub}/{full.relative_to(base).as_posix()}"
+                if needle and needle not in rel.lower():
+                    continue
+                found.append(
+                    SourceFile(
+                        abs_path=full,
+                        rel_path=rel,
+                        source_name=full.stem.strip(),
+                        notebook_tag=tag,
+                        kind=kind,
+                    )
+                )
+
+    found.sort(key=lambda sf: sf.rel_path.lower())
+    return found
+
+
+def needs_ocr_heuristic(text: str) -> bool:
+    """Return True if a PDF page has too little usable text or excessive garbled control chars."""
+    if not text:
+        return True
+    cleaned = text.strip()
+    if not cleaned:
+        return True
+    alnum_count = sum(1 for ch in cleaned if ch.isalnum())
+    if alnum_count < 50:
+        return True
+    bad_count = sum(1 for ch in cleaned if (ord(ch) < 32 and ch not in "\n\r\t") or ch == "\ufffd")
+    if len(cleaned) > 0 and (bad_count / len(cleaned)) > 0.15:
+        return True
+    return False
+
+
+_RECIPE_SIGNAL_RE = re.compile(
+    r"(ingr[eé]dients?|pr[eé]paration|cuisson|thermomix|varoma|vitesse|\b\d+\s*(?:g|kg|ml|cl|dl|l|min|sec|°c|oz|cup|cups|tbsp|tsp|lb)\b|"
+    r"ingredients|directions|instructions|servings|prep time|cook time|ingredientes|preparaci[oó]n|velocidad|temperatura)",
+    re.IGNORECASE,
+)
+
+
+def is_likely_recipe_text(text: str) -> bool:
+    """Fast local heuristic to skip blank pages, covers, and table-of-contents pages before calling Ollama."""
+    if not text:
+        return False
+    stripped = text.strip()
+    if len(stripped) < 120:
+        return False
+    lines = [ln.strip() for ln in stripped.splitlines() if ln.strip()]
+    if not lines:
+        return False
+
+    # Reject obvious table-of-contents / index pages (many dotted leaders or trailing page numbers)
+    dotted_lines = sum(1 for ln in lines if re.search(r"\.{3,}\s*\d+\s*$", ln))
+    if len(lines) >= 3 and (dotted_lines / len(lines)) >= 0.4:
+        return False
+    first_chunk = slugify(" ".join(lines[:3]))
+    if any(k in first_chunk for k in ("table-des-matieres", "sommaire", "index-des-recettes")) and len(stripped) < 1200:
+        return False
+
+    matches = _RECIPE_SIGNAL_RE.findall(stripped)
+    return len(matches) >= 2
+
+
+class _HTMLTextExtractor(HTMLParser):
+    _BLOCK_TAGS = {
+        "p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6",
+        "section", "article", "header", "footer", "blockquote", "dt", "dd",
+    }
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._skip_depth = 0
+        self._parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        t = tag.lower()
+        if t in ("script", "style", "head", "nav"):
+            self._skip_depth += 1
+        elif self._skip_depth == 0 and t in self._BLOCK_TAGS:
+            self._parts.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t in ("script", "style", "head", "nav"):
+            self._skip_depth = max(0, self._skip_depth - 1)
+        elif self._skip_depth == 0 and t in self._BLOCK_TAGS:
+            self._parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if self._skip_depth == 0:
+            self._parts.append(data)
+
+    def get_text(self) -> str:
+        raw = "".join(self._parts)
+        lines = [re.sub(r"[ \t]+", " ", ln).strip() for ln in raw.splitlines()]
+        compact: list[str] = []
+        for ln in lines:
+            if ln:
+                compact.append(ln)
+            elif compact and compact[-1] != "":
+                compact.append("")
+        return "\n".join(compact).strip()
+
+
+def _html_to_text(html_bytes: bytes) -> str:
+    text = html_bytes.decode("utf-8", errors="replace")
+    parser = _HTMLTextExtractor()
+    parser.feed(text)
+    parser.close()
+    return parser.get_text()
+
+
+def _chunk_text(text: str, max_chars: int = 3800, overlap: int = 300) -> list[str]:
+    if len(text) <= max_chars:
+        return [text] if text.strip() else []
+
+    paragraphs = [p.strip() for p in text.split("\n\n") if p.strip()]
+    chunks: list[str] = []
+    current = ""
+
+    for para in paragraphs:
+        # Handle single huge paragraph cleanly
+        if len(para) > max_chars:
+            if current:
+                chunks.append(current.strip())
+                current = ""
+            start = 0
+            while start < len(para):
+                end = min(len(para), start + max_chars)
+                chunks.append(para[start:end].strip())
+                if end >= len(para):
+                    break
+                start = max(start + 1, end - overlap)
+            continue
+
+        candidate = f"{current}\n\n{para}" if current else para
+        if len(candidate) <= max_chars:
+            current = candidate
+        else:
+            if current:
+                chunks.append(current.strip())
+                tail = current[-overlap:].strip() if overlap > 0 else ""
+                if tail and len(tail) + len(para) + 2 <= max_chars + overlap:
+                    current = f"{tail}\n\n{para}"
+                else:
+                    current = para
+            else:
+                current = para
+
+    if current.strip():
+        chunks.append(current.strip())
+    return chunks
+
+
+def _parse_opf_spine(read_member: Any, member_list: list[str]) -> list[str]:
+    """Parse META-INF/container.xml + OPF spine to return ordered XHTML paths."""
+    opf_path: str | None = None
+    try:
+        container_bytes = read_member("META-INF/container.xml")
+        root = ET.fromstring(container_bytes)
+        for elem in root.iter():
+            if elem.tag.endswith("rootfile") and elem.attrib.get("full-path"):
+                opf_path = elem.attrib["full-path"]
+                break
+    except Exception:
+        opf_path = None
+
+    if not opf_path:
+        for name in member_list:
+            if name.lower().endswith(".opf"):
+                opf_path = name
+                break
+
+    ordered: list[str] = []
+    if opf_path:
+        try:
+            opf_bytes = read_member(opf_path)
+            opf_root = ET.fromstring(opf_bytes)
+            opf_dir = posixpath.dirname(opf_path)
+            manifest: dict[str, tuple[str, str]] = {}
+            for elem in opf_root.iter():
+                if elem.tag.endswith("item") and elem.attrib.get("id") and elem.attrib.get("href"):
+                    href = posixpath.normpath(posixpath.join(opf_dir, elem.attrib["href"])) if opf_dir else elem.attrib["href"]
+                    media_type = elem.attrib.get("media-type", "")
+                    manifest[elem.attrib["id"]] = (href, media_type)
+            for elem in opf_root.iter():
+                if elem.tag.endswith("itemref") and elem.attrib.get("idref"):
+                    entry = manifest.get(elem.attrib["idref"])
+                    if entry:
+                        href, mtype = entry
+                        if "html" in mtype.lower() or href.lower().endswith((".xhtml", ".html", ".htm")):
+                            ordered.append(href)
+        except Exception:
+            ordered = []
+
+    if not ordered:
+        ordered = sorted(
+            n for n in member_list
+            if n.lower().endswith((".xhtml", ".html", ".htm")) and not posixpath.basename(n).startswith(".")
+        )
+    return ordered
+
+
+def extract_epub_units(epub_path: Path, max_chars: int = 3800) -> list[TextUnit]:
+    """Extract ordered text chunks from either a zipped .epub file or an unpacked .epub directory."""
+    raw_sections: list[tuple[str, str]] = []
+
+    if epub_path.is_dir():
+        nested_epubs = sorted(p for p in epub_path.iterdir() if p.is_file() and p.suffix.lower() == ".epub")
+        if nested_epubs and not (epub_path / "META-INF" / "container.xml").is_file():
+            return extract_epub_units(nested_epubs[0], max_chars=max_chars)
+        member_list = sorted(
+            p.relative_to(epub_path).as_posix()
+            for p in epub_path.rglob("*")
+            if p.is_file()
+        )
+        spine_paths = _parse_opf_spine(lambda rel: (epub_path / rel).read_bytes(), member_list)
+        for sp in spine_paths:
+            target = epub_path / sp
+            if not target.is_file():
+                continue
+            txt = _html_to_text(target.read_bytes())
+            if txt.strip():
+                raw_sections.append((posixpath.basename(sp), txt))
+    else:
+        with zipfile.ZipFile(epub_path, "r") as zf:
+            names = zf.namelist()
+            name_lookup = {n: n for n in names}
+            spine_paths = _parse_opf_spine(lambda rel: zf.read(rel), names)
+            for sp in spine_paths:
+                member = name_lookup.get(sp)
+                if not member:
+                    # Fallback case-insensitive match
+                    low_sp = sp.lower()
+                    member = next((n for n in names if n.lower() == low_sp), None)
+                if not member:
+                    continue
+                txt = _html_to_text(zf.read(member))
+                if txt.strip():
+                    raw_sections.append((posixpath.basename(member), txt))
+
+    chunked_items: list[tuple[str, str]] = []
+    for sec_label, sec_text in raw_sections:
+        chunks = _chunk_text(sec_text, max_chars=max_chars)
+        for ci, chunk in enumerate(chunks):
+            label = f"{sec_label}#{ci + 1}" if len(chunks) > 1 else sec_label
+            chunked_items.append((label, chunk))
+
+    total = len(chunked_items)
+    return [
+        TextUnit(index=i, total=total, label=label, text=txt, used_ocr=False)
+        for i, (label, txt) in enumerate(chunked_items)
+    ]
+
+
+def _run_ocr_batch(ocr_bin: Path, pdf_path: Path, page_nums: list[int]) -> tuple[dict[int, str], dict[int, str]]:
+    """Invoke native ocr_pdf binary on a batch of 1-indexed pages."""
+    spec = ",".join(str(p) for p in page_nums)
+    try:
+        proc = subprocess.run(
+            [str(ocr_bin), str(pdf_path), spec],
+            capture_output=True,
+            text=True,
+            timeout=max(60, 25 * len(page_nums)),
+        )
+    except Exception as exc:
+        return {}, {p: f"subprocess error: {exc}" for p in page_nums}
+
+    if proc.returncode != 0:
+        err = (proc.stderr or proc.stdout or f"exit {proc.returncode}").strip()
+        return {}, {p: err for p in page_nums}
+
+    try:
+        payload = json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        return {}, {p: f"invalid OCR JSON: {exc}" for p in page_nums}
+
+    pages_map = {int(k): str(v) for k, v in (payload.get("pages") or {}).items()}
+    errors_map = {int(k): str(v) for k, v in (payload.get("errors") or {}).items()}
+    return pages_map, errors_map
+
+
+def extract_pdf_units(
+    pdf_path: Path,
+    rel_path: str,
+    ocr_bin: Path | None,
+    enable_ocr: bool,
+    ocr_log_path: Path,
+    start_index: int = 0,
+    max_units: int | None = None,
+    ocr_batch_size: int = 8,
+) -> list[TextUnit]:
+    """Extract per-page text from a PDF, automatically running Apple Vision OCR on scanned pages."""
+    try:
+        reader = PdfReader(str(pdf_path))
+        if getattr(reader, "is_encrypted", False):
+            try:
+                reader.decrypt("")
+            except Exception as exc:
+                log_ocr_event(ocr_log_path, rel_path, 0, "PDF_ERROR", f"encrypted: {exc}")
+                return []
+        total_pages = len(reader.pages)
+    except Exception as exc:
+        log_ocr_event(ocr_log_path, rel_path, 0, "PDF_ERROR", str(exc)[:200])
+        return []
+
+    end_index = total_pages if max_units is None else min(total_pages, start_index + max_units)
+    raw_texts: dict[int, str] = {}
+    scanned_indices: list[int] = []
+
+    for idx in range(start_index, end_index):
+        try:
+            txt = reader.pages[idx].extract_text() or ""
+        except Exception:
+            txt = ""
+        raw_texts[idx] = txt
+        if needs_ocr_heuristic(txt):
+            scanned_indices.append(idx)
+
+    ocr_results: dict[int, str] = {}
+    if scanned_indices:
+        if not enable_ocr or ocr_bin is None or not ocr_bin.exists():
+            reason = "SKIPPED_NO_OCR" if not enable_ocr else "OCR_BIN_MISSING"
+            for idx in scanned_indices:
+                log_ocr_event(ocr_log_path, rel_path, idx + 1, reason)
+        else:
+            for b_start in range(0, len(scanned_indices), ocr_batch_size):
+                batch_idx = scanned_indices[b_start : b_start + ocr_batch_size]
+                batch_pages = [i + 1 for i in batch_idx]
+                pages_map, errors_map = _run_ocr_batch(ocr_bin, pdf_path, batch_pages)
+                for idx in batch_idx:
+                    pnum = idx + 1
+                    if pnum in errors_map:
+                        log_ocr_event(ocr_log_path, rel_path, pnum, "OCR_ERROR", errors_map[pnum][:200])
+                    else:
+                        ocr_txt = (pages_map.get(pnum) or "").strip()
+                        if len(ocr_txt) >= 30:
+                            ocr_results[idx] = ocr_txt
+                            log_ocr_event(ocr_log_path, rel_path, pnum, "OCR_OK", f"{len(ocr_txt)} chars")
+                        else:
+                            log_ocr_event(ocr_log_path, rel_path, pnum, "OCR_EMPTY", f"{len(ocr_txt)} chars")
+
+    units: list[TextUnit] = []
+    for idx in range(start_index, end_index):
+        if idx in ocr_results:
+            units.append(TextUnit(index=idx, total=total_pages, label=f"page {idx + 1}", text=ocr_results[idx], used_ocr=True))
+        else:
+            units.append(TextUnit(index=idx, total=total_pages, label=f"page {idx + 1}", text=raw_texts[idx], used_ocr=False))
+    return units
