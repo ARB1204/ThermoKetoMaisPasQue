@@ -88,3 +88,10 @@ def test_index_html_minor_ux_hardening_and_mobile_filters():
     assert 'id="mobileFilterCarbs"' in html
     assert 'id="mobileFilterSource"' in html
     assert 'id="mobileSortSelect"' in html
+
+
+def test_index_html_displays_total_and_per_category_recipe_counters():
+    html = INDEX.read_text(encoding="utf-8")
+    assert 'id="statsSummaryBar"' in html
+    assert "recettes disponibles" in html
+    assert "data-stat-cat=" in html

@@ -643,6 +643,106 @@
       padding: 2px 4px;
     }
 
+    /* Library Total & Per-Category Counter Strip */
+    .stats-summary-bar {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stats-summary-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .stats-total-badge {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .stats-total-num {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .stats-total-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .stats-sub-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stats-cat-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .stat-cat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 10px 6px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .stat-cat-chip:hover {
+      background: var(--bg-grouped);
+      border-color: var(--border-strong);
+    }
+
+    .stat-cat-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .stat-cat-count {
+      background: var(--bg-grouped);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-cat-chip.active .stat-cat-count {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
     /* Recipe Grid */
     .recipe-grid {
       display: grid;
@@ -1763,6 +1863,7 @@
         </div>
 
         <section id="recipesView">
+          <div id="statsSummaryBar" class="stats-summary-bar" aria-label="Nombre de recettes disponibles par catégorie"></div>
           <div id="recipeGrid" class="recipe-grid"></div>
           <div id="emptyState" class="empty-state" style="display:none;"></div>
         </section>
@@ -1932,6 +2033,7 @@
       resultCount: document.getElementById('resultCount'),
       btnResetFilters: document.getElementById('btnResetFilters'),
       recipesView: document.getElementById('recipesView'),
+      statsSummaryBar: document.getElementById('statsSummaryBar'),
       shoppingView: document.getElementById('shoppingView'),
       recipeGrid: document.getElementById('recipeGrid'),
       emptyState: document.getElementById('emptyState'),
@@ -2374,6 +2476,8 @@
     function updateCountsAndSources() {
       var total = state.recipes.length;
       var favCount = 0;
+      var ketoCount = 0;
+      var varomaCount = 0;
       var catCounts = {};
       var sourcesMap = {};
       for (var c = 0; c < CATEGORIES.length; c++) {
@@ -2383,6 +2487,12 @@
         var r = state.recipes[i];
         if (state.favorites[r.id]) {
           favCount++;
+        }
+        if (r.isKeto) {
+          ketoCount++;
+        }
+        if (r.isVaroma) {
+          varomaCount++;
         }
         if (catCounts[r.category] !== undefined) {
           catCounts[r.category]++;
@@ -2398,7 +2508,7 @@
         }
       }
 
-      els.sidebarStats.textContent = total + (total > 1 ? ' recettes' : ' recette');
+      els.sidebarStats.textContent = total + (total > 1 ? ' recettes disponibles' : ' recette disponible');
       els.countAll.textContent = String(total);
       els.countFavs.textContent = String(favCount);
       els.countShop.textContent = String(shopPending);
@@ -2407,6 +2517,27 @@
       els.tabFavBadge.style.display = favCount > 0 ? 'inline-block' : 'none';
       els.tabShopBadge.textContent = String(shopPending);
       els.tabShopBadge.style.display = shopPending > 0 ? 'inline-block' : 'none';
+
+      // Total & per-category summary bar (visible on macOS and iPhone)
+      var summaryChips = '<button class="stat-cat-chip' + (state.category === 'all' ? ' active' : '') + '" data-stat-cat="all" type="button">' +
+        '<span>Toutes</span><span class="stat-cat-count">' + total + '</span></button>';
+      for (var sc = 0; sc < CATEGORIES.length; sc++) {
+        var scat = CATEGORIES[sc];
+        summaryChips += '<button class="stat-cat-chip' + (state.category === scat ? ' active' : '') + '" data-stat-cat="' + escapeHtml(scat) + '" type="button">' +
+          '<span>' + escapeHtml(scat) + '</span><span class="stat-cat-count">' + (catCounts[scat] || 0) + '</span></button>';
+      }
+      els.statsSummaryBar.innerHTML =
+        '<div class="stats-summary-head">' +
+          '<div class="stats-total-badge">' +
+            '<span class="stats-total-num">' + total + '</span>' +
+            '<span class="stats-total-label">' + (total > 1 ? 'recettes disponibles au total' : 'recette disponible au total') + '</span>' +
+          '</div>' +
+          '<div class="stats-sub-badges">' +
+            '<span class="badge badge-keto">Cétogène : ' + ketoCount + '</span>' +
+            '<span class="badge badge-varoma">Varoma : ' + varomaCount + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="stats-cat-grid">' + summaryChips + '</div>';
 
       // Category sidebar nav
       var catHtml = '<button class="nav-item' + (state.category === 'all' ? ' active' : '') + '" data-cat="all" type="button">' +
@@ -2420,13 +2551,13 @@
       }
       els.categoryNav.innerHTML = catHtml;
 
-      // Mobile pills
-      var pillHtml = '<button class="pill' + (state.onlyKeto ? ' active' : '') + '" data-pill="keto" type="button">Cétogène</button>' +
-        '<button class="pill blue' + (state.onlyVaroma ? ' active' : '') + '" data-pill="varoma" type="button">Varoma</button>' +
-        '<button class="pill' + (state.category === 'all' ? ' active' : '') + '" data-pill-cat="all" type="button">Toutes</button>';
+      // Mobile pills with inline counts
+      var pillHtml = '<button class="pill' + (state.onlyKeto ? ' active' : '') + '" data-pill="keto" type="button">Cétogène (' + ketoCount + ')</button>' +
+        '<button class="pill blue' + (state.onlyVaroma ? ' active' : '') + '" data-pill="varoma" type="button">Varoma (' + varomaCount + ')</button>' +
+        '<button class="pill' + (state.category === 'all' ? ' active' : '') + '" data-pill-cat="all" type="button">Toutes (' + total + ')</button>';
       for (var p = 0; p < CATEGORIES.length; p++) {
         var pc = CATEGORIES[p];
-        pillHtml += '<button class="pill' + (state.category === pc ? ' active' : '') + '" data-pill-cat="' + escapeHtml(pc) + '" type="button">' + escapeHtml(pc) + '</button>';
+        pillHtml += '<button class="pill' + (state.category === pc ? ' active' : '') + '" data-pill-cat="' + escapeHtml(pc) + '" type="button">' + escapeHtml(pc) + ' (' + (catCounts[pc] || 0) + ')</button>';
       }
       els.mobilePills.innerHTML = pillHtml;
 
@@ -2487,7 +2618,12 @@
       }
 
       var filtered = getFilteredRecipes();
-      els.resultCount.textContent = filtered.length + (filtered.length > 1 ? ' recettes affichées' : ' recette affichée');
+      var totalAvail = state.recipes.length;
+      if (hasActiveFilters() || state.view === 'favorites') {
+        els.resultCount.textContent = filtered.length + ' / ' + totalAvail + (filtered.length > 1 ? ' recettes affichées' : ' recette affichée');
+      } else {
+        els.resultCount.textContent = totalAvail + (totalAvail > 1 ? ' recettes disponibles' : ' recette disponible');
+      }
       els.btnResetFilters.style.display = hasActiveFilters() ? 'inline-block' : 'none';
 
       if (filtered.length === 0) {
@@ -2971,6 +3107,14 @@
         var catBtn = e.target.closest ? e.target.closest('[data-cat]') : null;
         if (catBtn) {
           state.category = catBtn.getAttribute('data-cat');
+          state.view = 'recipes';
+          renderMain();
+          return;
+        }
+
+        var statCatBtn = e.target.closest ? e.target.closest('[data-stat-cat]') : null;
+        if (statCatBtn) {
+          state.category = statCatBtn.getAttribute('data-stat-cat');
           state.view = 'recipes';
           renderMain();
           return;
