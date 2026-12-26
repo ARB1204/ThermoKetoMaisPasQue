@@ -7,14 +7,20 @@ Licensed under GNU General Public License v3.0 (GPL-3.0).
 
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import json
 import os
 import posixpath
 import re
 import shutil
+import signal
 import subprocess
+import sys
+import time
 import unicodedata
+import urllib.error
+import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass
@@ -981,3 +987,359 @@ def extract_pdf_units(
         else:
             units.append(TextUnit(index=idx, total=total_pages, label=f"page {idx + 1}", text=raw_texts[idx], used_ocr=False))
     return units
+
+
+# ---------------------------------------------------------------------------
+# Ollama Local LLM Extraction Client
+# ---------------------------------------------------------------------------
+
+DEFAULT_OLLAMA_URL = "http://localhost:11434"
+DEFAULT_PREFERRED_MODEL = "qwen2.5:7b"
+
+
+def select_ollama_model(base_url: str = DEFAULT_OLLAMA_URL, preferred_model: str | None = None) -> str:
+    """Query Ollama /api/tags and select the preferred or best locally installed model."""
+    url = f"{base_url.rstrip('/')}/api/tags"
+    req = urllib.request.Request(url, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:
+        raise RuntimeError(
+            f"Impossible de joindre Ollama sur {base_url} ({exc}). "
+            "Lancez 'ollama serve' puis vérifiez vos modèles avec 'ollama list'."
+        ) from exc
+
+    models = [str(m.get("name", "")).strip() for m in (payload.get("models") or []) if m.get("name")]
+    if not models:
+        raise RuntimeError(
+            f"Aucun modèle Ollama installé sur {base_url}. "
+            "Installez-en un avec : ollama pull qwen2.5:7b"
+        )
+
+    if preferred_model:
+        if preferred_model in models:
+            return preferred_model
+        # Match by prefix (e.g. 'qwen2.5:7b' vs 'qwen2.5:7b-instruct')
+        for m in models:
+            if m.startswith(preferred_model):
+                return m
+        return preferred_model
+
+    for target in (DEFAULT_PREFERRED_MODEL, "qwen2.5:14b", "qwen2.5", "qwen3", "llama3", "mistral", "gemma"):
+        for m in models:
+            if m == target or m.startswith(target):
+                return m
+    return models[0]
+
+
+def build_extraction_prompt(text: str, source_name: str, notebook_tag: str) -> str:
+    """Build strict French JSON extraction prompt for Ollama."""
+    categories_str = " | ".join(VALID_CATEGORIES)
+    illustrations_str = " | ".join(VALID_ILLUSTRATIONS)
+    return (
+        "Tu es un assistant culinaire expert Thermomix et alimentation cétogène.\n"
+        "Analyse l'extrait de livre ci-dessous et extrais TOUTES les recettes complètes qu'il contient.\n"
+        "Règles strictes :\n"
+        "1. Réponds UNIQUEMENT en JSON valide de la forme : {\"recipes\": [...]}.\n"
+        "2. Si l'extrait ne contient aucune recette complète (ex: introduction, sommaire, théorie, index), réponds {\"recipes\": []}.\n"
+        "3. Traduis et rédige TOUT en français naturel et clair (même si le livre source est en anglais ou espagnol).\n"
+        "4. Si la recette vient d'un livre Keto non-Thermomix, adapte intelligemment les étapes au Thermomix (timeSec, temp, speed, reverse) quand c'est pertinent, ou laisse temp=\"\", speed=\"\", timeSec=0 pour la cuisson au four/repos.\n"
+        "5. Chaque recette dans \"recipes\" DOIT respecter exactement ce schéma JSON :\n"
+        "{\n"
+        "  \"id\": \"slug-en-minuscules-sans-accents\",\n"
+        "  \"title\": \"Titre en français\",\n"
+        f"  \"category\": \"{categories_str}\",\n"
+        f"  \"tags\": [\"Cétogène\", \"Varoma\", \"Desserts\", \"{notebook_tag}\"],\n"
+        f"  \"source\": \"{source_name}\",\n"
+        "  \"isKeto\": true,\n"
+        "  \"isVaroma\": false,\n"
+        f"  \"illustration\": \"{illustrations_str}\",\n"
+        "  \"servings\": 4,\n"
+        "  \"prepTimeMin\": 10,\n"
+        "  \"cookTimeMin\": 20,\n"
+        "  \"restTimeMin\": 0,\n"
+        "  \"difficulty\": \"Facile | Moyen | Difficile\",\n"
+        "  \"nutrition\": {\"calories\": 0, \"netCarbsG\": 0, \"fatG\": 0, \"proteinG\": 0},\n"
+        "  \"ingredients\": [{\"section\": \"Principal\", \"name\": \"Nom\", \"qty\": 100, \"unit\": \"g\"}],\n"
+        "  \"steps\": [{\"instruction\": \"Action détaillée\", \"timeSec\": 60, \"temp\": \"100°C\", \"speed\": \"2\", \"reverse\": false}]\n"
+        "}\n"
+        "6. N'invente pas de recette absente du texte. Utilise des nombres (pas de chaînes) pour qty, servings, prepTimeMin, cookTimeMin, restTimeMin, timeSec et nutrition.\n\n"
+        f"Livre source : {source_name} ({notebook_tag})\n"
+        "--- DÉBUT EXTRAIT ---\n"
+        f"{text[:4800]}\n"
+        "--- FIN EXTRAIT ---\n"
+    )
+
+
+def _parse_json_lenient(raw_text: str) -> Any:
+    s = raw_text.strip()
+    if s.startswith("```"):
+        s = re.sub(r"^```(?:json)?\s*", "", s)
+        s = re.sub(r"\s*```$", "", s).strip()
+    try:
+        return json.loads(s)
+    except json.JSONDecodeError:
+        start = s.find("{")
+        end = s.rfind("}")
+        if start != -1 and end > start:
+            return json.loads(s[start : end + 1])
+        raise
+
+
+def call_ollama_extract(
+    text: str,
+    source_name: str,
+    notebook_tag: str,
+    model: str,
+    base_url: str = DEFAULT_OLLAMA_URL,
+    timeout_sec: int = 180,
+    retries: int = 2,
+) -> list[dict[str, Any]]:
+    """Send an excerpt to local Ollama /api/generate and return strictly normalized recipes."""
+    url = f"{base_url.rstrip('/')}/api/generate"
+    body = json.dumps({
+        "model": model,
+        "prompt": build_extraction_prompt(text, source_name, notebook_tag),
+        "stream": False,
+        "format": "json",
+        "options": {"temperature": 0.1, "num_ctx": 8192},
+    }).encode("utf-8")
+
+    last_err: Exception | None = None
+    parsed: Any = None
+    for attempt in range(retries + 1):
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+                outer = json.loads(resp.read().decode("utf-8"))
+            response_text = str(outer.get("response") or "").strip()
+            if not response_text:
+                return []
+            parsed = _parse_json_lenient(response_text)
+            break
+        except Exception as exc:
+            last_err = exc
+            if attempt < retries:
+                time.sleep(min(2.0 * (attempt + 1), 5.0))
+            else:
+                raise RuntimeError(f"Échec appel Ollama après {retries + 1} tentatives: {last_err}") from exc
+
+    raw_list: list[Any] = []
+    if isinstance(parsed, dict):
+        if isinstance(parsed.get("recipes"), list):
+            raw_list = parsed["recipes"]
+        elif "title" in parsed and "ingredients" in parsed:
+            raw_list = [parsed]
+    elif isinstance(parsed, list):
+        raw_list = parsed
+
+    valid: list[dict[str, Any]] = []
+    for item in raw_list:
+        rec = normalize_recipe(item, source=source_name, notebook_tag=notebook_tag)
+        if rec is not None:
+            valid.append(rec)
+    return valid
+
+
+# ---------------------------------------------------------------------------
+# Resumable CLI Pipeline
+# ---------------------------------------------------------------------------
+
+
+def _file_fingerprint(path: Path) -> str:
+    try:
+        st = path.stat()
+        return f"{st.st_size}:{int(st.st_mtime)}"
+    except OSError:
+        return "unknown"
+
+
+def _build_arg_parser() -> argparse.ArgumentParser:
+    repo_root = Path(__file__).resolve().parent
+    parser = argparse.ArgumentParser(
+        description="ThermoKeto — Extraction itérative locale de recettes (PDF + Apple Vision OCR + EPUB + Ollama)."
+    )
+    parser.add_argument("--root", type=Path, default=repo_root / "tmx_pdfs", help="Dossier racine des sources (défaut: tmx_pdfs/)")
+    parser.add_argument("--recipes", type=Path, default=repo_root / "thermoketo_recipes.json", help="Base JSON append-only des recettes")
+    parser.add_argument("--checkpoint", type=Path, default=repo_root / "extraction_checkpoint.json", help="Fichier checkpoint de reprise")
+    parser.add_argument("--ocr-log", type=Path, default=repo_root / "needs_ocr.log", help="Journal des pages/PDF nécessitant un OCR")
+    parser.add_argument("--ocr-bin", type=Path, default=repo_root / "ocr_pdf", help="Chemin du binaire natif ocr_pdf")
+    parser.add_argument("--source", choices=("all", "tmx", "keto"), default="all", help="Filtrer par bibliothèque (all, tmx, keto)")
+    parser.add_argument("--file", dest="file_filter", default=None, help="Filtrer par sous-chaîne dans le nom de fichier")
+    parser.add_argument("--limit-files", type=int, default=None, help="Nombre maximal de fichiers à traiter sur cette exécution")
+    parser.add_argument("--max-units", type=int, default=None, help="Nombre maximal de pages/chapitres à traiter au total sur cette exécution")
+    parser.add_argument("--model", default=None, help="Modèle Ollama à utiliser (défaut: auto qwen2.5:7b ou premier disponible)")
+    parser.add_argument("--ollama-url", default=DEFAULT_OLLAMA_URL, help="URL du serveur Ollama local")
+    parser.add_argument("--no-ocr", action="store_true", help="Désactiver l'OCR natif (journalise seulement dans needs_ocr.log)")
+    parser.add_argument("--reprocess", action="store_true", help="Retraiter les fichiers déjà marqués completed (en gardant l'append-only)")
+    parser.add_argument("--dry-run", action="store_true", help="Lister et analyser les sources sans appeler Ollama ni modifier les fichiers")
+    parser.add_argument("--verbose", action="store_true", help="Afficher le détail page par page")
+    return parser
+
+
+def run_pipeline(argv: list[str] | None = None) -> int:
+    parser = _build_arg_parser()
+    args = parser.parse_args(argv)
+
+    files = discover_source_files(args.root, source_filter=args.source, name_filter=args.file_filter)
+    if args.limit_files is not None:
+        files = files[: max(0, args.limit_files)]
+
+    print(f"[ThermoKeto] {len(files)} livre(s) découvert(s) (source={args.source}).")
+    if not files:
+        return 0
+
+    checkpoint = load_checkpoint(args.checkpoint)
+
+    if args.dry_run:
+        for sf in files:
+            cp_entry = checkpoint.get(sf.rel_path) or {}
+            status = cp_entry.get("status", "pending")
+            print(f"  - [{sf.kind:9s}] [{status:11s}] {sf.rel_path} ({sf.notebook_tag})")
+        return 0
+
+    try:
+        model = select_ollama_model(args.ollama_url, preferred_model=args.model)
+    except RuntimeError as exc:
+        print(f"[ThermoKeto] Erreur : {exc}", file=sys.stderr)
+        return 1
+
+    print(f"[ThermoKeto] Modèle Ollama actif : {model} | OCR natif : {'OFF' if args.no_ocr else 'ON'}")
+
+    stop_requested = False
+    prev_sigint = signal.getsignal(signal.SIGINT)
+    prev_sigterm = signal.getsignal(signal.SIGTERM)
+
+    def _handle_stop(signum: int, _frame: Any) -> None:
+        nonlocal stop_requested
+        stop_requested = True
+        print("\n[ThermoKeto] Arrêt demandé — sauvegarde propre de l'unité en cours...", file=sys.stderr)
+
+    signal.signal(signal.SIGINT, _handle_stop)
+    signal.signal(signal.SIGTERM, _handle_stop)
+
+    units_processed_total = 0
+    recipes_added_total = 0
+
+    try:
+        for sf in files:
+            if stop_requested:
+                break
+            if args.max_units is not None and units_processed_total >= args.max_units:
+                break
+
+            cp_entry = checkpoint.get(sf.rel_path) or {}
+            if not args.reprocess and cp_entry.get("status") == "completed":
+                if args.verbose:
+                    print(f"[SKIP] Déjà terminé : {sf.rel_path}")
+                continue
+
+            start_idx = 0 if args.reprocess else int(cp_entry.get("last_unit_index", -1)) + 1
+            remaining_budget = None if args.max_units is None else max(0, args.max_units - units_processed_total)
+            if remaining_budget == 0:
+                break
+
+            print(f"\n[LIVRE] {sf.rel_path} ({sf.kind}, reprise à l'unité {start_idx})")
+
+            if sf.kind == "pdf":
+                # Fetch +1 extra unit when available so 2-page sliding window can inspect page i+1
+                fetch_limit = None if remaining_budget is None else remaining_budget + 1
+                units = extract_pdf_units(
+                    sf.abs_path,
+                    rel_path=sf.rel_path,
+                    ocr_bin=args.ocr_bin,
+                    enable_ocr=not args.no_ocr,
+                    ocr_log_path=args.ocr_log,
+                    start_index=start_idx,
+                    max_units=fetch_limit,
+                )
+            else:
+                all_epub_units = extract_epub_units(sf.abs_path)
+                units = [u for u in all_epub_units if u.index >= start_idx]
+
+            if not units:
+                checkpoint[sf.rel_path] = {
+                    "status": "completed" if start_idx > 0 else "error",
+                    "fingerprint": _file_fingerprint(sf.abs_path),
+                    "total_units": cp_entry.get("total_units", 0),
+                    "last_unit_index": cp_entry.get("last_unit_index", -1),
+                    "ocr_pages": cp_entry.get("ocr_pages", []),
+                    "recipes_extracted": cp_entry.get("recipes_extracted", 0),
+                    "updated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                }
+                save_checkpoint_atomic(args.checkpoint, checkpoint)
+                continue
+
+            total_units = units[0].total
+            ocr_pages: list[int] = list(cp_entry.get("ocr_pages") or [])
+            file_recipes = int(cp_entry.get("recipes_extracted", 0))
+
+            for pos, unit in enumerate(units):
+                if stop_requested:
+                    break
+                if args.max_units is not None and units_processed_total >= args.max_units:
+                    break
+
+                if unit.used_ocr and (unit.index + 1) not in ocr_pages:
+                    ocr_pages.append(unit.index + 1)
+
+                # For PDFs, pair with next page text to avoid slicing 2-page recipes in half
+                excerpt = unit.text
+                if sf.kind == "pdf" and pos + 1 < len(units):
+                    nxt = units[pos + 1]
+                    if nxt.text and len(excerpt) + len(nxt.text) <= 4500:
+                        excerpt = f"{excerpt}\n\n--- SUITE PAGE SUIVANTE ---\n\n{nxt.text}"
+
+                added_here = 0
+                if is_likely_recipe_text(excerpt):
+                    try:
+                        extracted = call_ollama_extract(
+                            text=excerpt,
+                            source_name=sf.source_name,
+                            notebook_tag=sf.notebook_tag,
+                            model=model,
+                            base_url=args.ollama_url,
+                        )
+                        if extracted:
+                            added_here, dup_here = append_recipes_atomic(args.recipes, extracted)
+                            file_recipes += added_here
+                            recipes_added_total += added_here
+                            if args.verbose or added_here > 0:
+                                titles = ", ".join(r["title"] for r in extracted[:3])
+                                print(f"  [{unit.label}/{total_units}] +{added_here} recette(s) ({dup_here} doublon(s)) : {titles}")
+                    except Exception as exc:
+                        print(f"  [{unit.label}/{total_units}] Erreur Ollama : {exc}", file=sys.stderr)
+                elif args.verbose:
+                    print(f"  [{unit.label}/{total_units}] Ignoré (hors recette)")
+
+                units_processed_total += 1
+                is_done = unit.index >= total_units - 1
+                checkpoint[sf.rel_path] = {
+                    "status": "completed" if is_done else "in_progress",
+                    "fingerprint": _file_fingerprint(sf.abs_path),
+                    "total_units": total_units,
+                    "last_unit_index": unit.index,
+                    "ocr_pages": sorted(set(ocr_pages)),
+                    "recipes_extracted": file_recipes,
+                    "updated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                }
+                save_checkpoint_atomic(args.checkpoint, checkpoint)
+    finally:
+        signal.signal(signal.SIGINT, prev_sigint)
+        signal.signal(signal.SIGTERM, prev_sigterm)
+
+    print(
+        f"\n[ThermoKeto] Terminé ({'interrompu proprement' if stop_requested else 'OK'}) : "
+        f"{units_processed_total} unité(s) traitée(s), +{recipes_added_total} nouvelle(s) recette(s)."
+    )
+    return 130 if stop_requested else 0
+
+
+if __name__ == "__main__":
+    sys.exit(run_pipeline())

@@ -1,0 +1,206 @@
+import io
+import json
+import zipfile
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+from urllib.error import URLError
+
+import pytest
+
+import extract_recipes as er
+
+
+def _mock_http_response(payload: dict) -> MagicMock:
+    raw = json.dumps(payload).encode("utf-8")
+    cm = MagicMock()
+    cm.__enter__.return_value = io.BytesIO(raw)
+    cm.__exit__.return_value = False
+    return cm
+
+
+def _make_test_epub(epub_path: Path, chapters: list[tuple[str, str]]) -> None:
+    epub_path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(epub_path, "w") as zf:
+        zf.writestr(
+            "META-INF/container.xml",
+            '<?xml version="1.0"?><container><rootfiles><rootfile full-path="content.opf"/></rootfiles></container>',
+        )
+        manifest_items = "\n".join(
+            f'<item id="c{i}" href="ch{i}.xhtml" media-type="application/xhtml+xml"/>'
+            for i in range(len(chapters))
+        )
+        spine_items = "\n".join(f'<itemref idref="c{i}"/>' for i in range(len(chapters)))
+        zf.writestr(
+            "content.opf",
+            f"<package><manifest>{manifest_items}</manifest><spine>{spine_items}</spine></package>",
+        )
+        for i, (title, body) in enumerate(chapters):
+            zf.writestr(f"ch{i}.xhtml", f"<html><body><h1>{title}</h1><p>{body}</p></body></html>")
+
+
+def test_select_ollama_model_prefers_qwen25_7b_then_fallback():
+    with patch("extract_recipes.urllib.request.urlopen", return_value=_mock_http_response({
+        "models": [{"name": "llama3.2:3b"}, {"name": "qwen2.5:7b"}]
+    })):
+        assert er.select_ollama_model("http://localhost:11434") == "qwen2.5:7b"
+
+    with patch("extract_recipes.urllib.request.urlopen", return_value=_mock_http_response({
+        "models": [{"name": "mistral:7b"}]
+    })):
+        assert er.select_ollama_model("http://localhost:11434") == "mistral:7b"
+
+    with patch("extract_recipes.urllib.request.urlopen", return_value=_mock_http_response({
+        "models": [{"name": "llama3.2:3b"}, {"name": "qwen2.5:7b"}]
+    })):
+        assert er.select_ollama_model("http://localhost:11434", preferred_model="llama3.2:3b") == "llama3.2:3b"
+
+    with patch("extract_recipes.urllib.request.urlopen", side_effect=URLError("connection refused")):
+        with pytest.raises(RuntimeError, match="Ollama"):
+            er.select_ollama_model("http://localhost:11434")
+
+
+def test_call_ollama_extract_parses_normalizes_and_retries():
+    good_payload = {
+        "response": json.dumps({
+            "recipes": [
+                {
+                    "title": "Velouté de chou-fleur keto",
+                    "category": "Soupes & Potages",
+                    "isKeto": True,
+                    "isVaroma": False,
+                    "illustration": "soupe",
+                    "servings": 4,
+                    "prepTimeMin": 10,
+                    "cookTimeMin": 18,
+                    "restTimeMin": 0,
+                    "difficulty": "Facile",
+                    "nutrition": {"calories": 210, "netCarbsG": 5, "fatG": 16, "proteinG": 7},
+                    "ingredients": [{"section": "Principal", "name": "Chou-fleur", "qty": 600, "unit": "g"}],
+                    "steps": [{"instruction": "Cuire au bol", "timeSec": 1080, "temp": "100°C", "speed": "1", "reverse": False}],
+                },
+                {
+                    "title": "Recette incomplète sans étapes",
+                    "ingredients": [{"name": "Sel", "qty": 1, "unit": "pincée"}],
+                    "steps": [],
+                },
+            ]
+        })
+    }
+
+    side_effects = [URLError("temporary timeout"), _mock_http_response(good_payload)]
+    with patch("extract_recipes.urllib.request.urlopen", side_effect=side_effects):
+        recipes = er.call_ollama_extract(
+            text="Ingrédients : 600 g chou-fleur. Cuire 18 min / 100°C / vitesse 1.",
+            source_name="Livre Keto",
+            notebook_tag="Notebook Keto",
+            model="qwen2.5:7b",
+            base_url="http://localhost:11434",
+            retries=2,
+        )
+
+    assert len(recipes) == 1
+    assert recipes[0]["id"] == "veloute-de-chou-fleur-keto"
+    assert er.validate_recipe(recipes[0]) == []
+
+
+def test_pipeline_resumes_from_checkpoint_without_duplicating_recipes(tmp_path: Path):
+    pdfs_root = tmp_path / "tmx_pdfs"
+    epub = pdfs_root / "keto" / "MiniKeto.epub"
+    chapters = [
+        (f"Recette Keto {i}", f"Ingrédients (4 personnes) : 300 g de poulet, 50 g de beurre, 100 ml de crème. Préparation : 10 min. Cuisson : 15 min / 100°C / vitesse 1. Étape {i}.")
+        for i in range(4)
+    ]
+    _make_test_epub(epub, chapters)
+
+    recipes_db = tmp_path / "thermoketo_recipes.json"
+    checkpoint = tmp_path / "extraction_checkpoint.json"
+    ocr_log = tmp_path / "needs_ocr.log"
+
+    called_texts: list[str] = []
+
+    def fake_extract(text, source_name, notebook_tag, model, base_url, **kwargs):
+        called_texts.append(text)
+        idx = next((i for i in range(4) if f"Recette Keto {i}" in text), 0)
+        # Emit recipe idx + intentionally duplicate recipe 0 on chapter 2 to verify deduplication
+        out = [
+            er.normalize_recipe(
+                {
+                    "title": f"Recette Keto {idx}",
+                    "category": "Plats Cétogènes",
+                    "isKeto": True,
+                    "isVaroma": False,
+                    "illustration": "plat",
+                    "ingredients": [{"section": "Principal", "name": "Poulet", "qty": 300, "unit": "g"}],
+                    "steps": [{"instruction": "Cuire", "timeSec": 900, "temp": "100°C", "speed": "1", "reverse": False}],
+                },
+                source=source_name,
+                notebook_tag=notebook_tag,
+            )
+        ]
+        if idx == 2:
+            out.append(
+                er.normalize_recipe(
+                    {
+                        "title": "Recette Keto 0",
+                        "category": "Plats Cétogènes",
+                        "isKeto": True,
+                        "isVaroma": False,
+                        "illustration": "plat",
+                        "ingredients": [{"section": "Principal", "name": "Autre", "qty": 100, "unit": "g"}],
+                        "steps": [{"instruction": "Cuire", "timeSec": 60, "temp": "100°C", "speed": "1", "reverse": False}],
+                    },
+                    source=source_name,
+                    notebook_tag=notebook_tag,
+                )
+            )
+        return out
+
+    base_args = [
+        "--root", str(pdfs_root),
+        "--recipes", str(recipes_db),
+        "--checkpoint", str(checkpoint),
+        "--ocr-log", str(ocr_log),
+        "--model", "qwen2.5:7b",
+    ]
+
+    with patch("extract_recipes.select_ollama_model", return_value="qwen2.5:7b"), patch(
+        "extract_recipes.call_ollama_extract", side_effect=fake_extract
+    ):
+        rc1 = er.run_pipeline(base_args + ["--max-units", "2"])
+        assert rc1 == 0
+        cp1 = er.load_checkpoint(checkpoint)
+        assert cp1["keto/MiniKeto.epub"]["status"] == "in_progress"
+        assert cp1["keto/MiniKeto.epub"]["last_unit_index"] == 1
+        assert len(er.load_recipes(recipes_db)) == 2
+        assert len(called_texts) == 2
+
+        # Resume without --max-units: units 0 and 1 must be skipped!
+        rc2 = er.run_pipeline(base_args)
+        assert rc2 == 0
+        cp2 = er.load_checkpoint(checkpoint)
+        assert cp2["keto/MiniKeto.epub"]["status"] == "completed"
+        assert cp2["keto/MiniKeto.epub"]["last_unit_index"] == 3
+        assert len(called_texts) == 4  # only 2 more calls
+        final_recipes = er.load_recipes(recipes_db)
+        assert [r["id"] for r in final_recipes] == [
+            "recette-keto-0",
+            "recette-keto-1",
+            "recette-keto-2",
+            "recette-keto-3",
+        ]
+        # Original recipe 0 preserved (append-only)
+        assert final_recipes[0]["ingredients"][0]["name"] == "Poulet"
+
+
+def test_pipeline_dry_run_on_real_library(tmp_path: Path):
+    recipes_db = tmp_path / "recipes.json"
+    checkpoint = tmp_path / "cp.json"
+    rc = er.run_pipeline([
+        "--dry-run",
+        "--source", "keto",
+        "--limit-files", "2",
+        "--recipes", str(recipes_db),
+        "--checkpoint", str(checkpoint),
+    ])
+    assert rc == 0
+    assert not recipes_db.exists()
