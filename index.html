@@ -1967,14 +1967,16 @@
       var rounded = Math.round(n * 4) / 4;
       var whole = Math.floor(rounded);
       var frac = rounded - whole;
-      if (Math.abs(frac - 0.5) < 0.01) {
-        return whole > 0 ? (whole + ' ½') : '½';
-      }
-      if (Math.abs(frac - 0.25) < 0.01 && rounded < 5) {
-        return whole > 0 ? (whole + ' ¼') : '¼';
-      }
-      if (Math.abs(frac - 0.75) < 0.01 && rounded < 5) {
-        return whole > 0 ? (whole + ' ¾') : '¾';
+      if (rounded < 10) {
+        if (Math.abs(frac - 0.5) < 0.01) {
+          return whole > 0 ? (whole + ' ½') : '½';
+        }
+        if (Math.abs(frac - 0.25) < 0.01 && rounded < 5) {
+          return whole > 0 ? (whole + ' ¼') : '¼';
+        }
+        if (Math.abs(frac - 0.75) < 0.01 && rounded < 5) {
+          return whole > 0 ? (whole + ' ¾') : '¾';
+        }
       }
       var clean = Math.round(n * 10) / 10;
       return String(clean).replace('.', ',');

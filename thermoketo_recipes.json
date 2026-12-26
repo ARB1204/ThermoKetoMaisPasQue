@@ -1,1 +1,693 @@
-[]
+[
+  {
+    "id": "mayonnaise-cetogene-a-l-huile-de-noisette",
+    "title": "Mayonnaise cétogène à l'huile de noisette",
+    "category": "Autres",
+    "tags": [
+      "Cétogène",
+      "Sauce",
+      "Notebook Keto"
+    ],
+    "source": "50 Nuances de gras, par Monsieur Keto - Des recettes irresistibles pour faire fondre tes kilos - Monsieur keto",
+    "isKeto": true,
+    "isVaroma": false,
+    "illustration": "beurre",
+    "servings": 5,
+    "prepTimeMin": 10,
+    "cookTimeMin": 0,
+    "restTimeMin": 30,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 196,
+      "netCarbsG": 0.1,
+      "fatG": 21.3,
+      "proteinG": 0.8
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Jaune d'œuf à température ambiante",
+        "qty": 1,
+        "unit": "pièce"
+      },
+      {
+        "section": "Principal",
+        "name": "Moutarde",
+        "qty": 20,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Mélange 4 huiles",
+        "qty": 75,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "Huile de noisette",
+        "qty": 25,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "Vinaigre de cidre",
+        "qty": 1,
+        "unit": "c. à café"
+      },
+      {
+        "section": "Principal",
+        "name": "Poivre du moulin",
+        "qty": 1,
+        "unit": "pincée"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Mettre le jaune d'œuf, la moutarde et le vinaigre de cidre dans le bol muni du fouet et émulsionner.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Verser les huiles en filet régulier sur le couvercle autour du gobelet doseur pour monter la mayonnaise.",
+        "timeSec": 90,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Poivrer, transvaser dans un bocal et réserver 30 minutes au réfrigérateur avant de déguster.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "gratin-cetogene-de-poireaux-canard-confit-et-reblochon",
+    "title": "Gratin cétogène de poireaux, canard confit et reblochon",
+    "category": "Plats Cétogènes",
+    "tags": [
+      "Cétogène",
+      "Gratin",
+      "Varoma",
+      "Notebook Keto"
+    ],
+    "source": "50 Nuances de gras, par Monsieur Keto - Des recettes irresistibles pour faire fondre tes kilos - Monsieur keto",
+    "isKeto": true,
+    "isVaroma": true,
+    "illustration": "plat",
+    "servings": 4,
+    "prepTimeMin": 25,
+    "cookTimeMin": 45,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 680,
+      "netCarbsG": 5.8,
+      "fatG": 54,
+      "proteinG": 39
+    },
+    "ingredients": [
+      {
+        "section": "Fondue de poireaux",
+        "name": "Poireaux lavés et émincés",
+        "qty": 600,
+        "unit": "g"
+      },
+      {
+        "section": "Fondue de poireaux",
+        "name": "Oignon",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Fondue de poireaux",
+        "name": "Beurre",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "section": "Fondue de poireaux",
+        "name": "Eau",
+        "qty": 100,
+        "unit": "ml"
+      },
+      {
+        "section": "Garniture",
+        "name": "Cuisses de canard confites effilochées",
+        "qty": 300,
+        "unit": "g"
+      },
+      {
+        "section": "Garniture",
+        "name": "Crème fraîche entière",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Garniture",
+        "name": "Reblochon",
+        "qty": 450,
+        "unit": "g"
+      },
+      {
+        "section": "Garniture",
+        "name": "Sel et poivre",
+        "qty": 1,
+        "unit": "pincée"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Mettre l'oignon coupé en deux dans le bol et hacher.",
+        "timeSec": 5,
+        "temp": "",
+        "speed": "5",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter les poireaux émincés, le beurre et l'eau, puis cuire à l'étouffée en sens inverse.",
+        "timeSec": 900,
+        "temp": "100°C",
+        "speed": "cuillère",
+        "reverse": true
+      },
+      {
+        "instruction": "Retirer le gobelet doseur et poursuivre la cuisson pour faire réduire le jus.",
+        "timeSec": 300,
+        "temp": "Varoma",
+        "speed": "cuillère",
+        "reverse": true
+      },
+      {
+        "instruction": "Effilocher le canard confit, mélanger avec la fondue de poireaux et la crème fraîche, verser dans un plat à gratin, couvrir du reblochon coupé en deux et enfourner 25 min à 190°C.",
+        "timeSec": 1500,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "veloute-de-tomate-rapide",
+    "title": "Velouté de tomate rapide",
+    "category": "Soupes & Potages",
+    "tags": [
+      "Rapide",
+      "Notebook TMX"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "soupe",
+    "servings": 4,
+    "prepTimeMin": 10,
+    "cookTimeMin": 10,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 135,
+      "netCarbsG": 11,
+      "fatG": 8.5,
+      "proteinG": 2.5
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Tomates bien mûres",
+        "qty": 800,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Oignon",
+        "qty": 1,
+        "unit": "pièce"
+      },
+      {
+        "section": "Principal",
+        "name": "Concentré de tomate",
+        "qty": 1,
+        "unit": "c. à soupe"
+      },
+      {
+        "section": "Principal",
+        "name": "Miel",
+        "qty": 1,
+        "unit": "c. à café"
+      },
+      {
+        "section": "Principal",
+        "name": "Huile d'olive",
+        "qty": 1,
+        "unit": "c. à soupe"
+      },
+      {
+        "section": "Principal",
+        "name": "Tapioca",
+        "qty": 1,
+        "unit": "c. à soupe"
+      },
+      {
+        "section": "Principal",
+        "name": "Crème fraîche liquide",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Sel de mer et piment d'Espelette",
+        "qty": 1,
+        "unit": "pincée"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Laver les tomates, les couper en deux et retirer pépins et jus. Mettre l'oignon, les tomates, le miel et le concentré de tomate dans le bol et mixer.",
+        "timeSec": 20,
+        "temp": "",
+        "speed": "7",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter l'huile d'olive, le tapioca, le sel et une pointe de piment d'Espelette, puis cuire.",
+        "timeSec": 600,
+        "temp": "100°C",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter la crème fraîche liquide et mixer pour velouter avant de servir.",
+        "timeSec": 5,
+        "temp": "",
+        "speed": "6",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "mousse-de-saumon-a-la-pistache-et-creme-au-fenouil",
+    "title": "Mousse de saumon à la pistache et crème au fenouil",
+    "category": "Poissons & Varoma",
+    "tags": [
+      "Cétogène",
+      "Varoma",
+      "Fêtes",
+      "Notebook TMX"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": true,
+    "isVaroma": true,
+    "illustration": "poisson",
+    "servings": 4,
+    "prepTimeMin": 25,
+    "cookTimeMin": 65,
+    "restTimeMin": 0,
+    "difficulty": "Moyen",
+    "nutrition": {
+      "calories": 520,
+      "netCarbsG": 4.5,
+      "fatG": 42,
+      "proteinG": 31
+    },
+    "ingredients": [
+      {
+        "section": "Mousse de saumon",
+        "name": "Saumon frais",
+        "qty": 300,
+        "unit": "g"
+      },
+      {
+        "section": "Mousse de saumon",
+        "name": "Filets de sole",
+        "qty": 4,
+        "unit": "pièces"
+      },
+      {
+        "section": "Mousse de saumon",
+        "name": "Blancs d'œufs",
+        "qty": 2,
+        "unit": "pièces"
+      },
+      {
+        "section": "Mousse de saumon",
+        "name": "Jaune d'œuf",
+        "qty": 1,
+        "unit": "pièce"
+      },
+      {
+        "section": "Mousse de saumon",
+        "name": "Pistaches décortiquées",
+        "qty": 75,
+        "unit": "g"
+      },
+      {
+        "section": "Mousse de saumon",
+        "name": "Crème fraîche entière",
+        "qty": 250,
+        "unit": "g"
+      },
+      {
+        "section": "Crème au fenouil",
+        "name": "Bulbes de fenouil émincés",
+        "qty": 2,
+        "unit": "pièces"
+      },
+      {
+        "section": "Crème au fenouil",
+        "name": "Crème fleurette",
+        "qty": 30,
+        "unit": "cl"
+      },
+      {
+        "section": "Crème au fenouil",
+        "name": "Sel et poivre",
+        "qty": 1,
+        "unit": "pincée"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Verser 800 g d'eau salée dans le bol et porter à température Varoma.",
+        "timeSec": 300,
+        "temp": "Varoma",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Placer le fenouil émincé dans le panier cuisson et cuire à la vapeur Varoma.",
+        "timeSec": 600,
+        "temp": "Varoma",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Vider l'eau du bol, mettre le fenouil cuit avec la crème fleurette, saler, poivrer et mixer.",
+        "timeSec": 60,
+        "temp": "",
+        "speed": "6",
+        "reverse": false
+      },
+      {
+        "instruction": "Rincer le bol, mixer le saumon avec les blancs d'œufs, puis ajouter le jaune et les pistaches.",
+        "timeSec": 40,
+        "temp": "",
+        "speed": "6",
+        "reverse": false
+      },
+      {
+        "instruction": "Insérer le fouet dans le bol propre, monter la crème fraîche et l'incorporer délicatement à la mousse. Monter la terrine avec les filets de sole et cuire au bain-marie à 120°C.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "2.5",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "gateau-fondant-au-chocolat-aux-amandes",
+    "title": "Gâteau fondant au chocolat aux amandes",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Desserts",
+      "Chocolat",
+      "Notebook TMX"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "chocolat",
+    "servings": 6,
+    "prepTimeMin": 15,
+    "cookTimeMin": 25,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 590,
+      "netCarbsG": 36,
+      "fatG": 44,
+      "proteinG": 11
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Chocolat noir 70 %",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Amandes entières",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Beurre",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Œufs",
+        "qty": 5,
+        "unit": "pièces"
+      },
+      {
+        "section": "Décoration",
+        "name": "Copeaux de chocolat",
+        "qty": 20,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Réduire les amandes en poudre dans le bol propre et sec, puis réserver.",
+        "timeSec": 15,
+        "temp": "",
+        "speed": "9",
+        "reverse": false
+      },
+      {
+        "instruction": "Insérer le fouet et monter les 5 blancs d'œufs en neige ferme, puis réserver.",
+        "timeSec": 210,
+        "temp": "37°C",
+        "speed": "3.5",
+        "reverse": false
+      },
+      {
+        "instruction": "Faire fondre le chocolat et le beurre dans le bol.",
+        "timeSec": 180,
+        "temp": "50°C",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter les jaunes d'œufs, le sucre et la poudre d'amandes, mélanger puis incorporer délicatement les blancs en neige. Enfourner 25 min à 180°C.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "3",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "pizza-calliope-au-jambon-de-parme-et-roquette",
+    "title": "Pizza Calliope au jambon de Parme et roquette",
+    "category": "Pains & Pâtes",
+    "tags": [
+      "Pâte",
+      "Boulangerie",
+      "Notebook TMX"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "pain",
+    "servings": 4,
+    "prepTimeMin": 15,
+    "cookTimeMin": 15,
+    "restTimeMin": 25,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 495,
+      "netCarbsG": 58,
+      "fatG": 19,
+      "proteinG": 21
+    },
+    "ingredients": [
+      {
+        "section": "Pâte",
+        "name": "Lait",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Pâte",
+        "name": "Eau à température ambiante",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Pâte",
+        "name": "Levure boulangère fraîche",
+        "qty": 10,
+        "unit": "g"
+      },
+      {
+        "section": "Pâte",
+        "name": "Farine",
+        "qty": 350,
+        "unit": "g"
+      },
+      {
+        "section": "Pâte",
+        "name": "Sel",
+        "qty": 0.5,
+        "unit": "c. à café"
+      },
+      {
+        "section": "Pâte",
+        "name": "Huile d'olive",
+        "qty": 1,
+        "unit": "c. à soupe"
+      },
+      {
+        "section": "Garniture",
+        "name": "Fromage doux à pâte molle",
+        "qty": 250,
+        "unit": "g"
+      },
+      {
+        "section": "Garniture",
+        "name": "Tomate",
+        "qty": 1,
+        "unit": "pièce"
+      },
+      {
+        "section": "Garniture",
+        "name": "Roquette fraîche",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "section": "Garniture",
+        "name": "Jambon de Parme",
+        "qty": 2,
+        "unit": "tranches"
+      },
+      {
+        "section": "Garniture",
+        "name": "Parmesan râpé",
+        "qty": 40,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Verser le lait, l'eau et la levure boulangère dans le bol et mélanger.",
+        "timeSec": 15,
+        "temp": "",
+        "speed": "6",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter la farine, le sel et l'huile d'olive, mélanger puis pétrir en mode Épi.",
+        "timeSec": 60,
+        "temp": "",
+        "speed": "Épi",
+        "reverse": false
+      },
+      {
+        "instruction": "Diviser la pâte en 2 boules, étaler finement, laisser reposer 20 min, garnir de fromage et enfourner 12 à 15 min à 210°C. Ajouter roquette, jambon de Parme et parmesan à la sortie.",
+        "timeSec": 900,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "terrine-de-roquefort-aux-figues-et-noix",
+    "title": "Terrine de roquefort aux figues et noix",
+    "category": "Autres",
+    "tags": [
+      "Apéritif",
+      "Sans cuisson",
+      "Notebook TMX"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "beurre",
+    "servings": 4,
+    "prepTimeMin": 15,
+    "cookTimeMin": 0,
+    "restTimeMin": 60,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 640,
+      "netCarbsG": 16,
+      "fatG": 58,
+      "proteinG": 14
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Roquefort",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Beurre doux mou",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Cerneaux de noix",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Figues séchées",
+        "qty": 100,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Mettre le roquefort et le beurre dans le bol et mixer jusqu'à obtenir une crème homogène.",
+        "timeSec": 20,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter les cerneaux de noix et les figues séchées et mixer brièvement pour conserver des morceaux.",
+        "timeSec": 10,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Déposer dans une terrine chemisée et réfrigérer 1 heure avant de démouler.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  }
+]
