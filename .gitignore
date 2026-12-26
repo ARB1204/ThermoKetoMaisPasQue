@@ -1,0 +1,18 @@
+# Local Python environment
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local compiled OCR helper
+ocr_pdf
+
+# Local symlinks and extraction state (do not commit to GitHub Pages)
+tmx_pdfs/
+extraction_checkpoint.json
+needs_ocr.log
+*.tmp
+
+# OS & agent scratch
+.DS_Store
+.superpowers/
