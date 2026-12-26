@@ -1,0 +1,26 @@
+{
+  "name": "ThermoKeto — Recettes Thermomix & Cétogènes",
+  "short_name": "ThermoKeto",
+  "description": "Bibliothèque de recettes Thermomix & cétogènes autonome, 100 % en français.",
+  "lang": "fr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F5F5F7",
+  "theme_color": "#1F7A5A",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
