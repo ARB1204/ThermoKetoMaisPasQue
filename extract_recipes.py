@@ -1076,7 +1076,8 @@ def build_extraction_prompt(text: str, source_name: str, notebook_tag: str) -> s
         "  \"ingredients\": [{\"section\": \"Principal\", \"name\": \"Nom\", \"qty\": 100, \"unit\": \"g\"}],\n"
         "  \"steps\": [{\"instruction\": \"Action détaillée\", \"timeSec\": 60, \"temp\": \"100°C\", \"speed\": \"2\", \"reverse\": false}]\n"
         "}\n"
-        "6. N'invente pas de recette absente du texte. Utilise des nombres (pas de chaînes) pour qty, servings, prepTimeMin, cookTimeMin, restTimeMin, timeSec et nutrition.\n\n"
+        "6. N'invente pas de recette absente du texte. Utilise des nombres (pas de chaînes) pour qty, servings, prepTimeMin, cookTimeMin, restTimeMin, timeSec et nutrition.\n"
+        "7. Mets isKeto=false si la recette contient du sucre, miel, farine de blé, pommes de terre, pâtes, riz, lentilles ou pain classique. Choisis une category et une illustration fidèles au plat réel (ex: soupe/velouté -> category=\"Soupes & Potages\", illustration=\"soupe\").\n\n"
         f"Livre source : {source_name} ({notebook_tag})\n"
         "--- DÉBUT EXTRAIT ---\n"
         f"{text[:4800]}\n"
@@ -1105,7 +1106,7 @@ def call_ollama_extract(
     notebook_tag: str,
     model: str,
     base_url: str = DEFAULT_OLLAMA_URL,
-    timeout_sec: int = 180,
+    timeout_sec: int = 240,
     retries: int = 2,
 ) -> list[dict[str, Any]]:
     """Send an excerpt to local Ollama /api/generate and return strictly normalized recipes."""
@@ -1115,7 +1116,7 @@ def call_ollama_extract(
         "prompt": build_extraction_prompt(text, source_name, notebook_tag),
         "stream": False,
         "format": "json",
-        "options": {"temperature": 0.1, "num_ctx": 8192},
+        "options": {"temperature": 0.1, "num_ctx": 4096, "num_predict": 2048},
     }).encode("utf-8")
 
     last_err: Exception | None = None
@@ -1188,6 +1189,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-units", type=int, default=None, help="Nombre maximal de pages/chapitres à traiter au total sur cette exécution")
     parser.add_argument("--model", default=None, help="Modèle Ollama à utiliser (défaut: auto qwen2.5:7b ou premier disponible)")
     parser.add_argument("--ollama-url", default=DEFAULT_OLLAMA_URL, help="URL du serveur Ollama local")
+    parser.add_argument("--timeout", type=int, default=240, help="Timeout en secondes par appel Ollama (défaut: 240)")
     parser.add_argument("--no-ocr", action="store_true", help="Désactiver l'OCR natif (journalise seulement dans needs_ocr.log)")
     parser.add_argument("--reprocess", action="store_true", help="Retraiter les fichiers déjà marqués completed (en gardant l'append-only)")
     parser.add_argument("--dry-run", action="store_true", help="Lister et analyser les sources sans appeler Ollama ni modifier les fichiers")
@@ -1290,9 +1292,11 @@ def run_pipeline(argv: list[str] | None = None) -> int:
                         ocr_pages.append(unit.index + 1)
 
                     excerpt = unit.text
-                    if sf.kind == "pdf" and len(unit.text.strip()) >= 30 and pos + 1 < len(units_batch):
+                    # Only pair the next page when the current page is short (<1200 chars, likely a split recipe)
+                    # so dense multi-recipe pages don't double the LLM generation time.
+                    if sf.kind == "pdf" and 30 <= len(unit.text.strip()) < 1200 and pos + 1 < len(units_batch):
                         nxt = units_batch[pos + 1]
-                        if nxt.text and len(excerpt) + len(nxt.text) <= 4500:
+                        if nxt.text and len(excerpt) + len(nxt.text) <= 2800:
                             excerpt = f"{excerpt}\n\n--- SUITE PAGE SUIVANTE ---\n\n{nxt.text}"
 
                     if is_likely_recipe_text(excerpt):
@@ -1303,6 +1307,7 @@ def run_pipeline(argv: list[str] | None = None) -> int:
                                 notebook_tag=sf.notebook_tag,
                                 model=model,
                                 base_url=args.ollama_url,
+                                timeout_sec=args.timeout,
                             )
                             consecutive_ollama_errors = 0
                             if extracted:
