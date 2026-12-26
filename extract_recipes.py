@@ -1035,11 +1035,14 @@ def select_ollama_model(base_url: str = DEFAULT_OLLAMA_URL, preferred_model: str
                 return m
         return preferred_model
 
-    for target in (DEFAULT_PREFERRED_MODEL, "qwen2.5:14b", "qwen2.5", "qwen3", "llama3", "mistral", "gemma"):
-        for m in models:
+    general_models = [m for m in models if "embed" not in m.lower() and "coder" not in m.lower()]
+    pool = general_models if general_models else [m for m in models if "embed" not in m.lower()] or models
+
+    for target in (DEFAULT_PREFERRED_MODEL, "qwen2.5:14b", "qwen2.5:", "qwen3", "llama3.1", "llama3", "mistral", "gemma"):
+        for m in pool:
             if m == target or m.startswith(target):
                 return m
-    return models[0]
+    return pool[0]
 
 
 def build_extraction_prompt(text: str, source_name: str, notebook_tag: str) -> str:

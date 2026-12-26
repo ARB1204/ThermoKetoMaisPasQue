@@ -45,6 +45,11 @@ def test_select_ollama_model_prefers_qwen25_7b_then_fallback():
         assert er.select_ollama_model("http://localhost:11434") == "qwen2.5:7b"
 
     with patch("extract_recipes.urllib.request.urlopen", return_value=_mock_http_response({
+        "models": [{"name": "qwen2.5-coder:7b"}, {"name": "nomic-embed-text:latest"}, {"name": "llama3.1:8b"}]
+    })):
+        assert er.select_ollama_model("http://localhost:11434") == "llama3.1:8b"
+
+    with patch("extract_recipes.urllib.request.urlopen", return_value=_mock_http_response({
         "models": [{"name": "mistral:7b"}]
     })):
         assert er.select_ollama_model("http://localhost:11434") == "mistral:7b"
