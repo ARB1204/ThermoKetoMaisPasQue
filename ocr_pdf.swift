@@ -41,14 +41,18 @@ func parsePageSpec(_ spec: String) -> [Int]? {
 func renderPDFPage(_ page: PDFPage, dpi: CGFloat) -> CGImage? {
     let bounds = page.bounds(for: .mediaBox)
     guard bounds.width > 0, bounds.height > 0 else { return nil }
+    let rotation = ((page.rotation % 360) + 360) % 360
+    let pageW = (rotation == 90 || rotation == 270) ? bounds.height : bounds.width
+    let pageH = (rotation == 90 || rotation == 270) ? bounds.width : bounds.height
+
     let baseScale = dpi / 72.0
     let maxEdge: CGFloat = 4096.0
-    let rawW = bounds.width * baseScale
-    let rawH = bounds.height * baseScale
+    let rawW = pageW * baseScale
+    let rawH = pageH * baseScale
     let clampRatio = min(1.0, maxEdge / max(rawW, rawH))
     let scale = baseScale * clampRatio
-    let width = max(1, Int(ceil(bounds.width * scale)))
-    let height = max(1, Int(ceil(bounds.height * scale)))
+    let width = max(1, Int(ceil(pageW * scale)))
+    let height = max(1, Int(ceil(pageH * scale)))
 
     guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
           let ctx = CGContext(
@@ -67,8 +71,13 @@ func renderPDFPage(_ page: PDFPage, dpi: CGFloat) -> CGImage? {
     ctx.setFillColor(CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0))
     ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
     ctx.scaleBy(x: scale, y: scale)
-    ctx.translateBy(x: -bounds.origin.x, y: -bounds.origin.y)
-    page.draw(with: .mediaBox, to: ctx)
+    if let cgPage = page.pageRef {
+        ctx.concatenate(page.transform(for: .mediaBox))
+        ctx.drawPDFPage(cgPage)
+    } else {
+        ctx.translateBy(x: -bounds.origin.x, y: -bounds.origin.y)
+        page.draw(with: .mediaBox, to: ctx)
+    }
     return ctx.makeImage()
 }
 

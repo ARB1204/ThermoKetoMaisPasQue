@@ -561,6 +561,44 @@
       color: #FFFFFF;
     }
 
+    /* Mobile Collapsible Filter Panel */
+    .mobile-filter-toggle {
+      display: none;
+      position: relative;
+    }
+
+    .mobile-filter-toggle .filter-dot {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: none;
+    }
+
+    .mobile-filter-toggle.has-active .filter-dot {
+      display: block;
+    }
+
+    .mobile-filter-panel {
+      display: none;
+      padding: 12px 16px 6px;
+      margin-top: 8px;
+      border-top: 1px solid var(--border);
+      gap: 10px;
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .mobile-filter-panel.open {
+      display: grid;
+    }
+
+    .mobile-filter-panel .filter-field.full {
+      grid-column: 1 / -1;
+    }
+
     /* Workspace Body */
     .content-wrap {
       width: 100%;
@@ -1467,6 +1505,9 @@
       .mobile-pills {
         display: flex;
       }
+      .mobile-filter-toggle {
+        display: inline-flex;
+      }
       .topbar {
         padding: calc(10px + var(--safe-top)) 14px 10px;
       }
@@ -1667,6 +1708,10 @@
           </div>
 
           <div class="topbar-actions">
+            <button type="button" id="btnMobileFilters" class="icon-btn mobile-filter-toggle" title="Filtres avancés et tri" aria-label="Afficher les filtres avancés et le tri" aria-expanded="false" aria-controls="mobileFilterPanel">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              <span class="filter-dot" aria-hidden="true"></span>
+            </button>
             <button type="button" id="btnFullscreen" class="icon-btn" title="Plein écran" aria-label="Basculer le plein écran">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
             </button>
@@ -1678,6 +1723,34 @@
 
         <!-- Mobile Quick Filter Pills -->
         <div class="mobile-pills" id="mobilePills" aria-label="Filtres rapides"></div>
+
+        <!-- Mobile Advanced Filters & Sort -->
+        <div class="mobile-filter-panel" id="mobileFilterPanel" aria-label="Filtres avancés mobile">
+          <div class="filter-field">
+            <label for="mobileFilterCarbs">Glucides nets max</label>
+            <select id="mobileFilterCarbs" class="select-input">
+              <option value="all">Tous</option>
+              <option value="5">≤ 5 g / port.</option>
+              <option value="10">≤ 10 g / port.</option>
+              <option value="20">≤ 20 g / port.</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="mobileSortSelect">Trier par</label>
+            <select id="mobileSortSelect" class="select-input">
+              <option value="title">Titre (A → Z)</option>
+              <option value="carbs">Glucides nets</option>
+              <option value="time">Temps total</option>
+              <option value="calories">Calories</option>
+            </select>
+          </div>
+          <div class="filter-field full">
+            <label for="mobileFilterSource">Livre source</label>
+            <select id="mobileFilterSource" class="select-input">
+              <option value="all">Tous les livres</option>
+            </select>
+          </div>
+        </div>
       </header>
 
       <main class="content-wrap">
@@ -1848,6 +1921,11 @@
       filterCarbs: document.getElementById('filterCarbs'),
       filterSource: document.getElementById('filterSource'),
       sortSelect: document.getElementById('sortSelect'),
+      btnMobileFilters: document.getElementById('btnMobileFilters'),
+      mobileFilterPanel: document.getElementById('mobileFilterPanel'),
+      mobileFilterCarbs: document.getElementById('mobileFilterCarbs'),
+      mobileFilterSource: document.getElementById('mobileFilterSource'),
+      mobileSortSelect: document.getElementById('mobileSortSelect'),
       searchInput: document.getElementById('searchInput'),
       searchClear: document.getElementById('searchClear'),
       viewTitle: document.getElementById('viewTitle'),
@@ -2010,6 +2088,11 @@
       pain: 'linear-gradient(135deg, rgba(180,83,9,0.15), rgba(245,158,11,0.20))',
       beurre: 'linear-gradient(135deg, rgba(234,179,8,0.16), rgba(254,240,138,0.26))'
     };
+
+    function getIllustrationBg(kind) {
+      var k = String(kind || 'plat').toLowerCase();
+      return Object.prototype.hasOwnProperty.call(ILLUS_BG, k) ? ILLUS_BG[k] : ILLUS_BG.plat;
+    }
 
     function getIllustrationSvg(kind) {
       var k = String(kind || 'plat').toLowerCase();
@@ -2358,6 +2441,14 @@
         optHtml += '<option value="' + escapeHtml(sources[si]) + '"' + sel + '>' + escapeHtml(sources[si]) + '</option>';
       }
       els.filterSource.innerHTML = optHtml;
+      els.mobileFilterSource.innerHTML = optHtml;
+      els.mobileFilterCarbs.value = state.maxCarbs;
+      els.mobileSortSelect.value = state.sort;
+      if (state.maxCarbs !== 'all' || state.source !== 'all' || state.sort !== 'title') {
+        els.btnMobileFilters.classList.add('has-active');
+      } else {
+        els.btnMobileFilters.classList.remove('has-active');
+      }
     }
 
     function renderMain() {
@@ -2416,6 +2507,19 @@
               els.jsonFileInput.click();
             });
           }
+        } else if (state.view === 'favorites' && Object.keys(state.favorites).length === 0) {
+          els.emptyState.innerHTML =
+            '<div style="font-size:36px;" aria-hidden="true">❤️</div>' +
+            '<h2>Aucun favori enregistré</h2>' +
+            '<p>Touchez le cœur sur vos recettes préférées pour les retrouver instantanément ici.</p>' +
+            '<div class="empty-actions"><button type="button" class="btn-primary" id="btnEmptyExplore">Explorer les recettes</button></div>';
+          var exploreBtn = document.getElementById('btnEmptyExplore');
+          if (exploreBtn) {
+            exploreBtn.addEventListener('click', function () {
+              state.view = 'recipes';
+              renderMain();
+            });
+          }
         } else {
           els.emptyState.innerHTML =
             '<div style="font-size:36px;" aria-hidden="true">🔍</div>' +
@@ -2435,7 +2539,7 @@
       for (var rIdx = 0; rIdx < filtered.length; rIdx++) {
         var r = filtered[rIdx];
         var isFav = !!state.favorites[r.id];
-        var bg = ILLUS_BG[r.illustration] || ILLUS_BG.plat;
+        var bg = getIllustrationBg(r.illustration);
         var carbs = (r.nutrition && typeof r.nutrition.netCarbsG === 'number') ? r.nutrition.netCarbsG : 0;
         var mins = totalTimeMin(r);
 
@@ -2477,6 +2581,8 @@
       els.filterVaroma.checked = false;
       els.filterCarbs.value = 'all';
       els.filterSource.value = 'all';
+      els.mobileFilterCarbs.value = 'all';
+      els.mobileFilterSource.value = 'all';
       renderMain();
     }
 
@@ -2520,7 +2626,7 @@
       var baseServings = Math.max(1, parseInt(r.servings, 10) || 4);
       var ratio = state.activeServings / baseServings;
       var nutr = r.nutrition || { calories: 0, netCarbsG: 0, fatG: 0, proteinG: 0 };
-      var bg = ILLUS_BG[r.illustration] || ILLUS_BG.plat;
+      var bg = getIllustrationBg(r.illustration);
 
       // Group ingredients by section
       var sectionsOrder = [];
@@ -2825,11 +2931,12 @@
     function setRecipesData(arr) {
       if (!Array.isArray(arr)) {
         showToast('Format JSON invalide (tableau attendu)');
-        return;
+        return false;
       }
       state.recipes = arr;
       state.loadError = false;
       renderMain();
+      return true;
     }
 
     function loadInitialRecipes() {
@@ -3024,16 +3131,42 @@
 
       els.filterCarbs.addEventListener('change', function () {
         state.maxCarbs = els.filterCarbs.value;
+        els.mobileFilterCarbs.value = state.maxCarbs;
         renderMain();
       });
 
       els.filterSource.addEventListener('change', function () {
         state.source = els.filterSource.value;
+        els.mobileFilterSource.value = state.source;
         renderMain();
       });
 
       els.sortSelect.addEventListener('change', function () {
         state.sort = els.sortSelect.value;
+        els.mobileSortSelect.value = state.sort;
+        renderMain();
+      });
+
+      els.btnMobileFilters.addEventListener('click', function () {
+        var isOpen = els.mobileFilterPanel.classList.toggle('open');
+        els.btnMobileFilters.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+
+      els.mobileFilterCarbs.addEventListener('change', function () {
+        state.maxCarbs = els.mobileFilterCarbs.value;
+        els.filterCarbs.value = state.maxCarbs;
+        renderMain();
+      });
+
+      els.mobileFilterSource.addEventListener('change', function () {
+        state.source = els.mobileFilterSource.value;
+        els.filterSource.value = state.source;
+        renderMain();
+      });
+
+      els.mobileSortSelect.addEventListener('change', function () {
+        state.sort = els.mobileSortSelect.value;
+        els.sortSelect.value = state.sort;
         renderMain();
       });
 
@@ -3151,8 +3284,9 @@
         reader.onload = function () {
           try {
             var parsed = JSON.parse(String(reader.result || '[]'));
-            setRecipesData(parsed);
-            showToast(parsed.length + ' recettes chargées');
+            if (setRecipesData(parsed)) {
+              showToast(parsed.length + ' recettes chargées');
+            }
           } catch (err) {
             showToast('Erreur de lecture du JSON');
           }

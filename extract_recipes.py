@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import math
 import os
 import posixpath
 import re
@@ -123,13 +124,13 @@ def parse_quantity(raw: Any) -> int | float:
     if isinstance(raw, int):
         return max(0, raw)
     if isinstance(raw, float):
-        if raw != raw:  # NaN
+        if not math.isfinite(raw):
             return 0
         val = max(0.0, raw)
         return int(val) if val.is_integer() else round(val, 2)
 
     s = str(raw).strip().replace("\u00a0", " ")
-    if not s:
+    if not s or s.startswith("-"):
         return 0
 
     # Replace Unicode vulgar fractions
@@ -161,12 +162,14 @@ def parse_quantity(raw: Any) -> int | float:
             val = num / den
             return int(val) if val.is_integer() else round(val, 2)
 
-    # Leading decimal/integer (comma or dot): "12,5" or "150 g"
-    m_num = re.search(r"(\d+(?:[.,]\d+)?)", s)
+    # Leading decimal/integer (comma or dot), rejecting negative values
+    m_num = re.search(r"(-?\d+(?:[.,]\d+)?)", s)
     if m_num:
         num_str = m_num.group(1).replace(",", ".")
         try:
             val = float(num_str)
+            if not math.isfinite(val) or val < 0:
+                return 0
             return int(val) if val.is_integer() else round(val, 2)
         except ValueError:
             return 0
@@ -1259,6 +1262,7 @@ def run_pipeline(argv: list[str] | None = None) -> int:
             ocr_pages: list[int] = list(cp_entry.get("ocr_pages") or [])
             file_recipes = int(cp_entry.get("recipes_extracted", 0))
 
+            all_epub_units: list[TextUnit] = []
             if sf.kind != "pdf":
                 all_epub_units = extract_epub_units(sf.abs_path)
                 unit_batches: list[tuple[list[TextUnit], int]] = []
@@ -1283,7 +1287,7 @@ def run_pipeline(argv: list[str] | None = None) -> int:
                         ocr_pages.append(unit.index + 1)
 
                     excerpt = unit.text
-                    if sf.kind == "pdf" and pos + 1 < len(units_batch):
+                    if sf.kind == "pdf" and len(unit.text.strip()) >= 30 and pos + 1 < len(units_batch):
                         nxt = units_batch[pos + 1]
                         if nxt.text and len(excerpt) + len(nxt.text) <= 4500:
                             excerpt = f"{excerpt}\n\n--- SUITE PAGE SUIVANTE ---\n\n{nxt.text}"
@@ -1370,8 +1374,9 @@ def run_pipeline(argv: list[str] | None = None) -> int:
                     cursor = last_done + 1
             else:
                 if not unit_batches:
+                    epub_status = "completed" if (all_epub_units and start_idx >= len(all_epub_units)) else "error"
                     checkpoint[sf.rel_path] = {
-                        "status": "completed" if start_idx > 0 else "error",
+                        "status": epub_status,
                         "fingerprint": _file_fingerprint(sf.abs_path),
                         "total_units": cp_entry.get("total_units", 0),
                         "last_unit_index": cp_entry.get("last_unit_index", -1),

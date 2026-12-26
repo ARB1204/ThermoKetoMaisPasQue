@@ -71,3 +71,20 @@ def test_index_html_coerces_and_escapes_active_servings():
     html = INDEX.read_text(encoding="utf-8")
     assert "Math.max(1, parseInt(found.servings, 10) || 4)" in html
     assert "escapeHtml(String(state.activeServings))" in html
+
+
+def test_index_html_minor_ux_hardening_and_mobile_filters():
+    html = INDEX.read_text(encoding="utf-8")
+    # 1. Prototype-safe ILLUS_BG lookup
+    assert "Object.prototype.hasOwnProperty.call(ILLUS_BG" in html
+    # 2. Manual JSON import only shows loaded toast when setRecipesData succeeds
+    assert "if (setRecipesData(parsed))" in html
+    # 3. Dedicated empty Favorites state returning to recipes
+    assert "Aucun favori enregistré" in html
+    assert "Explorer les recettes" in html
+    # 4. Mobile filter drawer exposing Max Carbs, Source Book, and Sort on iPhone
+    assert 'id="btnMobileFilters"' in html
+    assert 'id="mobileFilterPanel"' in html
+    assert 'id="mobileFilterCarbs"' in html
+    assert 'id="mobileFilterSource"' in html
+    assert 'id="mobileSortSelect"' in html

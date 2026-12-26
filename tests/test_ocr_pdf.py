@@ -48,3 +48,9 @@ def test_ocr_binary_fails_cleanly_on_missing_file():
 def test_ocr_swift_uses_strict_weak_ordering_for_line_sorting():
     src = (ROOT / "ocr_pdf.swift").read_text(encoding="utf-8")
     assert "if abs(ay - by) >" not in src, "Non-transitive comparator violates Swift strict weak ordering"
+
+
+def test_ocr_swift_handles_rotated_pdf_pages():
+    src = (ROOT / "ocr_pdf.swift").read_text(encoding="utf-8")
+    assert "page.rotation" in src
+    assert "page.transform(for: .mediaBox)" in src

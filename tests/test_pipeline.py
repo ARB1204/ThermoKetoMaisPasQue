@@ -294,3 +294,80 @@ def test_pipeline_processes_pdf_in_bounded_chunks(tmp_path: Path):
     assert rc == 0
     assert len(observed_max_units) >= 2, "Large PDF must be extracted in multiple bounded chunks, not all at once"
     assert all(m is not None and m <= 12 for m in observed_max_units)
+
+
+def test_pipeline_does_not_pair_blank_photo_page_with_next_recipe_page(tmp_path: Path):
+    pdfs_root = tmp_path / "tmx_pdfs"
+    pdf_path = pdfs_root / "tmx" / "PhotoThenRecipe.pdf"
+    pdf_path.parent.mkdir(parents=True, exist_ok=True)
+    pdf_path.write_bytes(b"%PDF-1.4\n")
+
+    recipes_db = tmp_path / "recipes.json"
+    checkpoint = tmp_path / "cp.json"
+    ocr_log = tmp_path / "needs_ocr.log"
+
+    recipe_text = (
+        "Velouté de courgettes au fromage frais\n"
+        "Ingrédients (4 personnes) : 500 g de courgettes, 100 g de crème fraîche, 20 g de beurre.\n"
+        "Préparation : 10 min. Cuisson : 15 min / 100°C / vitesse 2."
+    )
+
+    def fake_pdf_units(pdf_path, rel_path, ocr_bin, enable_ocr, ocr_log_path, start_index=0, max_units=None, **kwargs):
+        all_units = [
+            er.TextUnit(index=0, total=2, label="page 1", text="  12 ", used_ocr=False),
+            er.TextUnit(index=1, total=2, label="page 2", text=recipe_text, used_ocr=False),
+        ]
+        return all_units[start_index : (None if max_units is None else start_index + max_units)]
+
+    calls: list[str] = []
+
+    def fake_ollama(text, source_name, notebook_tag, model, base_url, **kwargs):
+        calls.append(text)
+        return []
+
+    with patch("extract_recipes.select_ollama_model", return_value="qwen2.5:7b"), patch(
+        "extract_recipes.extract_pdf_units", side_effect=fake_pdf_units
+    ), patch("extract_recipes.call_ollama_extract", side_effect=fake_ollama):
+        rc = er.run_pipeline([
+            "--root", str(pdfs_root),
+            "--recipes", str(recipes_db),
+            "--checkpoint", str(checkpoint),
+            "--ocr-log", str(ocr_log),
+        ])
+
+    assert rc == 0
+    assert len(calls) == 1, f"Expected 1 Ollama call (page 2 only), got {len(calls)}"
+
+
+def test_pipeline_marks_resumed_unreadable_epub_as_error_not_completed(tmp_path: Path):
+    pdfs_root = tmp_path / "tmx_pdfs"
+    epub = pdfs_root / "keto" / "BrokenLater.epub"
+    epub.parent.mkdir(parents=True, exist_ok=True)
+    epub.write_bytes(b"CORRUPTED EPUB BYTES")
+
+    recipes_db = tmp_path / "recipes.json"
+    checkpoint = tmp_path / "cp.json"
+    ocr_log = tmp_path / "needs_ocr.log"
+
+    # Simulate previously in-progress checkpoint at unit 1
+    er.save_checkpoint_atomic(checkpoint, {
+        "keto/BrokenLater.epub": {
+            "status": "in_progress",
+            "total_units": 5,
+            "last_unit_index": 1,
+            "ocr_pages": [],
+            "recipes_extracted": 1,
+        }
+    })
+
+    with patch("extract_recipes.select_ollama_model", return_value="qwen2.5:7b"):
+        rc = er.run_pipeline([
+            "--root", str(pdfs_root),
+            "--recipes", str(recipes_db),
+            "--checkpoint", str(checkpoint),
+            "--ocr-log", str(ocr_log),
+        ])
+
+    assert rc == 0
+    cp = er.load_checkpoint(checkpoint)
+    assert cp["keto/BrokenLater.epub"]["status"] == "error"

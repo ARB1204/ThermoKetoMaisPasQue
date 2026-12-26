@@ -18,6 +18,11 @@ def test_parse_quantity_handles_fractions_commas_and_units():
     assert er.parse_quantity("150 g") == 150.0
     assert er.parse_quantity(None) == 0
     assert er.parse_quantity("une pincée") == 0
+    assert er.parse_quantity(float("inf")) == 0
+    assert er.parse_quantity(float("-inf")) == 0
+    assert er.parse_quantity("-5") == 0
+    assert er.parse_quantity("-12,5 g") == 0
+    assert er.parse_quantity("-1/2") == 0
 
 
 def test_normalize_recipe_enforces_exact_schema_and_coerces_malformed_llm_values():
