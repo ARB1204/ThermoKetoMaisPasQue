@@ -846,7 +846,7 @@ def _parse_opf_spine(read_member: Any, member_list: list[str]) -> list[str]:
     return ordered
 
 
-def extract_epub_units(epub_path: Path, max_chars: int = 3800) -> list[TextUnit]:
+def extract_epub_units(epub_path: Path, max_chars: int = 2400) -> list[TextUnit]:
     """Extract ordered text chunks from either a zipped .epub file or an unpacked .epub directory."""
     raw_sections: list[tuple[str, str]] = []
 
@@ -1085,6 +1085,34 @@ def build_extraction_prompt(text: str, source_name: str, notebook_tag: str) -> s
     )
 
 
+class OllamaParseError(RuntimeError):
+    """Raised when Ollama responded over HTTP, but its JSON output could not be parsed even after salvage."""
+
+
+def _salvage_recipes_from_truncated_json(text: str) -> list[dict[str, Any]]:
+    """Recover complete recipe objects from a truncated '{"recipes": [{...}, {...' JSON stream."""
+    m = re.search(r'"recipes"\s*:\s*\[', text)
+    if not m:
+        return []
+    pos = m.end()
+    decoder = json.JSONDecoder()
+    salvaged: list[dict[str, Any]] = []
+    n = len(text)
+    while pos < n:
+        while pos < n and text[pos] in " \t\r\n,":
+            pos += 1
+        if pos >= n or text[pos] != "{":
+            break
+        try:
+            obj, next_pos = decoder.raw_decode(text, pos)
+        except json.JSONDecodeError:
+            break
+        if isinstance(obj, dict):
+            salvaged.append(obj)
+        pos = next_pos
+    return salvaged
+
+
 def _parse_json_lenient(raw_text: str) -> Any:
     s = raw_text.strip()
     if s.startswith("```"):
@@ -1092,12 +1120,18 @@ def _parse_json_lenient(raw_text: str) -> Any:
         s = re.sub(r"\s*```$", "", s).strip()
     try:
         return json.loads(s)
-    except json.JSONDecodeError:
+    except json.JSONDecodeError as first_err:
         start = s.find("{")
         end = s.rfind("}")
         if start != -1 and end > start:
-            return json.loads(s[start : end + 1])
-        raise
+            try:
+                return json.loads(s[start : end + 1])
+            except json.JSONDecodeError:
+                pass
+        salvaged = _salvage_recipes_from_truncated_json(s)
+        if salvaged:
+            return {"recipes": salvaged}
+        raise first_err
 
 
 def call_ollama_extract(
@@ -1136,6 +1170,12 @@ def call_ollama_extract(
                 return []
             parsed = _parse_json_lenient(response_text)
             break
+        except json.JSONDecodeError as exc:
+            last_err = exc
+            if attempt < retries:
+                time.sleep(1.0)
+            else:
+                raise OllamaParseError(f"JSON Ollama invalide après {retries + 1} tentatives: {last_err}") from exc
         except Exception as exc:
             last_err = exc
             if attempt < retries:
@@ -1317,10 +1357,13 @@ def run_pipeline(argv: list[str] | None = None) -> int:
                                 if args.verbose or added_here > 0:
                                     titles = ", ".join(r["title"] for r in extracted[:3])
                                     print(f"  [{unit.label}/{total_units}] +{added_here} recette(s) ({dup_here} doublon(s)) : {titles}")
+                        except OllamaParseError as exc:
+                            consecutive_ollama_errors = 0
+                            print(f"  [{unit.label}/{total_units}] JSON non exploitable ignoré : {exc}", file=sys.stderr)
                         except Exception as exc:
                             consecutive_ollama_errors += 1
                             print(f"  [{unit.label}/{total_units}] Erreur Ollama : {exc}", file=sys.stderr)
-                            # Do NOT advance checkpoint past a failed unit; abort cleanly to prevent data loss
+                            # Do NOT advance checkpoint past a failed transport unit; abort cleanly to prevent data loss
                             ollama_aborted = True
                             return False
                     elif args.verbose:

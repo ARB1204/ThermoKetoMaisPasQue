@@ -376,3 +376,67 @@ def test_pipeline_marks_resumed_unreadable_epub_as_error_not_completed(tmp_path:
     assert rc == 0
     cp = er.load_checkpoint(checkpoint)
     assert cp["keto/BrokenLater.epub"]["status"] == "error"
+
+
+def test_parse_json_lenient_salvages_complete_recipes_from_truncated_json():
+    truncated = (
+        '{"recipes": ['
+        '{"title": "Soupe A", "ingredients": [{"section": "Principal", "name": "Eau", "qty": 500, "unit": "g"}], '
+        '"steps": [{"instruction": "Chauffer", "timeSec": 60, "temp": "100°C", "speed": "1", "reverse": false}]},'
+        '{"title": "Soupe B tronquée", "ingredients": [{"section": "Principal", "name": "Caro'
+    )
+    salvaged = er._parse_json_lenient(truncated)
+    assert isinstance(salvaged, dict)
+    assert len(salvaged["recipes"]) == 1
+    assert salvaged["recipes"][0]["title"] == "Soupe A"
+
+
+def test_pipeline_skips_unparseable_unit_without_aborting_whole_run(tmp_path: Path):
+    pdfs_root = tmp_path / "tmx_pdfs"
+    epub = pdfs_root / "keto" / "TwoChaps.epub"
+    chapters = [
+        (
+            f"Recette {i}",
+            f"Ingrédients (4 personnes) : 300 g de poulet, 50 g de beurre, 100 ml de crème fraîche entière. "
+            f"Préparation : 10 min. Cuisson : 15 min / 100°C / vitesse 1. Étape détaillée {i}.",
+        )
+        for i in range(2)
+    ]
+    _make_test_epub(epub, chapters)
+
+    recipes_db = tmp_path / "recipes.json"
+    checkpoint = tmp_path / "cp.json"
+    ocr_log = tmp_path / "needs_ocr.log"
+
+    calls = {"n": 0}
+
+    def mixed_extract(text, source_name, notebook_tag, model, base_url, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise er.OllamaParseError("Truncated invalid JSON on chapter 0")
+        return [
+            er.normalize_recipe(
+                {
+                    "title": "Recette 1",
+                    "ingredients": [{"section": "Principal", "name": "Poulet", "qty": 300, "unit": "g"}],
+                    "steps": [{"instruction": "Cuire", "timeSec": 900, "temp": "100°C", "speed": "1", "reverse": False}],
+                },
+                source=source_name,
+                notebook_tag=notebook_tag,
+            )
+        ]
+
+    with patch("extract_recipes.select_ollama_model", return_value="llama3.1:8b"), patch(
+        "extract_recipes.call_ollama_extract", side_effect=mixed_extract
+    ):
+        rc = er.run_pipeline([
+            "--root", str(pdfs_root),
+            "--recipes", str(recipes_db),
+            "--checkpoint", str(checkpoint),
+            "--ocr-log", str(ocr_log),
+        ])
+
+    assert rc == 0
+    assert calls["n"] == 2
+    saved = er.load_recipes(recipes_db)
+    assert len(saved) == 1 and saved[0]["id"] == "recette-1"
