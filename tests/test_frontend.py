@@ -1,0 +1,67 @@
+import re
+import subprocess
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+INDEX = ROOT / "index.html"
+SW = ROOT / "sw.js"
+JSC_BIN = Path("/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc")
+
+
+def _check_js_syntax(js_code: str) -> None:
+    with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tmp:
+        tmp.write(js_code)
+        tmp_path = tmp.name
+    try:
+        proc = subprocess.run(
+            [str(JSC_BIN), "-e", f"checkSyntax({tmp_path!r});"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        assert proc.returncode == 0, proc.stderr or proc.stdout
+    finally:
+        Path(tmp_path).unlink(missing_ok=True)
+
+
+def test_index_html_and_sw_js_syntax_and_es2019_safety():
+    html = INDEX.read_text(encoding="utf-8")
+    scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, flags=re.S)
+    assert scripts, "index.html must contain inline script"
+    combined_js = "\n".join(scripts)
+    sw_js = SW.read_text(encoding="utf-8")
+
+    for name, src in (("index.html", combined_js), ("sw.js", sw_js)):
+        assert "?." not in src, f"Optional chaining (?.) forbidden in {name} for Smart TV ES2019 compatibility"
+        assert "??" not in src, f"Nullish coalescing (??) forbidden in {name} for Smart TV ES2019 compatibility"
+        _check_js_syntax(src)
+
+
+def test_index_html_has_required_pwa_schema_security_and_copyright():
+    html = INDEX.read_text(encoding="utf-8")
+    for token in [
+        'lang="fr"',
+        "viewport-fit=cover",
+        "apple-mobile-web-app-capable",
+        "black-translucent",
+        "icons/apple-touch-icon.png",
+        "./manifest.webmanifest",
+        "./sw.js",
+        "./thermoketo_recipes.json",
+        "Soupes & Potages",
+        "Poissons & Varoma",
+        "Plats Cétogènes",
+        "Gâteaux & Desserts Classiques",
+        "Pains & Pâtes",
+        "Autres",
+        "escapeHtml",
+        "wakeLock",
+        "AudioContext",
+        "© 2026 Arnaud B.",
+        "GNU GPL-3.0",
+    ]:
+        assert token in html, f"Missing required token: {token}"
+    for illus in ["plat", "soupe", "poisson", "cake", "chocolat", "millefeuille", "pain", "beurre"]:
+        assert illus in html, f"Missing illustration handler: {illus}"
+    assert "https://cdn" not in html and "fonts.googleapis" not in html
