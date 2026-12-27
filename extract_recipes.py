@@ -269,6 +269,49 @@ def _normalize_difficulty(raw_diff: Any) -> str:
     return "Facile"
 
 
+def _normalize_unit_and_qty(qty: int | float, unit: str) -> tuple[int | float, str]:
+    """Convert US imperial cooking units to natural French metric/culinary units."""
+    u_raw = str(unit or "").strip()
+    u = u_raw.lower().rstrip(".")
+    if not u:
+        return qty, ""
+
+    def _round5(val: float) -> int:
+        if val < 15:
+            return max(1, int(round(val)))
+        return max(5, int(round(val / 5.0) * 5))
+
+    if u in ("lb", "lbs", "pound", "pounds"):
+        return (_round5(float(qty) * 453.6) if qty else 0), "g"
+    if u in ("fl oz", "fl. oz", "fluid ounce", "fluid ounces"):
+        return (_round5(float(qty) * 29.57) if qty else 0), "ml"
+    if u in ("oz", "ounce", "ounces"):
+        return (_round5(float(qty) * 28.35) if qty else 0), "g"
+    if u in ("cup", "cups", "c"):
+        return (_round5(float(qty) * 240.0) if qty else 0), "ml"
+    if u in ("tbsp", "tbs", "tablespoon", "tablespoons", "cs", "c.s", "c. à s"):
+        return qty, "c. à soupe"
+    if u in ("tsp", "teaspoon", "teaspoons", "cc", "c.c", "c. à c"):
+        return qty, "c. à café"
+    if u in ("clove", "cloves"):
+        return qty, ("gousses" if qty and qty > 1 else "gousse")
+    if u in ("slice", "slices"):
+        return qty, ("tranches" if qty and qty > 1 else "tranche")
+    if u in ("pinch", "pinches"):
+        return qty, ("pincées" if qty and qty > 1 else "pincée")
+    if u in ("can", "cans"):
+        return qty, ("boîtes" if qty and qty > 1 else "boîte")
+    if u in ("bunch", "bunches"):
+        return qty, ("bottes" if qty and qty > 1 else "botte")
+    if u in ("stalk", "stalks"):
+        return qty, ("branches" if qty and qty > 1 else "branche")
+    if u in ("sprig", "sprigs"):
+        return qty, ("brins" if qty and qty > 1 else "brin")
+    if u in ("piece", "pieces", "unit", "units", "whole"):
+        return qty, ("pièces" if qty and qty > 1 else "pièce")
+    return qty, u_raw
+
+
 # ---------------------------------------------------------------------------
 # Strict Schema Normalization & Validation
 # ---------------------------------------------------------------------------
@@ -300,6 +343,7 @@ def normalize_recipe(raw: Any, source: str, notebook_tag: str) -> dict[str, Any]
         section = str(item.get("section") or "Principal").strip() or "Principal"
         qty = _to_number(item.get("qty", 0))
         unit = str(item.get("unit") or "").strip()
+        qty, unit = _normalize_unit_and_qty(qty, unit)
         ingredients.append({"section": section, "name": name, "qty": qty, "unit": unit})
 
     if not ingredients:
@@ -369,6 +413,11 @@ def normalize_recipe(raw: Any, source: str, notebook_tag: str) -> dict[str, Any]
 
     for t in raw_tags:
         if isinstance(t, str):
+            low_t = t.strip().lower()
+            if low_t == "varoma" and not is_varoma:
+                continue
+            if low_t == "desserts" and category != "Gâteaux & Desserts Classiques":
+                continue
             _add_tag(t)
     if is_keto:
         _add_tag("Cétogène")
@@ -1101,14 +1150,14 @@ def build_extraction_prompt(text: str, source_name: str, notebook_tag: str) -> s
         "Règles strictes :\n"
         "1. Réponds UNIQUEMENT en JSON valide de la forme : {\"recipes\": [...]}.\n"
         "2. Si l'extrait ne contient aucune recette complète (ex: introduction, sommaire, théorie, index), réponds {\"recipes\": []}.\n"
-        "3. Traduis et rédige TOUT en français naturel et clair (même si le livre source est en anglais ou espagnol).\n"
+        "3. Traduis et rédige 100 % en français idiomatique et naturel (titre, noms d'ingrédients, unités et étapes) même si le livre source est en anglais ou espagnol. INTERDIT de laisser des mots anglais (pas de cup, tbsp, tsp, oz, lb, spinach, zucchini, waffles, bites, baked eggs, chicken, garlic, etc.) ; convertis les unités US en métrique français (g, ml, c. à soupe, c. à café) et °F en °C.\n"
         "4. Si la recette vient d'un livre Keto non-Thermomix, adapte intelligemment les étapes au Thermomix (timeSec, temp, speed, reverse) quand c'est pertinent, ou laisse temp=\"\", speed=\"\", timeSec=0 pour la cuisson au four/repos.\n"
         "5. Chaque recette dans \"recipes\" DOIT respecter exactement ce schéma JSON :\n"
         "{\n"
         "  \"id\": \"slug-en-minuscules-sans-accents\",\n"
         "  \"title\": \"Titre en français\",\n"
         f"  \"category\": \"{categories_str}\",\n"
-        f"  \"tags\": [\"Cétogène\", \"Varoma\", \"Desserts\", \"{notebook_tag}\"],\n"
+        f"  \"tags\": [\"{notebook_tag}\"],\n"
         f"  \"source\": \"{source_name}\",\n"
         "  \"isKeto\": true,\n"
         "  \"isVaroma\": false,\n"

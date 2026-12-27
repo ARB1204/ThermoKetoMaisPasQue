@@ -173,3 +173,34 @@ def test_infer_illustration_never_keeps_poisson_for_meat_dishes():
     )
     assert rec is not None
     assert rec["illustration"] == "plat"
+
+
+def test_normalize_recipe_converts_us_units_and_strips_bogus_tags():
+    rec = er.normalize_recipe(
+        {
+            "title": "Poulet rôti aux herbes",
+            "category": "Plats Cétogènes",
+            "tags": ["Cétogène", "Varoma", "Desserts"],
+            "isKeto": True,
+            "isVaroma": False,
+            "ingredients": [
+                {"section": "Principal", "name": "Poulet", "qty": 1, "unit": "lb"},
+                {"section": "Principal", "name": "Beurre", "qty": 2, "unit": "oz"},
+                {"section": "Principal", "name": "Huile d'olive", "qty": 2, "unit": "tablespoons"},
+                {"section": "Principal", "name": "Sel", "qty": 1, "unit": "teaspoon"},
+                {"section": "Principal", "name": "Bouillon", "qty": 1, "unit": "cup"},
+            ],
+            "steps": [{"instruction": "Cuire au four 25 min.", "timeSec": 1500, "temp": "", "speed": "", "reverse": False}],
+        },
+        source="Keto Cookbook",
+        notebook_tag="Notebook Keto",
+    )
+    assert rec is not None
+    assert "Varoma" not in rec["tags"]
+    assert "Desserts" not in rec["tags"]
+    units_and_qty = [(i["qty"], i["unit"]) for i in rec["ingredients"]]
+    assert units_and_qty[0] == (455, "g")
+    assert units_and_qty[1] == (55, "g")
+    assert units_and_qty[2] == (2, "c. à soupe")
+    assert units_and_qty[3] == (1, "c. à café")
+    assert units_and_qty[4] == (240, "ml")
