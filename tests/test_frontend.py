@@ -95,3 +95,16 @@ def test_index_html_displays_total_and_per_category_recipe_counters():
     assert 'id="statsSummaryBar"' in html
     assert "recettes disponibles" in html
     assert "data-stat-cat=" in html
+
+
+def test_verriere_botanique_theme_category_icons_and_offline_images():
+    html = INDEX.read_text(encoding="utf-8")
+    sw_js = SW.read_text(encoding="utf-8")
+    assert "#822F50" in html
+    assert "#F8F5F1" in html
+    assert "getCategoryIconSvg" in html
+    assert "resolveDishImageKey" in html
+    for key in ["plat", "soupe", "poisson", "cake", "chocolat", "millefeuille", "pain", "beurre"]:
+        img_path = ROOT / "images" / f"{key}.jpg"
+        assert img_path.is_file() and img_path.stat().st_size > 5000, f"Missing image: {img_path}"
+        assert f"./images/{key}.jpg" in sw_js, f"Image not precached in sw.js: {key}.jpg"

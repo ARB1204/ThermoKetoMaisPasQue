@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Arnaud B. — Licence GNU GPL-3.0
  */
 
-var CACHE_NAME = 'thermoketo-pwa-v3';
+var CACHE_NAME = 'thermoketo-pwa-v4';
 var PRECACHE_URLS = [
   './',
   './index.html',
@@ -10,7 +10,15 @@ var PRECACHE_URLS = [
   './thermoketo_recipes.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './images/plat.jpg',
+  './images/soupe.jpg',
+  './images/poisson.jpg',
+  './images/cake.jpg',
+  './images/chocolat.jpg',
+  './images/millefeuille.jpg',
+  './images/pain.jpg',
+  './images/beurre.jpg'
 ];
 
 self.addEventListener('install', function (event) {

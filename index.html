@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ThermoKeto — Recettes Thermomix &amp; Cétogènes</title>
   <meta name="description" content="Application autonome 100 % en français dédiée aux recettes Thermomix et cétogènes pour macOS et iPhone.">
-  <meta name="theme-color" content="#1F7A5A" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#822F50" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131013" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="ThermoKeto">
@@ -15,88 +15,94 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <style>
     :root {
-      --bg: #F5F5F7;
+      --bg: #F8F5F1;
       --bg-elevated: #FFFFFF;
-      --bg-grouped: #ECEEF2;
-      --bg-glass: rgba(245, 245, 247, 0.78);
+      --bg-grouped: #EFE9E3;
+      --bg-glass: rgba(248, 245, 241, 0.82);
       --bg-card-hover: #FFFFFF;
-      --text: #1D1D1F;
-      --text-secondary: #6E6E73;
-      --text-tertiary: #8E8E93;
-      --border: rgba(60, 60, 67, 0.13);
-      --border-strong: rgba(60, 60, 67, 0.22);
-      --accent: #1F7A5A;
-      --accent-soft: rgba(31, 122, 90, 0.12);
-      --accent-hover: #186349;
-      --blue: #0071E3;
-      --blue-soft: rgba(0, 113, 227, 0.12);
-      --amber: #C96A00;
-      --amber-soft: rgba(201, 106, 0, 0.12);
-      --danger: #D70015;
-      --danger-soft: rgba(215, 0, 21, 0.10);
-      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
-      --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
-      --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.18);
+      --text: #221A1F;
+      --text-secondary: #6E6068;
+      --text-tertiary: #94858D;
+      --border: rgba(54, 34, 44, 0.11);
+      --border-strong: rgba(54, 34, 44, 0.21);
+      --accent: #822F50;
+      --accent-soft: rgba(130, 47, 80, 0.12);
+      --accent-hover: #6A2440;
+      --keto: #4C7434;
+      --keto-soft: rgba(76, 116, 52, 0.13);
+      --blue: #2F6F94;
+      --blue-soft: rgba(47, 111, 148, 0.13);
+      --amber: #BA7216;
+      --amber-soft: rgba(186, 114, 22, 0.13);
+      --danger: #C5283D;
+      --danger-soft: rgba(197, 40, 61, 0.11);
+      --shadow-sm: 0 1px 3px rgba(42, 24, 34, 0.06), 0 1px 2px rgba(42, 24, 34, 0.04);
+      --shadow-md: 0 12px 30px rgba(42, 24, 34, 0.10), 0 3px 10px rgba(42, 24, 34, 0.05);
+      --shadow-lg: 0 24px 60px rgba(30, 16, 24, 0.22);
       --radius-sm: 10px;
-      --radius-md: 16px;
-      --radius-lg: 22px;
+      --radius-md: 18px;
+      --radius-lg: 24px;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
-      --sidebar-w: 284px;
+      --sidebar-w: 288px;
       --tabbar-h: 64px;
       --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
     }
 
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --bg: #000000;
-        --bg-elevated: #1C1C1E;
-        --bg-grouped: #2C2C2E;
-        --bg-glass: rgba(20, 20, 22, 0.80);
-        --bg-card-hover: #242426;
-        --text: #F5F5F7;
-        --text-secondary: #A1A1A6;
-        --text-tertiary: #7C7C82;
-        --border: rgba(255, 255, 255, 0.12);
-        --border-strong: rgba(255, 255, 255, 0.22);
-        --accent: #34C78B;
-        --accent-soft: rgba(52, 199, 139, 0.16);
-        --accent-hover: #45D99C;
-        --blue: #2997FF;
-        --blue-soft: rgba(41, 151, 255, 0.18);
-        --amber: #FF9F0A;
-        --amber-soft: rgba(255, 159, 10, 0.18);
-        --danger: #FF453A;
-        --danger-soft: rgba(255, 69, 58, 0.16);
-        --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.4);
-        --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.5);
-        --shadow-lg: 0 28px 70px rgba(0, 0, 0, 0.72);
+        --bg: #131013;
+        --bg-elevated: #1E191E;
+        --bg-grouped: #2A232A;
+        --bg-glass: rgba(24, 19, 24, 0.84);
+        --bg-card-hover: #251F25;
+        --text: #F6EFF3;
+        --text-secondary: #B1A2AB;
+        --text-tertiary: #84757E;
+        --border: rgba(255, 238, 246, 0.11);
+        --border-strong: rgba(255, 238, 246, 0.22);
+        --accent: #D66C95;
+        --accent-soft: rgba(214, 108, 149, 0.18);
+        --accent-hover: #E384A9;
+        --keto: #83B85D;
+        --keto-soft: rgba(131, 184, 93, 0.18);
+        --blue: #63ACD6;
+        --blue-soft: rgba(99, 172, 214, 0.18);
+        --amber: #F0A948;
+        --amber-soft: rgba(240, 169, 72, 0.18);
+        --danger: #FF5C72;
+        --danger-soft: rgba(255, 92, 114, 0.16);
+        --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.45);
+        --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.55);
+        --shadow-lg: 0 28px 70px rgba(0, 0, 0, 0.75);
       }
     }
 
     :root[data-theme="dark"] {
-      --bg: #000000;
-      --bg-elevated: #1C1C1E;
-      --bg-grouped: #2C2C2E;
-      --bg-glass: rgba(20, 20, 22, 0.80);
-      --bg-card-hover: #242426;
-      --text: #F5F5F7;
-      --text-secondary: #A1A1A6;
-      --text-tertiary: #7C7C82;
-      --border: rgba(255, 255, 255, 0.12);
-      --border-strong: rgba(255, 255, 255, 0.22);
-      --accent: #34C78B;
-      --accent-soft: rgba(52, 199, 139, 0.16);
-      --accent-hover: #45D99C;
-      --blue: #2997FF;
-      --blue-soft: rgba(41, 151, 255, 0.18);
-      --amber: #FF9F0A;
-      --amber-soft: rgba(255, 159, 10, 0.18);
-      --danger: #FF453A;
-      --danger-soft: rgba(255, 69, 58, 0.16);
-      --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.4);
-      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.5);
-      --shadow-lg: 0 28px 70px rgba(0, 0, 0, 0.72);
+      --bg: #131013;
+      --bg-elevated: #1E191E;
+      --bg-grouped: #2A232A;
+      --bg-glass: rgba(24, 19, 24, 0.84);
+      --bg-card-hover: #251F25;
+      --text: #F6EFF3;
+      --text-secondary: #B1A2AB;
+      --text-tertiary: #84757E;
+      --border: rgba(255, 238, 246, 0.11);
+      --border-strong: rgba(255, 238, 246, 0.22);
+      --accent: #D66C95;
+      --accent-soft: rgba(214, 108, 149, 0.18);
+      --accent-hover: #E384A9;
+      --keto: #83B85D;
+      --keto-soft: rgba(131, 184, 93, 0.18);
+      --blue: #63ACD6;
+      --blue-soft: rgba(99, 172, 214, 0.18);
+      --amber: #F0A948;
+      --amber-soft: rgba(240, 169, 72, 0.18);
+      --danger: #FF5C72;
+      --danger-soft: rgba(255, 92, 114, 0.16);
+      --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.45);
+      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.55);
+      --shadow-lg: 0 28px 70px rgba(0, 0, 0, 0.75);
     }
 
     *, *::before, *::after {
@@ -175,7 +181,7 @@
       width: 38px;
       height: 38px;
       border-radius: 10px;
-      background: linear-gradient(135deg, #145C45, #25946B);
+      background: linear-gradient(135deg, #5C1F38, #94385D);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -537,6 +543,9 @@
     }
 
     .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       border: 1px solid var(--border);
       background: var(--bg-elevated);
       color: var(--text);
@@ -555,10 +564,23 @@
       color: #FFFFFF;
     }
 
+    .pill.keto.active {
+      background: var(--keto);
+      border-color: var(--keto);
+      color: #FFFFFF;
+    }
+
     .pill.blue.active {
       background: var(--blue);
       border-color: var(--blue);
       color: #FFFFFF;
+    }
+
+    .cat-ico {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
 
     /* Mobile Collapsible Filter Panel */
@@ -772,7 +794,7 @@
     }
 
     .card-hero {
-      height: 132px;
+      height: 158px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -780,9 +802,31 @@
       overflow: hidden;
     }
 
+    .card-hero-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease;
+    }
+
+    .recipe-card:hover .card-hero-img {
+      transform: scale(1.04);
+    }
+
+    .card-hero-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom, rgba(22, 14, 18, 0.42) 0%, rgba(22, 14, 18, 0.06) 52%, rgba(22, 14, 18, 0.14) 100%);
+      pointer-events: none;
+    }
+
     .card-hero svg.illus {
-      width: 84px;
-      height: 84px;
+      width: 80px;
+      height: 80px;
+      position: relative;
+      z-index: 1;
       filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.10));
     }
 
@@ -790,6 +834,7 @@
       position: absolute;
       top: 10px;
       left: 10px;
+      z-index: 2;
       display: flex;
       gap: 6px;
       flex-wrap: wrap;
@@ -798,19 +843,21 @@
     .badge {
       font-size: 11px;
       font-weight: 600;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       letter-spacing: 0.01em;
     }
 
     .badge-keto {
-      background: var(--accent);
+      background: var(--keto);
       color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
     }
 
     .badge-varoma {
       background: var(--blue);
       color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
     }
 
     .badge-neutral {
@@ -822,17 +869,18 @@
       position: absolute;
       top: 8px;
       right: 8px;
+      z-index: 2;
       width: 34px;
       height: 34px;
       border-radius: 50%;
       border: none;
-      background: rgba(255, 255, 255, 0.82);
-      color: #8E8E93;
+      background: rgba(255, 255, 255, 0.88);
+      color: #7A6C73;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
       transition: transform 0.14s ease, color 0.14s ease;
     }
 
@@ -901,8 +949,8 @@
 
     .carb-chip {
       font-weight: 600;
-      color: var(--accent);
-      background: var(--accent-soft);
+      color: var(--keto);
+      background: var(--keto-soft);
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 12px;
@@ -1088,13 +1136,23 @@
     }
 
     .detail-illus {
-      width: 96px;
-      height: 96px;
-      border-radius: 18px;
+      width: 152px;
+      height: 112px;
+      border-radius: 16px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      overflow: hidden;
+      position: relative;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .detail-illus img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .detail-illus svg {
@@ -1146,8 +1204,8 @@
     }
 
     .macro-card.highlight {
-      border-color: var(--accent);
-      background: var(--accent-soft);
+      border-color: var(--keto);
+      background: var(--keto-soft);
     }
 
     .macro-val {
@@ -1158,7 +1216,7 @@
     }
 
     .macro-card.highlight .macro-val {
-      color: var(--accent);
+      color: var(--keto);
     }
 
     .macro-lbl {
@@ -1651,6 +1709,10 @@
         flex-direction: column;
         align-items: flex-start;
       }
+      .detail-illus {
+        width: 100%;
+        height: 180px;
+      }
       .detail-columns {
         grid-template-columns: 1fr;
       }
@@ -1694,7 +1756,7 @@
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
             <path d="M5 10.5H19L16.8 18.5H7.2L5 10.5Z" fill="#FFFFFF"/>
             <rect x="4" y="8" width="16" height="2" rx="1" fill="#FFFFFF"/>
-            <path d="M12 7.5C12 4.5 14.4 2.5 16.5 2C16.2 4.8 14.5 7 12 7.5Z" fill="#B8F7D4"/>
+            <path d="M12 7.5C12 4.5 14.4 2.5 16.5 2C16.2 4.8 14.5 7 12 7.5Z" fill="#AED67A"/>
             <path d="M11.6 7.5C11.6 5.3 10 3.7 8.4 3.4C8.7 5.6 9.8 7.1 11.6 7.5Z" fill="#FFFFFF"/>
           </svg>
         </div>
@@ -1795,7 +1857,7 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                 <path d="M5 10.5H19L16.8 18.5H7.2L5 10.5Z" fill="#FFFFFF"/>
                 <rect x="4" y="8" width="16" height="2" rx="1" fill="#FFFFFF"/>
-                <path d="M12 7.5C12 4.5 14.4 2.5 16.5 2C16.2 4.8 14.5 7 12 7.5Z" fill="#B8F7D4"/>
+                <path d="M12 7.5C12 4.5 14.4 2.5 16.5 2C16.2 4.8 14.5 7 12 7.5Z" fill="#AED67A"/>
               </svg>
             </span>
             <span>ThermoKeto</span>
@@ -2181,19 +2243,73 @@
     /* --- Inline SVG Illustrations (8 exact schema values) --- */
 
     var ILLUS_BG = {
-      plat: 'linear-gradient(135deg, rgba(31,122,90,0.14), rgba(52,199,139,0.22))',
-      soupe: 'linear-gradient(135deg, rgba(230,126,34,0.16), rgba(241,196,15,0.20))',
-      poisson: 'linear-gradient(135deg, rgba(0,113,227,0.14), rgba(56,189,248,0.22))',
-      cake: 'linear-gradient(135deg, rgba(217,119,6,0.15), rgba(251,191,36,0.22))',
-      chocolat: 'linear-gradient(135deg, rgba(120,66,40,0.18), rgba(168,104,70,0.22))',
-      millefeuille: 'linear-gradient(135deg, rgba(202,138,4,0.14), rgba(253,224,71,0.22))',
-      pain: 'linear-gradient(135deg, rgba(180,83,9,0.15), rgba(245,158,11,0.20))',
-      beurre: 'linear-gradient(135deg, rgba(234,179,8,0.16), rgba(254,240,138,0.26))'
+      plat: 'linear-gradient(135deg, rgba(76,116,52,0.16), rgba(130,47,80,0.14))',
+      soupe: 'linear-gradient(135deg, rgba(212,130,52,0.18), rgba(242,193,102,0.20))',
+      poisson: 'linear-gradient(135deg, rgba(47,111,148,0.16), rgba(99,172,214,0.22))',
+      cake: 'linear-gradient(135deg, rgba(186,114,22,0.16), rgba(214,108,149,0.16))',
+      chocolat: 'linear-gradient(135deg, rgba(102,54,40,0.20), rgba(130,47,80,0.18))',
+      millefeuille: 'linear-gradient(135deg, rgba(196,142,46,0.16), rgba(244,218,148,0.22))',
+      pain: 'linear-gradient(135deg, rgba(176,104,42,0.18), rgba(226,174,104,0.20))',
+      beurre: 'linear-gradient(135deg, rgba(204,162,56,0.18), rgba(244,230,152,0.24))'
+    };
+
+    var DISH_IMAGES = {
+      plat: 'images/plat.jpg',
+      soupe: 'images/soupe.jpg',
+      poisson: 'images/poisson.jpg',
+      cake: 'images/cake.jpg',
+      chocolat: 'images/chocolat.jpg',
+      millefeuille: 'images/millefeuille.jpg',
+      pain: 'images/pain.jpg',
+      beurre: 'images/beurre.jpg'
     };
 
     function getIllustrationBg(kind) {
       var k = String(kind || 'plat').toLowerCase();
       return Object.prototype.hasOwnProperty.call(ILLUS_BG, k) ? ILLUS_BG[k] : ILLUS_BG.plat;
+    }
+
+    function resolveDishImageKey(recipe) {
+      var raw = String((recipe && recipe.illustration) || 'plat').toLowerCase();
+      var valid = Object.prototype.hasOwnProperty.call(DISH_IMAGES, raw) ? raw : 'plat';
+      if (valid !== 'plat') {
+        return valid;
+      }
+      var cat = String((recipe && recipe.category) || '');
+      var titleNorm = normalizeText((recipe && recipe.title) || '');
+      if (titleNorm.indexOf('chocolat') !== -1 || titleNorm.indexOf('cacao') !== -1 || titleNorm.indexOf('brownie') !== -1) {
+        return 'chocolat';
+      }
+      if (titleNorm.indexOf('millefeuille') !== -1 || titleNorm.indexOf('tarte') !== -1) {
+        return 'millefeuille';
+      }
+      if (titleNorm.indexOf('beurre') !== -1 || titleNorm.indexOf('mayonnaise') !== -1 || titleNorm.indexOf('sauce') !== -1) {
+        return 'beurre';
+      }
+      if (cat === 'Soupes & Potages') return 'soupe';
+      if (cat === 'Poissons & Varoma') return 'poisson';
+      if (cat === 'Gâteaux & Desserts Classiques') return 'cake';
+      if (cat === 'Pains & Pâtes') return 'pain';
+      return 'plat';
+    }
+
+    function getCategoryIconSvg(category) {
+      switch (category) {
+        case 'Soupes & Potages':
+          return '<svg class="cat-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4c0 1.4 1 1.4 1 2.8M12 3c0 1.4 1 1.4 1 2.8M16 4c0 1.4 1 1.4 1 2.8"/><path d="M4 11h16a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7Z"/><path d="M8 21h8"/></svg>';
+        case 'Poissons & Varoma':
+          return '<svg class="cat-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c3-5 10-5 14 0-4 5-11 5-14 0Z"/><path d="M17 12l4-3.5v7L17 12Z"/><circle cx="7.5" cy="11.5" r="0.8" fill="currentColor"/><path d="M4 19c2-1 4 1 6 0s4 1 6 0 3 1 4 0"/></svg>';
+        case 'Plats Cétogènes':
+          return '<svg class="cat-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-4 0-7 6-7 11a7 7 0 0 0 14 0c0-5-3-11-7-11Z"/><circle cx="12" cy="14" r="3"/></svg>';
+        case 'Gâteaux & Desserts Classiques':
+          return '<svg class="cat-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l10-7 6 7v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6Z"/><path d="M4 13h16"/><path d="M4 16.5h16"/><circle cx="12.5" cy="5.5" r="1.4"/></svg>';
+        case 'Pains & Pâtes':
+          return '<svg class="cat-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14c0-4.5 3.5-7 8-7s8 2.5 8 7c0 2.5-1.8 4-4 4H8c-2.2 0-4-1.5-4-4Z"/><path d="M8.5 9.5l1.5 3M12 9l1.5 3.5M15.5 9.5l1.2 3"/></svg>';
+        case 'Autres':
+          return '<svg class="cat-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 13.5A4 4 0 0 1 7.5 6a4.5 4.5 0 0 1 9 0A4 4 0 0 1 18 13.5V18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-4.5Z"/><path d="M6 15h12"/></svg>';
+        default:
+          return '<svg class="cat-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+      }
     }
 
     function getIllustrationSvg(kind) {
@@ -2520,11 +2636,11 @@
 
       // Total & per-category summary bar (visible on macOS and iPhone)
       var summaryChips = '<button class="stat-cat-chip' + (state.category === 'all' ? ' active' : '') + '" data-stat-cat="all" type="button">' +
-        '<span>Toutes</span><span class="stat-cat-count">' + total + '</span></button>';
+        getCategoryIconSvg('all') + '<span>Toutes</span><span class="stat-cat-count">' + total + '</span></button>';
       for (var sc = 0; sc < CATEGORIES.length; sc++) {
         var scat = CATEGORIES[sc];
         summaryChips += '<button class="stat-cat-chip' + (state.category === scat ? ' active' : '') + '" data-stat-cat="' + escapeHtml(scat) + '" type="button">' +
-          '<span>' + escapeHtml(scat) + '</span><span class="stat-cat-count">' + (catCounts[scat] || 0) + '</span></button>';
+          getCategoryIconSvg(scat) + '<span>' + escapeHtml(scat) + '</span><span class="stat-cat-count">' + (catCounts[scat] || 0) + '</span></button>';
       }
       els.statsSummaryBar.innerHTML =
         '<div class="stats-summary-head">' +
@@ -2539,25 +2655,25 @@
         '</div>' +
         '<div class="stats-cat-grid">' + summaryChips + '</div>';
 
-      // Category sidebar nav
+      // Category sidebar nav with SF-Symbols-like icons
       var catHtml = '<button class="nav-item' + (state.category === 'all' ? ' active' : '') + '" data-cat="all" type="button">' +
-        '<span class="nav-item-left"><span>Toutes</span></span>' +
+        '<span class="nav-item-left">' + getCategoryIconSvg('all') + '<span>Toutes</span></span>' +
         '<span class="nav-count">' + total + '</span></button>';
       for (var k = 0; k < CATEGORIES.length; k++) {
         var cat = CATEGORIES[k];
         catHtml += '<button class="nav-item' + (state.category === cat ? ' active' : '') + '" data-cat="' + escapeHtml(cat) + '" type="button">' +
-          '<span class="nav-item-left"><span>' + escapeHtml(cat) + '</span></span>' +
+          '<span class="nav-item-left">' + getCategoryIconSvg(cat) + '<span>' + escapeHtml(cat) + '</span></span>' +
           '<span class="nav-count">' + (catCounts[cat] || 0) + '</span></button>';
       }
       els.categoryNav.innerHTML = catHtml;
 
-      // Mobile pills with inline counts
-      var pillHtml = '<button class="pill' + (state.onlyKeto ? ' active' : '') + '" data-pill="keto" type="button">Cétogène (' + ketoCount + ')</button>' +
-        '<button class="pill blue' + (state.onlyVaroma ? ' active' : '') + '" data-pill="varoma" type="button">Varoma (' + varomaCount + ')</button>' +
-        '<button class="pill' + (state.category === 'all' ? ' active' : '') + '" data-pill-cat="all" type="button">Toutes (' + total + ')</button>';
+      // Mobile pills with category icons & inline counts
+      var pillHtml = '<button class="pill keto' + (state.onlyKeto ? ' active' : '') + '" data-pill="keto" type="button">' + getCategoryIconSvg('Plats Cétogènes') + 'Cétogène (' + ketoCount + ')</button>' +
+        '<button class="pill blue' + (state.onlyVaroma ? ' active' : '') + '" data-pill="varoma" type="button">' + getCategoryIconSvg('Poissons & Varoma') + 'Varoma (' + varomaCount + ')</button>' +
+        '<button class="pill' + (state.category === 'all' ? ' active' : '') + '" data-pill-cat="all" type="button">' + getCategoryIconSvg('all') + 'Toutes (' + total + ')</button>';
       for (var p = 0; p < CATEGORIES.length; p++) {
         var pc = CATEGORIES[p];
-        pillHtml += '<button class="pill' + (state.category === pc ? ' active' : '') + '" data-pill-cat="' + escapeHtml(pc) + '" type="button">' + escapeHtml(pc) + ' (' + (catCounts[pc] || 0) + ')</button>';
+        pillHtml += '<button class="pill' + (state.category === pc ? ' active' : '') + '" data-pill-cat="' + escapeHtml(pc) + '" type="button">' + getCategoryIconSvg(pc) + escapeHtml(pc) + ' (' + (catCounts[pc] || 0) + ')</button>';
       }
       els.mobilePills.innerHTML = pillHtml;
 
@@ -2675,12 +2791,16 @@
       for (var rIdx = 0; rIdx < filtered.length; rIdx++) {
         var r = filtered[rIdx];
         var isFav = !!state.favorites[r.id];
-        var bg = getIllustrationBg(r.illustration);
+        var imgKey = resolveDishImageKey(r);
+        var bg = getIllustrationBg(imgKey);
+        var imgSrc = DISH_IMAGES[imgKey] || DISH_IMAGES.plat;
         var carbs = (r.nutrition && typeof r.nutrition.netCarbsG === 'number') ? r.nutrition.netCarbsG : 0;
         var mins = totalTimeMin(r);
 
         html += '<article class="recipe-card" tabindex="0" data-recipe-id="' + escapeHtml(r.id) + '" role="button" aria-label="' + escapeHtml(r.title) + '">' +
           '<div class="card-hero" style="background:' + bg + ';">' +
+            '<img class="card-hero-img" src="./' + escapeHtml(imgSrc) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' +
+            '<div class="card-hero-scrim" aria-hidden="true"></div>' +
             '<div class="card-badges">' +
               (r.isKeto ? '<span class="badge badge-keto">Cétogène</span>' : '') +
               (r.isVaroma ? '<span class="badge badge-varoma">Varoma</span>' : '') +
@@ -2688,10 +2808,9 @@
             '<button type="button" class="card-fav-btn' + (isFav ? ' active' : '') + '" data-fav-id="' + escapeHtml(r.id) + '" aria-label="Favori">' +
               '<svg width="17" height="17" viewBox="0 0 24 24" fill="' + (isFav ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>' +
             '</button>' +
-            getIllustrationSvg(r.illustration) +
           '</div>' +
           '<div class="card-body">' +
-            '<div class="card-cat">' + escapeHtml(r.category) + '</div>' +
+            '<div class="card-cat" style="display:inline-flex;align-items:center;gap:5px;">' + getCategoryIconSvg(r.category) + '<span>' + escapeHtml(r.category) + '</span></div>' +
             '<h3 class="card-title">' + escapeHtml(r.title) + '</h3>' +
             '<div class="card-source" title="' + escapeHtml(r.source) + '">' + escapeHtml(r.source) + '</div>' +
             '<div class="card-stats tabular">' +
@@ -2762,7 +2881,9 @@
       var baseServings = Math.max(1, parseInt(r.servings, 10) || 4);
       var ratio = state.activeServings / baseServings;
       var nutr = r.nutrition || { calories: 0, netCarbsG: 0, fatG: 0, proteinG: 0 };
-      var bg = getIllustrationBg(r.illustration);
+      var detailImgKey = resolveDishImageKey(r);
+      var bg = getIllustrationBg(detailImgKey);
+      var detailImgSrc = DISH_IMAGES[detailImgKey] || DISH_IMAGES.plat;
 
       // Group ingredients by section
       var sectionsOrder = [];
@@ -2828,10 +2949,12 @@
 
       els.detailBody.innerHTML =
         '<div class="detail-hero">' +
-          '<div class="detail-illus" style="background:' + bg + ';">' + getIllustrationSvg(r.illustration) + '</div>' +
+          '<div class="detail-illus" style="background:' + bg + ';">' +
+            '<img src="./' + escapeHtml(detailImgSrc) + '" alt="' + escapeHtml(r.title) + '" onerror="this.style.display=\'none\'">' +
+          '</div>' +
           '<div class="detail-head-info">' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
-              '<span class="card-cat">' + escapeHtml(r.category) + '</span>' +
+              '<span class="card-cat" style="display:inline-flex;align-items:center;gap:5px;">' + getCategoryIconSvg(r.category) + '<span>' + escapeHtml(r.category) + '</span></span>' +
               (r.isKeto ? '<span class="badge badge-keto">Cétogène</span>' : '') +
               (r.isVaroma ? '<span class="badge badge-varoma">Varoma</span>' : '') +
             '</div>' +
