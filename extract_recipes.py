@@ -218,21 +218,37 @@ def _infer_category(raw_cat: Any, title: str, is_keto: bool, is_varoma: bool) ->
     return "Autres"
 
 
-def _infer_illustration(raw_illus: Any, category: str, title: str) -> str:
-    if isinstance(raw_illus, str) and raw_illus.strip().lower() in VALID_ILLUSTRATIONS:
-        return raw_illus.strip().lower()
+def _infer_illustration(raw_illus: Any, category: str, title: str, ingredients: list[dict[str, Any]] | None = None) -> str:
+    probe_title = slugify(title)
+    ing_probe = slugify(" ".join(str(i.get("name", "")) for i in (ingredients or [])[:5]))
+    fish_kw = ("saumon", "cabillaud", "truite", "thon", "sardine", "hareng", "dorade", "sole", "poisson", "crevette", "gambas", "moule", "colin", "merlu", "sashimi")
+    meat_kw = ("poulet", "dinde", "canard", "magret", "porc", "bacon", "jambon", "saucisse", "boeuf", "agneau", "agnneau", "veau", "viande", "steak", "burger", "boulette")
 
-    probe = slugify(title)
-    if any(k in probe for k in ("chocolat", "cacao", "brownie", "fondant", "truffe")):
+    # Never assign fish illustration to a meat/poultry/pork dish when no fish is present
+    has_fish = any(k in probe_title or k in ing_probe for k in fish_kw)
+    has_meat = any(k in probe_title for k in meat_kw)
+
+    if any(k in probe_title for k in ("soupe", "potage", "veloute", "bouillon", "bisque", "gaspacho")):
+        return "soupe"
+    if any(k in probe_title for k in ("chocolat", "cacao", "brownie", "fondant", "truffe")):
         return "chocolat"
-    if any(k in probe for k in ("millefeuille", "tarte", "pate-feuilletee", "napoleon", "galette")):
+    if any(k in probe_title for k in ("millefeuille", "pate-feuilletee", "napoleon", "galette")):
         return "millefeuille"
-    if any(k in probe for k in ("beurre", "ghee", "sauce-beurre", "mayonnaise", "bearnaise", "hollandaise", "fat-bomb")):
+    if any(k in probe_title for k in ("beurre", "ghee", "mayonnaise", "bearnaise", "hollandaise", "sauce", "pesto", "houmous", "hummus")):
         return "beurre"
+    if has_fish and not has_meat:
+        return "poisson"
+    if has_meat:
+        return "plat"
+
+    if isinstance(raw_illus, str) and raw_illus.strip().lower() in VALID_ILLUSTRATIONS:
+        cand = raw_illus.strip().lower()
+        if cand == "poisson" and not has_fish:
+            return "plat"
+        return cand
+
     if category == "Soupes & Potages":
         return "soupe"
-    if category == "Poissons & Varoma":
-        return "poisson"
     if category == "Gâteaux & Desserts Classiques":
         return "cake"
     if category == "Pains & Pâtes":
@@ -323,7 +339,7 @@ def normalize_recipe(raw: Any, source: str, notebook_tag: str) -> dict[str, Any]
     is_varoma = _to_bool(raw.get("isVaroma"), default=has_varoma_step) or has_varoma_step
 
     category = _infer_category(raw.get("category"), title, is_keto, is_varoma)
-    illustration = _infer_illustration(raw.get("illustration"), category, title)
+    illustration = _infer_illustration(raw.get("illustration"), category, title, ingredients)
     difficulty = _normalize_difficulty(raw.get("difficulty"))
 
     rec_id = slugify(title) or slugify(str(raw.get("id") or ""))

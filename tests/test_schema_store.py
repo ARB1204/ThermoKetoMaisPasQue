@@ -157,3 +157,19 @@ def test_normalize_recipe_derives_id_from_french_title_not_drifting_llm_id():
     )
     assert rec is not None
     assert rec["id"] == "veloute-de-courgettes"
+
+
+def test_infer_illustration_never_keeps_poisson_for_meat_dishes():
+    rec = er.normalize_recipe(
+        {
+            "title": "Ailes de poulet grillées",
+            "category": "Plats Cétogènes",
+            "illustration": "poisson",
+            "ingredients": [{"section": "Principal", "name": "Ailes de poulet", "qty": 500, "unit": "g"}],
+            "steps": [{"instruction": "Griller au four", "timeSec": 1200, "temp": "", "speed": "", "reverse": False}],
+        },
+        source="Livre Keto",
+        notebook_tag="Notebook Keto",
+    )
+    assert rec is not None
+    assert rec["illustration"] == "plat"

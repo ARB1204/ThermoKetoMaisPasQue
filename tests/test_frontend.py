@@ -104,7 +104,51 @@ def test_verriere_botanique_theme_category_icons_and_offline_images():
     assert "#F8F5F1" in html
     assert "getCategoryIconSvg" in html
     assert "resolveDishImageKey" in html
-    for key in ["plat", "soupe", "poisson", "cake", "chocolat", "millefeuille", "pain", "beurre"]:
+    for key in [
+        "plat", "soupe", "poisson", "crevettes", "viande", "porc", "volaille",
+        "oeufs", "legumes", "cake", "chocolat", "millefeuille", "pain", "beurre",
+    ]:
         img_path = ROOT / "images" / f"{key}.jpg"
         assert img_path.is_file() and img_path.stat().st_size > 5000, f"Missing image: {img_path}"
         assert f"./images/{key}.jpg" in sw_js, f"Image not precached in sw.js: {key}.jpg"
+
+
+def test_resolve_dish_image_key_never_assigns_fish_to_meat_poultry_or_veg():
+    """Execute the real JS resolveDishImageKey() in JSC against tricky recipes + live DB."""
+    import json
+
+    html = INDEX.read_text(encoding="utf-8")
+    # Extract normalizeText, hasAnyWord, and resolveDishImageKey from index.html
+    m_norm = re.search(r"(function normalizeText\(str\)\s*\{.*?\n    \})", html, flags=re.S)
+    m_has = re.search(r"(function hasAnyWord\(text, words\)\s*\{.*?\n    \})", html, flags=re.S)
+    m_res = re.search(r"(function resolveDishImageKey\(recipe\)\s*\{.*?\n    \})", html, flags=re.S)
+    assert m_norm and m_has and m_res
+
+    cases = [
+        {"title": "Ailes de poulet grillées", "category": "Plats Cétogènes", "illustration": "poisson", "ingredients": [{"name": "Ailes de poulet"}]},
+        {"title": "Magrets de canard cuites", "category": "Plats Cétogènes", "illustration": "poisson", "ingredients": [{"name": "Magrets de canard"}]},
+        {"title": "Sauté de porc cuit au four", "category": "Poissons & Varoma", "illustration": "poisson", "ingredients": [{"name": "Porc"}]},
+        {"title": "Boulettes de viande", "category": "Poissons & Varoma", "illustration": "poisson", "ingredients": [{"name": "Boeuf haché"}]},
+        {"title": "Frites de Courgettes", "category": "Poissons & Varoma", "illustration": "poisson", "ingredients": [{"name": "Courgettes"}]},
+        {"title": "Asparagus Eggs Benedict", "category": "Poissons & Varoma", "illustration": "poisson", "ingredients": [{"name": "Oeufs"}]},
+        {"title": "Crevettes aux poireaux", "category": "Poissons & Varoma", "illustration": "poisson", "ingredients": [{"name": "Crevettes"}]},
+        {"title": "Cabillaud au citron", "category": "Plats Cétogènes", "illustration": "plat", "ingredients": [{"name": "Cabillaud"}]},
+        {"title": "Quiche Lorraine", "category": "Gâteaux & Desserts Classiques", "illustration": "cake", "ingredients": [{"name": "Oeufs"}, {"name": "Lardons"}]},
+    ]
+    expected = ["volaille", "viande", "porc", "viande", "legumes", "oeufs", "crevettes", "poisson", "oeufs"]
+
+    harness = (
+        m_norm.group(1) + "\n" + m_has.group(1) + "\n" + m_res.group(1) + "\n"
+        + f"var cases = {json.dumps(cases, ensure_ascii=False)};\n"
+        + "print(JSON.stringify(cases.map(resolveDishImageKey)));\n"
+    )
+    with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tmp:
+        tmp.write(harness)
+        tmp_path = tmp.name
+    try:
+        proc = subprocess.run([str(JSC_BIN), tmp_path], capture_output=True, text=True, timeout=15)
+        assert proc.returncode == 0, proc.stderr or proc.stdout
+        got = json.loads(proc.stdout.strip())
+    finally:
+        Path(tmp_path).unlink(missing_ok=True)
+    assert got == expected, f"Mismatch: got={got} expected={expected}"

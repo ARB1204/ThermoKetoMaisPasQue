@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Arnaud B. — Licence GNU GPL-3.0
  */
 
-var CACHE_NAME = 'thermoketo-pwa-v4';
+var CACHE_NAME = 'thermoketo-pwa-v5';
 var PRECACHE_URLS = [
   './',
   './index.html',
@@ -14,6 +14,12 @@ var PRECACHE_URLS = [
   './images/plat.jpg',
   './images/soupe.jpg',
   './images/poisson.jpg',
+  './images/crevettes.jpg',
+  './images/viande.jpg',
+  './images/porc.jpg',
+  './images/volaille.jpg',
+  './images/oeufs.jpg',
+  './images/legumes.jpg',
   './images/cake.jpg',
   './images/chocolat.jpg',
   './images/millefeuille.jpg',

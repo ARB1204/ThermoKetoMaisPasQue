@@ -2246,6 +2246,12 @@
       plat: 'linear-gradient(135deg, rgba(76,116,52,0.16), rgba(130,47,80,0.14))',
       soupe: 'linear-gradient(135deg, rgba(212,130,52,0.18), rgba(242,193,102,0.20))',
       poisson: 'linear-gradient(135deg, rgba(47,111,148,0.16), rgba(99,172,214,0.22))',
+      crevettes: 'linear-gradient(135deg, rgba(208,98,74,0.16), rgba(99,172,214,0.18))',
+      viande: 'linear-gradient(135deg, rgba(130,47,80,0.18), rgba(140,76,56,0.20))',
+      porc: 'linear-gradient(135deg, rgba(168,88,62,0.18), rgba(208,142,88,0.18))',
+      volaille: 'linear-gradient(135deg, rgba(192,134,54,0.18), rgba(131,184,93,0.16))',
+      oeufs: 'linear-gradient(135deg, rgba(224,178,56,0.18), rgba(131,184,93,0.16))',
+      legumes: 'linear-gradient(135deg, rgba(76,116,52,0.18), rgba(212,130,52,0.16))',
       cake: 'linear-gradient(135deg, rgba(186,114,22,0.16), rgba(214,108,149,0.16))',
       chocolat: 'linear-gradient(135deg, rgba(102,54,40,0.20), rgba(130,47,80,0.18))',
       millefeuille: 'linear-gradient(135deg, rgba(196,142,46,0.16), rgba(244,218,148,0.22))',
@@ -2257,6 +2263,12 @@
       plat: 'images/plat.jpg',
       soupe: 'images/soupe.jpg',
       poisson: 'images/poisson.jpg',
+      crevettes: 'images/crevettes.jpg',
+      viande: 'images/viande.jpg',
+      porc: 'images/porc.jpg',
+      volaille: 'images/volaille.jpg',
+      oeufs: 'images/oeufs.jpg',
+      legumes: 'images/legumes.jpg',
       cake: 'images/cake.jpg',
       chocolat: 'images/chocolat.jpg',
       millefeuille: 'images/millefeuille.jpg',
@@ -2269,25 +2281,73 @@
       return Object.prototype.hasOwnProperty.call(ILLUS_BG, k) ? ILLUS_BG[k] : ILLUS_BG.plat;
     }
 
+    function hasAnyWord(text, words) {
+      for (var i = 0; i < words.length; i++) {
+        if (text.indexOf(words[i]) !== -1) {
+          return true;
+        }
+      }
+      return false;
+    }
+
     function resolveDishImageKey(recipe) {
-      var raw = String((recipe && recipe.illustration) || 'plat').toLowerCase();
-      var valid = Object.prototype.hasOwnProperty.call(DISH_IMAGES, raw) ? raw : 'plat';
-      if (valid !== 'plat') {
-        return valid;
-      }
+      var title = ' ' + normalizeText((recipe && recipe.title) || '') + ' ';
       var cat = String((recipe && recipe.category) || '');
-      var titleNorm = normalizeText((recipe && recipe.title) || '');
-      if (titleNorm.indexOf('chocolat') !== -1 || titleNorm.indexOf('cacao') !== -1 || titleNorm.indexOf('brownie') !== -1) {
-        return 'chocolat';
+      var ings = (recipe && Array.isArray(recipe.ingredients)) ? recipe.ingredients : [];
+      var ingParts = [];
+      for (var i = 0; i < Math.min(5, ings.length); i++) {
+        if (ings[i] && ings[i].name) {
+          ingParts.push(normalizeText(ings[i].name));
+        }
       }
-      if (titleNorm.indexOf('millefeuille') !== -1 || titleNorm.indexOf('tarte') !== -1) {
+      var ingText = ' ' + ingParts.join(' ') + ' ';
+
+      var kwSoup = ['soupe', 'veloute', 'potage', 'bouillon', 'bisque', 'gaspacho', 'minestrone', 'consomme', 'chowder'];
+      var kwSauce = ['sauce', 'mayonnaise', 'mayo', 'pesto', 'hummus', 'houmous', 'beurre', 'aioli', 'vinaigrette', 'confit', 'tapenade', 'guacamole', 'parmesan', 'fromage frais', 'terrine', 'rillettes', 'moutarde', 'yaourt', 'dip'];
+      var kwChoc = ['chocolat', 'cacao', 'brownie', 'truffe', 'ganache', 'nutella', 'moelleux au choc', 'fondant au choc'];
+      var kwPastry = ['millefeuille', 'creme brulee', 'panna cotta', 'tiramisu', 'cheesecake', 'flan', 'eclair', 'profiterole', 'galette des rois'];
+      var kwCake = ['gateau', 'geteau', 'muffin', 'financier', 'cookie', 'biscuit', 'clafoutis', 'madeleine', 'sorbet', 'glace', 'crumble', 'noatmeal', 'bavarois', 'charlotte', 'fraisier', 'mousse aux fruits', 'mousse au citron'];
+      var kwBread = ['pain', 'baguette', 'brioche', 'pizza', 'calzone', 'focaccia', 'cracker', 'farine', 'crepe', 'pancake', 'gaufre', 'tortilla', 'naan', 'blini', 'crouton', 'pate brisee', 'pate feuilletee', 'pate a pizza'];
+      var kwShrimp = ['crevette', 'gambas', 'homard', 'langoustine', 'moule', 'saint-jacques', 'fruits de mer', 'calamar', 'poulpe', 'crabe', 'scampi', 'shrimp', 'prawn'];
+      var kwFish = ['saumon', 'cabillaud', 'truite', 'thon', 'sardine', 'hareng', 'dorade', 'sole', 'colin', 'merlu', 'maquereau', 'anchois', 'poisson', 'sashimi', 'rouget', 'bar ', 'espadon', 'morue', 'salmon', 'tuna', 'cod'];
+      var kwEggs = ['oeuf', 'egg', 'omelette', 'frittata', 'quiche', 'benedict', 'brouille', 'cocotte', 'petit dejeuner', 'breakfast'];
+      var kwPoultry = ['poulet', 'chicken', 'dinde', 'volaille', 'aile de poulet', 'ailes de poulet', 'pilon', 'nugget', 'cordon bleu', 'blanc de poulet', 'filet de poulet', 'turkey'];
+      var kwPork = ['porc', 'pork', 'bacon', 'jambon', 'saucisse', 'chorizo', 'lardon', 'smokies', 'chipolata', 'boudin', 'travers', 'echine', 'filet mignon', 'pulled pork', 'ham'];
+      var kwRedMeat = ['boeuf', 'beef', 'agneau', 'agnneau', 'veau', 'viande', 'steak', 'burger', 'bourguignon', 'boulette', 'canard', 'magret', 'gigot', 'entrecote', 'bavette', 'kebab', 'lapin', 'gibier', 'bolognaise', 'hache', 'lamb', 'duck', 'meatball'];
+      var kwVeg = ['courgette', 'poivron', 'chou', 'brocoli', 'poireau', 'aubergine', 'asperge', 'champignon', 'epinard', 'ratatouille', 'gratin', 'legume', 'salade', 'celeri', 'fenouil', 'haricot', 'tomate', 'avocat', 'halloumi', 'risotto de chou'];
+
+      // 1. Title-first matching (prevents fish photos on meat/poultry/pork/veg dishes)
+      if (hasAnyWord(title, kwSoup)) return 'soupe';
+      if (hasAnyWord(title, kwChoc)) return 'chocolat';
+      if (hasAnyWord(title, kwPastry)) return 'millefeuille';
+      if (hasAnyWord(title, kwSauce)) return 'beurre';
+      if (hasAnyWord(title, kwBread)) return 'pain';
+      if (hasAnyWord(title, kwShrimp)) return 'crevettes';
+      if (hasAnyWord(title, kwFish)) return 'poisson';
+      if (hasAnyWord(title, kwEggs)) return 'oeufs';
+      if (hasAnyWord(title, kwPoultry)) return 'volaille';
+      if (hasAnyWord(title, kwPork)) return 'porc';
+      if (hasAnyWord(title, kwRedMeat)) return 'viande';
+      if (hasAnyWord(title, kwCake)) return 'cake';
+      if (hasAnyWord(title, kwVeg)) return 'legumes';
+      if (title.indexOf('cake') !== -1 && !hasAnyWord(title, ['crevette', 'saumon', 'thon', 'jambon', 'olive', 'fromage', 'bacon'])) return 'cake';
+      if (title.indexOf('tarte') !== -1) {
+        if (hasAnyWord(title, ['truite', 'saumon', 'thon', 'jambon', 'oignon', 'poireau', 'chevre', 'fromage', 'tomate', 'lardons'])) {
+          return 'oeufs';
+        }
         return 'millefeuille';
       }
-      if (titleNorm.indexOf('beurre') !== -1 || titleNorm.indexOf('mayonnaise') !== -1 || titleNorm.indexOf('sauce') !== -1) {
-        return 'beurre';
-      }
+
+      // 2. Primary ingredients matching when title is generic (e.g. "Gratin maison", "Assiette keto")
+      if (hasAnyWord(ingText, kwShrimp)) return 'crevettes';
+      if (hasAnyWord(ingText, kwFish)) return 'poisson';
+      if (hasAnyWord(ingText, kwPoultry)) return 'volaille';
+      if (hasAnyWord(ingText, kwPork)) return 'porc';
+      if (hasAnyWord(ingText, kwRedMeat)) return 'viande';
+      if (hasAnyWord(ingText, kwChoc)) return 'chocolat';
+
+      // 3. Safe category fallback (NEVER defaulting non-fish Varoma dishes to poisson!)
       if (cat === 'Soupes & Potages') return 'soupe';
-      if (cat === 'Poissons & Varoma') return 'poisson';
       if (cat === 'Gâteaux & Desserts Classiques') return 'cake';
       if (cat === 'Pains & Pâtes') return 'pain';
       return 'plat';
