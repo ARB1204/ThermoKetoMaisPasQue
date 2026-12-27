@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Arnaud B. — Licence GNU GPL-3.0
  */
 
-var CACHE_NAME = 'thermoketo-pwa-v6';
+var CACHE_NAME = 'thermoketo-pwa-v7';
 var PRECACHE_URLS = [
   './',
   './index.html',
