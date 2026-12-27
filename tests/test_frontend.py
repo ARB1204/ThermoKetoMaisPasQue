@@ -97,28 +97,25 @@ def test_index_html_displays_total_and_per_category_recipe_counters():
     assert "data-stat-cat=" in html
 
 
-def test_verriere_botanique_theme_category_icons_and_offline_images():
+def test_verriere_botanique_theme_category_icons_and_stylized_svgs():
     html = INDEX.read_text(encoding="utf-8")
-    sw_js = SW.read_text(encoding="utf-8")
     assert "#822F50" in html
     assert "#F8F5F1" in html
     assert "getCategoryIconSvg" in html
     assert "resolveDishImageKey" in html
     for key in [
         "plat", "soupe", "poisson", "crevettes", "viande", "porc", "volaille",
-        "oeufs", "legumes", "cake", "chocolat", "millefeuille", "pain", "beurre",
+        "oeufs", "legumes", "salade", "fromage", "burger", "pizza",
+        "cake", "chocolat", "millefeuille", "pain", "beurre", "boisson",
     ]:
-        img_path = ROOT / "images" / f"{key}.jpg"
-        assert img_path.is_file() and img_path.stat().st_size > 5000, f"Missing image: {img_path}"
-        assert f"./images/{key}.jpg" in sw_js, f"Image not precached in sw.js: {key}.jpg"
+        assert f"case '{key}':" in html, f"Missing stylized SVG illustration: {key}"
 
 
 def test_resolve_dish_image_key_never_assigns_fish_to_meat_poultry_or_veg():
-    """Execute the real JS resolveDishImageKey() in JSC against tricky recipes + live DB."""
+    """Execute the real JS resolveDishImageKey() in JSC against tricky recipes + all 19 dish types."""
     import json
 
     html = INDEX.read_text(encoding="utf-8")
-    # Extract normalizeText, hasAnyWord, and resolveDishImageKey from index.html
     m_norm = re.search(r"(function normalizeText\(str\)\s*\{.*?\n    \})", html, flags=re.S)
     m_has = re.search(r"(function hasAnyWord\(text, words\)\s*\{.*?\n    \})", html, flags=re.S)
     m_res = re.search(r"(function resolveDishImageKey\(recipe\)\s*\{.*?\n    \})", html, flags=re.S)
@@ -134,8 +131,15 @@ def test_resolve_dish_image_key_never_assigns_fish_to_meat_poultry_or_veg():
         {"title": "Crevettes aux poireaux", "category": "Poissons & Varoma", "illustration": "poisson", "ingredients": [{"name": "Crevettes"}]},
         {"title": "Cabillaud au citron", "category": "Plats Cétogènes", "illustration": "plat", "ingredients": [{"name": "Cabillaud"}]},
         {"title": "Quiche Lorraine", "category": "Gâteaux & Desserts Classiques", "illustration": "cake", "ingredients": [{"name": "Oeufs"}, {"name": "Lardons"}]},
+        {"title": "Burger Monsieur Keto", "category": "Plats Cétogènes", "illustration": "plat", "ingredients": [{"name": "Boeuf"}]},
+        {"title": "Pizza Calliope", "category": "Pains & Pâtes", "illustration": "pain", "ingredients": [{"name": "Farine"}]},
+        {"title": "Salade César avocat", "category": "Plats Cétogènes", "illustration": "plat", "ingredients": [{"name": "Laitue"}]},
+        {"title": "Vin de framboise", "category": "Autres", "illustration": "plat", "ingredients": [{"name": "Framboises"}]},
     ]
-    expected = ["volaille", "viande", "porc", "viande", "legumes", "oeufs", "crevettes", "poisson", "oeufs"]
+    expected = [
+        "volaille", "viande", "porc", "viande", "legumes", "oeufs",
+        "crevettes", "poisson", "fromage", "burger", "pizza", "salade", "boisson",
+    ]
 
     harness = (
         m_norm.group(1) + "\n" + m_has.group(1) + "\n" + m_res.group(1) + "\n"

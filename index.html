@@ -794,7 +794,7 @@
     }
 
     .card-hero {
-      height: 158px;
+      height: 152px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -802,32 +802,37 @@
       overflow: hidden;
     }
 
-    .card-hero-img {
+    .card-hero::before {
+      content: "";
       position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: transform 0.35s ease;
-    }
-
-    .recipe-card:hover .card-hero-img {
-      transform: scale(1.04);
-    }
-
-    .card-hero-scrim {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(to bottom, rgba(22, 14, 18, 0.42) 0%, rgba(22, 14, 18, 0.06) 52%, rgba(22, 14, 18, 0.14) 100%);
+      width: 156px;
+      height: 156px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0) 72%);
       pointer-events: none;
     }
 
+    :root[data-theme="dark"] .card-hero::before {
+      background: radial-gradient(circle, rgba(255, 238, 246, 0.12) 0%, rgba(255, 238, 246, 0) 72%);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .card-hero::before {
+        background: radial-gradient(circle, rgba(255, 238, 246, 0.12) 0%, rgba(255, 238, 246, 0) 72%);
+      }
+    }
+
     .card-hero svg.illus {
-      width: 80px;
-      height: 80px;
+      width: 108px;
+      height: 108px;
       position: relative;
       z-index: 1;
-      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.10));
+      transition: transform 0.28s ease;
+      filter: drop-shadow(0 8px 14px rgba(42, 24, 34, 0.12));
+    }
+
+    .recipe-card:hover .card-hero svg.illus {
+      transform: translateY(-3px) scale(1.04);
     }
 
     .card-badges {
@@ -1136,9 +1141,9 @@
     }
 
     .detail-illus {
-      width: 152px;
-      height: 112px;
-      border-radius: 16px;
+      width: 124px;
+      height: 114px;
+      border-radius: 18px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1148,16 +1153,10 @@
       box-shadow: var(--shadow-sm);
     }
 
-    .detail-illus img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
     .detail-illus svg {
-      width: 68px;
-      height: 68px;
+      width: 86px;
+      height: 86px;
+      filter: drop-shadow(0 6px 12px rgba(42, 24, 34, 0.12));
     }
 
     .detail-head-info {
@@ -1711,7 +1710,7 @@
       }
       .detail-illus {
         width: 100%;
-        height: 180px;
+        height: 146px;
       }
       .detail-columns {
         grid-template-columns: 1fr;
@@ -2242,38 +2241,28 @@
 
     /* --- Inline SVG Illustrations (8 exact schema values) --- */
 
-    var ILLUS_BG = {
-      plat: 'linear-gradient(135deg, rgba(76,116,52,0.16), rgba(130,47,80,0.14))',
-      soupe: 'linear-gradient(135deg, rgba(212,130,52,0.18), rgba(242,193,102,0.20))',
-      poisson: 'linear-gradient(135deg, rgba(47,111,148,0.16), rgba(99,172,214,0.22))',
-      crevettes: 'linear-gradient(135deg, rgba(208,98,74,0.16), rgba(99,172,214,0.18))',
-      viande: 'linear-gradient(135deg, rgba(130,47,80,0.18), rgba(140,76,56,0.20))',
-      porc: 'linear-gradient(135deg, rgba(168,88,62,0.18), rgba(208,142,88,0.18))',
-      volaille: 'linear-gradient(135deg, rgba(192,134,54,0.18), rgba(131,184,93,0.16))',
-      oeufs: 'linear-gradient(135deg, rgba(224,178,56,0.18), rgba(131,184,93,0.16))',
-      legumes: 'linear-gradient(135deg, rgba(76,116,52,0.18), rgba(212,130,52,0.16))',
-      cake: 'linear-gradient(135deg, rgba(186,114,22,0.16), rgba(214,108,149,0.16))',
-      chocolat: 'linear-gradient(135deg, rgba(102,54,40,0.20), rgba(130,47,80,0.18))',
-      millefeuille: 'linear-gradient(135deg, rgba(196,142,46,0.16), rgba(244,218,148,0.22))',
-      pain: 'linear-gradient(135deg, rgba(176,104,42,0.18), rgba(226,174,104,0.20))',
-      beurre: 'linear-gradient(135deg, rgba(204,162,56,0.18), rgba(244,230,152,0.24))'
-    };
+    /* --- 19 Stylized Editorial Botanical Illustrations --- */
 
-    var DISH_IMAGES = {
-      plat: 'images/plat.jpg',
-      soupe: 'images/soupe.jpg',
-      poisson: 'images/poisson.jpg',
-      crevettes: 'images/crevettes.jpg',
-      viande: 'images/viande.jpg',
-      porc: 'images/porc.jpg',
-      volaille: 'images/volaille.jpg',
-      oeufs: 'images/oeufs.jpg',
-      legumes: 'images/legumes.jpg',
-      cake: 'images/cake.jpg',
-      chocolat: 'images/chocolat.jpg',
-      millefeuille: 'images/millefeuille.jpg',
-      pain: 'images/pain.jpg',
-      beurre: 'images/beurre.jpg'
+    var ILLUS_BG = {
+      plat: 'linear-gradient(135deg, rgba(76,116,52,0.16), rgba(130,47,80,0.12))',
+      soupe: 'linear-gradient(135deg, rgba(224,132,54,0.20), rgba(246,198,110,0.20))',
+      poisson: 'linear-gradient(135deg, rgba(47,111,148,0.18), rgba(114,186,222,0.22))',
+      crevettes: 'linear-gradient(135deg, rgba(218,104,84,0.18), rgba(114,186,222,0.18))',
+      viande: 'linear-gradient(135deg, rgba(130,47,80,0.19), rgba(154,84,62,0.20))',
+      porc: 'linear-gradient(135deg, rgba(182,96,68,0.18), rgba(222,158,102,0.20))',
+      volaille: 'linear-gradient(135deg, rgba(206,144,58,0.20), rgba(131,184,93,0.16))',
+      oeufs: 'linear-gradient(135deg, rgba(232,184,62,0.20), rgba(131,184,93,0.16))',
+      legumes: 'linear-gradient(135deg, rgba(76,116,52,0.20), rgba(216,138,62,0.16))',
+      salade: 'linear-gradient(135deg, rgba(76,136,68,0.18), rgba(164,208,112,0.22))',
+      fromage: 'linear-gradient(135deg, rgba(228,176,58,0.20), rgba(186,128,72,0.16))',
+      burger: 'linear-gradient(135deg, rgba(176,94,54,0.18), rgba(228,176,78,0.20))',
+      pizza: 'linear-gradient(135deg, rgba(204,78,56,0.18), rgba(236,184,78,0.20))',
+      cake: 'linear-gradient(135deg, rgba(196,120,48,0.16), rgba(214,108,149,0.18))',
+      chocolat: 'linear-gradient(135deg, rgba(108,58,42,0.22), rgba(130,47,80,0.18))',
+      millefeuille: 'linear-gradient(135deg, rgba(206,148,54,0.18), rgba(244,218,148,0.24))',
+      pain: 'linear-gradient(135deg, rgba(182,110,48,0.19), rgba(232,184,116,0.22))',
+      beurre: 'linear-gradient(135deg, rgba(214,174,64,0.20), rgba(244,230,152,0.26))',
+      boisson: 'linear-gradient(135deg, rgba(130,47,80,0.18), rgba(214,108,149,0.20))'
     };
 
     function getIllustrationBg(kind) {
@@ -2303,42 +2292,52 @@
       var ingText = ' ' + ingParts.join(' ') + ' ';
 
       var kwSoup = ['soupe', 'veloute', 'potage', 'bouillon', 'bisque', 'gaspacho', 'minestrone', 'consomme', 'chowder'];
-      var kwSauce = ['sauce', 'mayonnaise', 'mayo', 'pesto', 'hummus', 'houmous', 'beurre', 'aioli', 'vinaigrette', 'confit', 'tapenade', 'guacamole', 'parmesan', 'fromage frais', 'terrine', 'rillettes', 'moutarde', 'yaourt', 'dip'];
+      var kwDrink = ['smoothie', 'cocktail', 'boisson', 'vin de ', 'infusion', 'the glace', 'latte', 'chocolat chaud', 'limonade', 'jus de ', 'milkshake', 'shake', 'tisane', 'cafe'];
+      var kwBurger = ['burger', 'hamburger', 'cheeseburger', 'kebab', 'tacos', 'sandwich', 'wrap de boeuf', 'chaffle'];
+      var kwPizza = ['pizza', 'calzone', 'focaccia', 'flammekueche', 'tarte flambee'];
+      var kwSalad = ['salade', 'poke bowl', 'bowl', 'lettuce wrap', 'tartare', 'taboule', 'coleslaw', 'carpaccio'];
+      var kwCheese = ['quiche', 'halloumi', 'crottin', 'roquefort', 'camembert', 'reblochon', 'munster', 'chevre', 'parmesan', 'mozzarella', 'fromage frais', 'fromage rape', 'raclette', 'fondue au fromage', 'tartiflette'];
+      var kwSauce = ['sauce', 'mayonnaise', 'mayo', 'pesto', 'hummus', 'houmous', 'beurre', 'aioli', 'vinaigrette', 'confit', 'tapenade', 'guacamole', 'terrine', 'rillettes', 'moutarde', 'yaourt', 'dip'];
       var kwChoc = ['chocolat', 'cacao', 'brownie', 'truffe', 'ganache', 'nutella', 'moelleux au choc', 'fondant au choc'];
       var kwPastry = ['millefeuille', 'creme brulee', 'panna cotta', 'tiramisu', 'cheesecake', 'flan', 'eclair', 'profiterole', 'galette des rois'];
-      var kwCake = ['gateau', 'geteau', 'muffin', 'financier', 'cookie', 'biscuit', 'clafoutis', 'madeleine', 'sorbet', 'glace', 'crumble', 'noatmeal', 'bavarois', 'charlotte', 'fraisier', 'mousse aux fruits', 'mousse au citron'];
-      var kwBread = ['pain', 'baguette', 'brioche', 'pizza', 'calzone', 'focaccia', 'cracker', 'farine', 'crepe', 'pancake', 'gaufre', 'tortilla', 'naan', 'blini', 'crouton', 'pate brisee', 'pate feuilletee', 'pate a pizza'];
+      var kwCake = ['gateau', 'geteau', 'muffin', 'financier', 'cookie', 'biscuit', 'clafoutis', 'madeleine', 'sorbet', 'glace', 'crumble', 'noatmeal', 'bavarois', 'charlotte', 'fraisier', 'mousse aux fruits', 'mousse au citron', 'framboise'];
+      var kwBread = ['pain', 'baguette', 'brioche', 'cracker', 'farine', 'crepe', 'pancake', 'gaufre', 'tortilla', 'naan', 'blini', 'crouton', 'pate brisee', 'pate feuilletee'];
       var kwShrimp = ['crevette', 'gambas', 'homard', 'langoustine', 'moule', 'saint-jacques', 'fruits de mer', 'calamar', 'poulpe', 'crabe', 'scampi', 'shrimp', 'prawn'];
-      var kwFish = ['saumon', 'cabillaud', 'truite', 'thon', 'sardine', 'hareng', 'dorade', 'sole', 'colin', 'merlu', 'maquereau', 'anchois', 'poisson', 'sashimi', 'rouget', 'bar ', 'espadon', 'morue', 'salmon', 'tuna', 'cod'];
-      var kwEggs = ['oeuf', 'egg', 'omelette', 'frittata', 'quiche', 'benedict', 'brouille', 'cocotte', 'petit dejeuner', 'breakfast'];
+      var kwFish = ['saumon', 'cabillaud', 'truite', 'thon', 'sardine', 'hareng', 'dorade', 'sole', 'colin', 'merlu', 'maquereau', 'anchois', 'poisson', 'sashimi', 'rouget', 'bar ', 'espadon', 'morue', 'halibut', 'mahi', 'salmon', 'tuna', 'cod'];
+      var kwEggs = ['oeuf', 'egg', 'omelette', 'frittata', 'benedict', 'brouille', 'cocotte', 'petit dejeuner', 'breakfast'];
       var kwPoultry = ['poulet', 'chicken', 'dinde', 'volaille', 'aile de poulet', 'ailes de poulet', 'pilon', 'nugget', 'cordon bleu', 'blanc de poulet', 'filet de poulet', 'turkey'];
       var kwPork = ['porc', 'pork', 'bacon', 'jambon', 'saucisse', 'chorizo', 'lardon', 'smokies', 'chipolata', 'boudin', 'travers', 'echine', 'filet mignon', 'pulled pork', 'ham'];
-      var kwRedMeat = ['boeuf', 'beef', 'agneau', 'agnneau', 'veau', 'viande', 'steak', 'burger', 'bourguignon', 'boulette', 'canard', 'magret', 'gigot', 'entrecote', 'bavette', 'kebab', 'lapin', 'gibier', 'bolognaise', 'hache', 'lamb', 'duck', 'meatball'];
-      var kwVeg = ['courgette', 'poivron', 'chou', 'brocoli', 'poireau', 'aubergine', 'asperge', 'champignon', 'epinard', 'ratatouille', 'gratin', 'legume', 'salade', 'celeri', 'fenouil', 'haricot', 'tomate', 'avocat', 'halloumi', 'risotto de chou'];
+      var kwRedMeat = ['boeuf', 'beef', 'agneau', 'agnneau', 'veau', 'viande', 'steak', 'bourguignon', 'boulette', 'canard', 'magret', 'gigot', 'entrecote', 'bavette', 'lapin', 'gibier', 'bolognaise', 'hache', 'lamb', 'duck', 'meatball'];
+      var kwVeg = ['courgette', 'poivron', 'chou', 'brocoli', 'poireau', 'aubergine', 'asperge', 'champignon', 'epinard', 'ratatouille', 'gratin', 'legume', 'celeri', 'fenouil', 'haricot', 'tomate', 'avocat', 'risotto de chou'];
 
-      // 1. Title-first matching (prevents fish photos on meat/poultry/pork/veg dishes)
+      // 1. Title-first matching (strict semantic priority — never fish on meat/poultry/pork/veg)
       if (hasAnyWord(title, kwSoup)) return 'soupe';
+      if (hasAnyWord(title, kwDrink)) return 'boisson';
+      if (hasAnyWord(title, kwPizza)) return 'pizza';
+      if (hasAnyWord(title, kwBurger)) return 'burger';
       if (hasAnyWord(title, kwChoc)) return 'chocolat';
       if (hasAnyWord(title, kwPastry)) return 'millefeuille';
-      if (hasAnyWord(title, kwSauce)) return 'beurre';
-      if (hasAnyWord(title, kwBread)) return 'pain';
       if (hasAnyWord(title, kwShrimp)) return 'crevettes';
       if (hasAnyWord(title, kwFish)) return 'poisson';
+      if (hasAnyWord(title, kwSalad)) return 'salade';
       if (hasAnyWord(title, kwEggs)) return 'oeufs';
       if (hasAnyWord(title, kwPoultry)) return 'volaille';
       if (hasAnyWord(title, kwPork)) return 'porc';
       if (hasAnyWord(title, kwRedMeat)) return 'viande';
+      if (hasAnyWord(title, kwCheese)) return 'fromage';
+      if (hasAnyWord(title, kwSauce)) return 'beurre';
+      if (hasAnyWord(title, kwBread)) return 'pain';
       if (hasAnyWord(title, kwCake)) return 'cake';
-      if (hasAnyWord(title, kwVeg)) return 'legumes';
       if (title.indexOf('cake') !== -1 && !hasAnyWord(title, ['crevette', 'saumon', 'thon', 'jambon', 'olive', 'fromage', 'bacon'])) return 'cake';
       if (title.indexOf('tarte') !== -1) {
         if (hasAnyWord(title, ['truite', 'saumon', 'thon', 'jambon', 'oignon', 'poireau', 'chevre', 'fromage', 'tomate', 'lardons'])) {
-          return 'oeufs';
+          return 'fromage';
         }
         return 'millefeuille';
       }
+      if (hasAnyWord(title, kwVeg)) return 'legumes';
 
-      // 2. Primary ingredients matching when title is generic (e.g. "Gratin maison", "Assiette keto")
+      // 2. Primary ingredients fallback when title is generic
       if (hasAnyWord(ingText, kwShrimp)) return 'crevettes';
       if (hasAnyWord(ingText, kwFish)) return 'poisson';
       if (hasAnyWord(ingText, kwPoultry)) return 'volaille';
@@ -2346,7 +2345,7 @@
       if (hasAnyWord(ingText, kwRedMeat)) return 'viande';
       if (hasAnyWord(ingText, kwChoc)) return 'chocolat';
 
-      // 3. Safe category fallback (NEVER defaulting non-fish Varoma dishes to poisson!)
+      // 3. Safe category fallback (NEVER defaulting non-fish Varoma dishes to poisson)
       if (cat === 'Soupes & Potages') return 'soupe';
       if (cat === 'Gâteaux & Desserts Classiques') return 'cake';
       if (cat === 'Pains & Pâtes') return 'pain';
@@ -2375,74 +2374,192 @@
     function getIllustrationSvg(kind) {
       var k = String(kind || 'plat').toLowerCase();
       switch (k) {
-        case 'soupe':
-          return '<svg class="illus" viewBox="0 0 80 80" fill="none" aria-hidden="true">' +
-            '<path d="M26 24C26 19 30 19 30 14" stroke="#E67E22" stroke-width="3" stroke-linecap="round"/>' +
-            '<path d="M40 22C40 16 44 16 44 11" stroke="#E67E22" stroke-width="3" stroke-linecap="round"/>' +
-            '<path d="M54 24C54 19 58 19 58 14" stroke="#E67E22" stroke-width="3" stroke-linecap="round"/>' +
-            '<path d="M14 36H66C66 53 55 64 40 64C25 64 14 53 14 36Z" fill="#FFFFFF" stroke="#D97706" stroke-width="2.5"/>' +
-            '<ellipse cx="40" cy="36" rx="24" ry="6" fill="#F59E0B"/>' +
-            '<path d="M32 36C36 33 44 33 48 36" stroke="#FEF3C7" stroke-width="2.5" stroke-linecap="round"/>' +
-            '<rect x="28" y="64" width="24" height="4" rx="2" fill="#D97706"/>' +
+        case 'viande':
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<ellipse cx="48" cy="60" rx="34" ry="20" fill="#FAF6F2" stroke="#822F50" stroke-width="2.2"/>' +
+            '<ellipse cx="48" cy="59" rx="26" ry="14" fill="#E8D9CE"/>' +
+            '<path d="M24 54C24 41 38 35 54 37C67 39 74 47 72 57C70 66 56 71 42 69C30 67 24 62 24 54Z" fill="#7D303A" stroke="#4D1A22" stroke-width="2.2"/>' +
+            '<path d="M28 50C31 41 44 38 56 40C65 42 69 47 67 54C65 60 54 64 43 62C33 60 27 56 28 50Z" fill="#A6444B"/>' +
+            '<path d="M35 48L46 57M45 44L56 54M55 43L63 50" stroke="#5A1E26" stroke-width="2.4" stroke-linecap="round"/>' +
+            '<circle cx="59" cy="39" r="5" fill="#F2E2C4" stroke="#8C6239" stroke-width="1.8"/>' +
+            '<path d="M26 37C31 32 39 30 46 33" stroke="#4C7434" stroke-width="2.5" stroke-linecap="round"/>' +
+            '<ellipse cx="34" cy="32" rx="4" ry="2" transform="rotate(-25 34 32)" fill="#6C9A4C"/>' +
+            '<ellipse cx="41" cy="30" rx="4" ry="2" transform="rotate(-12 41 30)" fill="#4C7434"/>' +
+            '</svg>';
+        case 'porc':
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<ellipse cx="48" cy="62" rx="34" ry="18" fill="#FAF6F2" stroke="#A6543A" stroke-width="2.2"/>' +
+            '<path d="M22 54C22 42 35 35 50 36C64 37 74 44 74 55C74 63 63 68 48 68C32 68 22 63 22 54Z" fill="#C26A4A" stroke="#7A3A24" stroke-width="2.2"/>' +
+            '<ellipse cx="33" cy="53" rx="9" ry="12" fill="#E6A58A" stroke="#8C4730" stroke-width="1.8"/>' +
+            '<path d="M44 38C47 45 47 58 44 66M55 38C58 45 58 58 55 66M65 42C67 48 67 57 65 63" stroke="#8C4730" stroke-width="2" stroke-linecap="round"/>' +
+            '<path d="M52 29C58 24 67 25 71 30C65 34 56 34 52 29Z" fill="#6C9A4C" stroke="#4C7434" stroke-width="1.8"/>' +
+            '<path d="M42 32C46 27 52 27 56 31" stroke="#4C7434" stroke-width="2" stroke-linecap="round"/>' +
+            '</svg>';
+        case 'volaille':
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<ellipse cx="48" cy="64" rx="34" ry="17" fill="#FAF6F2" stroke="#BA7216" stroke-width="2.2"/>' +
+            '<path d="M26 56C25 43 36 33 50 35C61 36 69 44 68 54C67 63 57 68 45 68C34 68 27 63 26 56Z" fill="#D48B3B" stroke="#8A5216" stroke-width="2.2"/>' +
+            '<path d="M64 47L77 41" stroke="#F6EFE6" stroke-width="6" stroke-linecap="round"/>' +
+            '<circle cx="79" cy="39" r="3.8" fill="#F6EFE6" stroke="#B8A99A" stroke-width="1.6"/>' +
+            '<circle cx="76" cy="44" r="3.5" fill="#F6EFE6" stroke="#B8A99A" stroke-width="1.6"/>' +
+            '<path d="M35 45C42 40 52 40 58 45" stroke="#F6D08A" stroke-width="2.5" stroke-linecap="round"/>' +
+            '<path d="M22 60A9 9 0 0 1 36 53L29 63Z" fill="#F6D55C" stroke="#B88B1E" stroke-width="1.6"/>' +
+            '<path d="M39 30C42 24 49 24 52 29C47 32 42 32 39 30Z" fill="#5D8C42"/>' +
             '</svg>';
         case 'poisson':
-          return '<svg class="illus" viewBox="0 0 80 80" fill="none" aria-hidden="true">' +
-            '<path d="M16 42C24 28 46 26 58 42C46 58 24 56 16 42Z" fill="#2997FF"/>' +
-            '<path d="M56 42L68 30V54L56 42Z" fill="#0071E3"/>' +
-            '<circle cx="27" cy="39" r="3" fill="#FFFFFF"/>' +
-            '<path d="M35 35C38 39 38 45 35 49" stroke="#E0F2FE" stroke-width="2.5" stroke-linecap="round"/>' +
-            '<path d="M43 36C45 40 45 44 43 48" stroke="#E0F2FE" stroke-width="2.5" stroke-linecap="round"/>' +
-            '<path d="M18 62C24 58 30 66 36 62C42 58 48 66 54 62C60 58 64 62 66 62" stroke="#0EA5E9" stroke-width="2.5" stroke-linecap="round"/>' +
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<path d="M32 23C32 18 36 18 36 13M48 20C48 15 52 15 52 10M64 23C64 18 68 18 68 13" stroke="#63ACD6" stroke-width="2.5" stroke-linecap="round"/>' +
+            '<path d="M16 50C26 32 52 30 68 50C52 70 26 68 16 50Z" fill="#3B82A8" stroke="#1E4D68" stroke-width="2.2"/>' +
+            '<path d="M65 50L82 35V65L65 50Z" fill="#2F6F94" stroke="#1E4D68" stroke-width="2.2" stroke-linejoin="round"/>' +
+            '<path d="M28 45C36 42 46 42 54 46" stroke="#A6D8F2" stroke-width="2.2" stroke-linecap="round"/>' +
+            '<circle cx="29" cy="48" r="3.2" fill="#FFFFFF"/>' +
+            '<circle cx="29" cy="48" r="1.4" fill="#1E4D68"/>' +
+            '<path d="M40 42C44 47 44 53 40 58M49 43C52 47 52 53 49 57" stroke="#CBE9FA" stroke-width="2.2" stroke-linecap="round"/>' +
+            '<path d="M20 74C27 70 34 78 41 74C48 70 55 78 62 74C69 70 74 74 78 74" stroke="#2F6F94" stroke-width="2.5" stroke-linecap="round"/>' +
+            '</svg>';
+        case 'crevettes':
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<ellipse cx="48" cy="60" rx="32" ry="19" fill="#FAF6F2" stroke="#C85A44" stroke-width="2.2"/>' +
+            '<path d="M36 62C25 58 23 44 31 35C39 27 54 27 62 36C67 42 66 51 60 55C55 58 49 55 49 49C49 45 53 42 56 44" stroke="#E06D53" stroke-width="11" stroke-linecap="round"/>' +
+            '<path d="M36 62C25 58 23 44 31 35C39 27 54 27 62 36C67 42 66 51 60 55" stroke="#F6A48C" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 6"/>' +
+            '<path d="M34 62L24 68L29 58Z" fill="#C85A44"/>' +
+            '<circle cx="57" cy="44" r="1.8" fill="#2B1917"/>' +
+            '<path d="M62 42C69 39 74 42 78 46M61 46C68 46 73 49 76 54" stroke="#C85A44" stroke-width="1.6" stroke-linecap="round"/>' +
+            '<circle cx="48" cy="54" r="7" fill="#F8DE6B" stroke="#BA8E1E" stroke-width="1.8"/>' +
+            '<path d="M48 48V60M42 54H54" stroke="#FFF9D9" stroke-width="1.4"/>' +
+            '</svg>';
+        case 'oeufs':
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<circle cx="48" cy="52" r="32" fill="#FAF6F2" stroke="#BA7216" stroke-width="2.2"/>' +
+            '<path d="M24 52C22 41 32 32 45 34C54 31 68 35 71 46C74 56 66 67 54 67C46 71 33 69 27 62C24 59 24 55 24 52Z" fill="#FFFFFF" stroke="#E2D4C4" stroke-width="2"/>' +
+            '<circle cx="44" cy="49" r="11" fill="#F4B426" stroke="#C98212" stroke-width="2"/>' +
+            '<path d="M39 45A6 6 0 0 1 46 43" stroke="#FFF4C2" stroke-width="2.4" stroke-linecap="round"/>' +
+            '<circle cx="59" cy="57" r="7" fill="#F4B426" stroke="#C98212" stroke-width="1.8"/>' +
+            '<path d="M27 64L42 70M56 31L70 38" stroke="#4C7434" stroke-width="3.2" stroke-linecap="round"/>' +
+            '<circle cx="35" cy="58" r="1.8" fill="#4C7434"/><circle cx="54" cy="44" r="1.8" fill="#4C7434"/>' +
+            '</svg>';
+        case 'legumes':
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<rect x="16" y="46" width="64" height="24" rx="12" fill="#FAF6F2" stroke="#4C7434" stroke-width="2.2"/>' +
+            '<path d="M12 53H18M78 53H84" stroke="#4C7434" stroke-width="3" stroke-linecap="round"/>' +
+            '<circle cx="33" cy="45" r="11" fill="#D95D42" stroke="#8C2F1E" stroke-width="2"/>' +
+            '<circle cx="50" cy="42" r="12" fill="#639644" stroke="#3B6326" stroke-width="2"/>' +
+            '<circle cx="65" cy="46" r="10" fill="#E8A634" stroke="#9C6816" stroke-width="2"/>' +
+            '<circle cx="42" cy="50" r="8" fill="#F2E7CF" stroke="#9E8B6C" stroke-width="1.8"/>' +
+            '<circle cx="57" cy="51" r="7" fill="#822F50" stroke="#4F1A30" stroke-width="1.8"/>' +
+            '<path d="M46 28C48 23 54 23 56 28" stroke="#4C7434" stroke-width="2.4" stroke-linecap="round"/>' +
+            '</svg>';
+        case 'salade':
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<path d="M16 48H80C79 66 66 76 48 76C30 76 17 66 16 48Z" fill="#FAF6F2" stroke="#4C7434" stroke-width="2.2"/>' +
+            '<circle cx="34" cy="42" r="12" fill="#6C9A4C" stroke="#3D6326" stroke-width="2"/>' +
+            '<circle cx="50" cy="38" r="14" fill="#83B85D" stroke="#3D6326" stroke-width="2"/>' +
+            '<circle cx="65" cy="43" r="11" fill="#4C7434" stroke="#2D4A1C" stroke-width="2"/>' +
+            '<path d="M36 46C36 37 44 32 49 36C52 40 48 48 41 48C38 48 36 47 36 46Z" fill="#D4E89E" stroke="#4C7434" stroke-width="1.8"/>' +
+            '<circle cx="42" cy="42" r="3" fill="#7D4A2E"/>' +
+            '<circle cx="60" cy="44" r="5" fill="#D94A4A" stroke="#8C2424" stroke-width="1.6"/>' +
+            '<circle cx="29" cy="45" r="4.5" fill="#D94A4A" stroke="#8C2424" stroke-width="1.6"/>' +
+            '<rect x="36" y="76" width="24" height="4" rx="2" fill="#4C7434"/>' +
+            '</svg>';
+        case 'fromage':
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<ellipse cx="48" cy="68" rx="34" ry="12" fill="#E8DFD3" stroke="#9E876C" stroke-width="2"/>' +
+            '<path d="M20 56L54 28L76 46V64H20V56Z" fill="#F2C14E" stroke="#A67618" stroke-width="2.2" stroke-linejoin="round"/>' +
+            '<path d="M20 56H76" stroke="#A67618" stroke-width="2"/>' +
+            '<circle cx="38" cy="50" r="4.5" fill="#D99B26"/>' +
+            '<circle cx="56" cy="44" r="3.5" fill="#D99B26"/>' +
+            '<circle cx="62" cy="59" r="3" fill="#D99B26"/>' +
+            '<circle cx="32" cy="60" r="2.6" fill="#D99B26"/>' +
+            '<circle cx="71" cy="64" r="7" fill="#7C4D30" stroke="#4F2E1A" stroke-width="1.8"/>' +
+            '</svg>';
+        case 'burger':
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<path d="M20 44C20 29 33 22 48 22C63 22 76 29 76 44H20Z" fill="#D99148" stroke="#8C521C" stroke-width="2.2"/>' +
+            '<circle cx="38" cy="31" r="1.8" fill="#FFF6DC"/><circle cx="48" cy="28" r="1.8" fill="#FFF6DC"/><circle cx="58" cy="32" r="1.8" fill="#FFF6DC"/><circle cx="43" cy="37" r="1.8" fill="#FFF6DC"/><circle cx="54" cy="37" r="1.8" fill="#FFF6DC"/>' +
+            '<path d="M18 48C23 44 29 52 34 48C39 44 45 52 50 48C55 44 61 52 66 48C71 44 75 49 78 48" stroke="#5A9642" stroke-width="4.5" stroke-linecap="round"/>' +
+            '<path d="M22 52H74L64 60L54 53L42 60L30 53L22 52Z" fill="#F4C144" stroke="#B88214" stroke-width="1.6"/>' +
+            '<rect x="19" y="54" width="58" height="12" rx="6" fill="#6E3328" stroke="#421C16" stroke-width="2.2"/>' +
+            '<path d="M21 66H75V71C75 75 71 78 66 78H30C25 78 21 75 21 71V66Z" fill="#D99148" stroke="#8C521C" stroke-width="2.2"/>' +
+            '</svg>';
+        case 'pizza':
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<path d="M48 16L78 72C60 80 36 80 18 72L48 16Z" fill="#F4C554" stroke="#A86E18" stroke-width="2.2" stroke-linejoin="round"/>' +
+            '<path d="M17 69C36 78 60 78 79 69" stroke="#C97B36" stroke-width="8" stroke-linecap="round"/>' +
+            '<circle cx="48" cy="40" r="6" fill="#C84638" stroke="#7E241C" stroke-width="1.6"/>' +
+            '<circle cx="37" cy="56" r="5.5" fill="#C84638" stroke="#7E241C" stroke-width="1.6"/>' +
+            '<circle cx="58" cy="57" r="5.5" fill="#C84638" stroke="#7E241C" stroke-width="1.6"/>' +
+            '<ellipse cx="48" cy="54" rx="5" ry="3" fill="#4C7434"/>' +
+            '<circle cx="42" cy="45" r="3" fill="#FFFDF7"/><circle cx="55" cy="47" r="3" fill="#FFFDF7"/>' +
+            '</svg>';
+        case 'soupe':
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<path d="M32 28C32 22 36 22 36 16M48 25C48 19 52 19 52 13M64 28C64 22 68 22 68 16" stroke="#C87A32" stroke-width="2.8" stroke-linecap="round"/>' +
+            '<path d="M16 42H80C80 62 67 74 48 74C29 74 16 62 16 42Z" fill="#FAF6F2" stroke="#822F50" stroke-width="2.2"/>' +
+            '<ellipse cx="48" cy="42" rx="30" ry="8" fill="#E69A3A" stroke="#A66418" stroke-width="2"/>' +
+            '<path d="M36 42C41 38 52 38 58 42C52 45 43 45 38 43" stroke="#FFF6E2" stroke-width="2.5" stroke-linecap="round"/>' +
+            '<rect x="44" y="39" width="6" height="5" rx="1.5" fill="#C97B36"/><rect x="52" y="41" width="5" height="4" rx="1.2" fill="#C97B36"/>' +
+            '<rect x="34" y="74" width="28" height="5" rx="2.5" fill="#822F50"/>' +
             '</svg>';
         case 'cake':
-          return '<svg class="illus" viewBox="0 0 80 80" fill="none" aria-hidden="true">' +
-            '<rect x="16" y="34" width="48" height="28" rx="6" fill="#FDE68A" stroke="#D97706" stroke-width="2.5"/>' +
-            '<path d="M16 40C20 45 26 45 30 40C34 45 40 45 44 40C48 45 54 45 58 40C60 42 62 43 64 41V34C64 31 61 28 58 28H22C19 28 16 31 16 34V40Z" fill="#FFFFFF" stroke="#D97706" stroke-width="2"/>' +
-            '<circle cx="40" cy="22" r="6" fill="#EF4444"/>' +
-            '<path d="M40 16C42 12 45 12 46 14" stroke="#1F7A5A" stroke-width="2.5" stroke-linecap="round"/>' +
-            '<rect x="12" y="62" width="56" height="4" rx="2" fill="#B45309"/>' +
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<rect x="20" y="42" width="56" height="30" rx="7" fill="#F2D08A" stroke="#A86E24" stroke-width="2.2"/>' +
+            '<path d="M20 49C25 55 32 55 37 49C42 55 49 55 54 49C59 55 66 55 71 49C73 51 74 52 76 50V42C76 38 72 35 68 35H28C24 35 20 38 20 42V49Z" fill="#FAF6F2" stroke="#A86E24" stroke-width="2"/>' +
+            '<circle cx="48" cy="27" r="7" fill="#822F50" stroke="#521A30" stroke-width="1.8"/>' +
+            '<circle cx="37" cy="31" r="4.5" fill="#C94662"/>' +
+            '<path d="M48 20C50 15 55 15 57 18" stroke="#4C7434" stroke-width="2.4" stroke-linecap="round"/>' +
+            '<rect x="14" y="72" width="68" height="5" rx="2.5" fill="#822F50"/>' +
             '</svg>';
         case 'chocolat':
-          return '<svg class="illus" viewBox="0 0 80 80" fill="none" aria-hidden="true">' +
-            '<rect x="18" y="16" width="44" height="48" rx="7" fill="#5C3422" stroke="#3E2114" stroke-width="2.5"/>' +
-            '<rect x="24" y="22" width="13" height="11" rx="2" fill="#7B4830"/>' +
-            '<rect x="43" y="22" width="13" height="11" rx="2" fill="#7B4830"/>' +
-            '<rect x="24" y="37" width="13" height="11" rx="2" fill="#7B4830"/>' +
-            '<rect x="43" y="37" width="13" height="11" rx="2" fill="#7B4830"/>' +
-            '<rect x="24" y="52" width="13" height="7" rx="2" fill="#7B4830"/>' +
-            '<rect x="43" y="52" width="13" height="7" rx="2" fill="#7B4830"/>' +
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<ellipse cx="48" cy="70" rx="34" ry="11" fill="#FAF6F2" stroke="#5C3422" stroke-width="2"/>' +
+            '<path d="M26 42H70L65 68H31L26 42Z" fill="#5A3022" stroke="#381C13" stroke-width="2.2" stroke-linejoin="round"/>' +
+            '<ellipse cx="48" cy="42" rx="22" ry="7" fill="#764230" stroke="#381C13" stroke-width="2"/>' +
+            '<path d="M36 44C39 54 44 58 49 50C53 58 58 54 60 44" fill="#3B1E14"/>' +
+            '<rect x="52" y="24" width="16" height="16" rx="2.5" transform="rotate(14 52 24)" fill="#4D271B" stroke="#2C140C" stroke-width="1.8"/>' +
+            '<circle cx="38" cy="35" r="2.2" fill="#E8D2B4"/><circle cx="45" cy="38" r="2.2" fill="#E8D2B4"/>' +
             '</svg>';
         case 'millefeuille':
-          return '<svg class="illus" viewBox="0 0 80 80" fill="none" aria-hidden="true">' +
-            '<rect x="14" y="22" width="52" height="8" rx="3" fill="#FFFBEB" stroke="#B45309" stroke-width="2"/>' +
-            '<path d="M18 26H62" stroke="#78350F" stroke-width="2" stroke-dasharray="5 4"/>' +
-            '<rect x="16" y="31" width="48" height="9" rx="2" fill="#FEF08A"/>' +
-            '<rect x="14" y="40" width="52" height="7" rx="2.5" fill="#D97706"/>' +
-            '<rect x="16" y="47" width="48" height="9" rx="2" fill="#FEF08A"/>' +
-            '<rect x="14" y="56" width="52" height="7" rx="2.5" fill="#B45309"/>' +
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<rect x="18" y="28" width="60" height="9" rx="3.5" fill="#FAF6F2" stroke="#8A5420" stroke-width="2"/>' +
+            '<path d="M22 32.5H74" stroke="#6E3B26" stroke-width="2" stroke-dasharray="6 5"/>' +
+            '<rect x="20" y="38" width="56" height="11" rx="2.5" fill="#F8E49E"/>' +
+            '<rect x="18" y="49" width="60" height="8" rx="3" fill="#D48B3B" stroke="#8A5420" stroke-width="1.8"/>' +
+            '<rect x="20" y="57" width="56" height="11" rx="2.5" fill="#F8E49E"/>' +
+            '<rect x="18" y="68" width="60" height="8" rx="3" fill="#B87028" stroke="#7A4414" stroke-width="1.8"/>' +
             '</svg>';
         case 'pain':
-          return '<svg class="illus" viewBox="0 0 80 80" fill="none" aria-hidden="true">' +
-            '<path d="M14 48C14 31 25 22 40 22C55 22 66 31 66 48C66 56 60 60 52 60H28C20 60 14 56 14 48Z" fill="#D97706" stroke="#92400E" stroke-width="2.5"/>' +
-            '<path d="M27 30L33 41" stroke="#FEF3C7" stroke-width="3" stroke-linecap="round"/>' +
-            '<path d="M39 27L45 40" stroke="#FEF3C7" stroke-width="3" stroke-linecap="round"/>' +
-            '<path d="M51 30L56 41" stroke="#FEF3C7" stroke-width="3" stroke-linecap="round"/>' +
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<path d="M16 58C16 38 29 27 48 27C67 27 80 38 80 58C80 68 73 72 62 72H34C23 72 16 68 16 58Z" fill="#D48B3B" stroke="#8A4E16" stroke-width="2.2"/>' +
+            '<path d="M32 36L39 50M47 33L54 49M62 36L68 50" stroke="#FAF0D7" stroke-width="3.2" stroke-linecap="round"/>' +
+            '<circle cx="28" cy="54" r="1.6" fill="#FAF0D7"/><circle cx="43" cy="57" r="1.6" fill="#FAF0D7"/><circle cx="59" cy="56" r="1.6" fill="#FAF0D7"/><circle cx="71" cy="55" r="1.6" fill="#FAF0D7"/>' +
             '</svg>';
         case 'beurre':
-          return '<svg class="illus" viewBox="0 0 80 80" fill="none" aria-hidden="true">' +
-            '<path d="M16 46L30 28H64L50 46H16Z" fill="#FEF08A" stroke="#CA8A04" stroke-width="2.2"/>' +
-            '<path d="M16 46H50V60H16V46Z" fill="#FACC15" stroke="#CA8A04" stroke-width="2.2"/>' +
-            '<path d="M50 46L64 28V42L50 60V46Z" fill="#EAB308" stroke="#CA8A04" stroke-width="2.2"/>' +
-            '<rect x="10" y="60" width="60" height="4" rx="2" fill="#A16207"/>' +
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<path d="M22 48H74C73 64 62 73 48 73C34 73 23 64 22 48Z" fill="#FAF6F2" stroke="#9C7A24" stroke-width="2.2"/>' +
+            '<ellipse cx="48" cy="48" rx="26" ry="8" fill="#F6DC78" stroke="#B88E24" stroke-width="2"/>' +
+            '<path d="M37 46C42 40 53 40 59 46" stroke="#FFF9DF" stroke-width="2.8" stroke-linecap="round"/>' +
+            '<path d="M62 24L52 44" stroke="#B88E24" stroke-width="3.2" stroke-linecap="round"/>' +
+            '<circle cx="43" cy="47" r="1.8" fill="#4C7434"/><circle cx="51" cy="45" r="1.8" fill="#4C7434"/><circle cx="48" cy="50" r="1.8" fill="#4C7434"/>' +
+            '<rect x="34" y="73" width="28" height="4.5" rx="2.2" fill="#9C7A24"/>' +
+            '</svg>';
+        case 'boisson':
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<path d="M30 28H66L61 74C60.5 77 58 79 55 79H41C38 79 35.5 77 35 74L30 28Z" fill="#FAF6F2" stroke="#822F50" stroke-width="2.2" stroke-linejoin="round"/>' +
+            '<path d="M32.5 44H63.5L60 73C59.7 75 58 76.5 56 76.5H40C38 76.5 36.3 75 36 73L32.5 44Z" fill="#C4507A"/>' +
+            '<ellipse cx="48" cy="44" rx="15.5" ry="4" fill="#DE799E"/>' +
+            '<path d="M56 16L49 44" stroke="#4C7434" stroke-width="3" stroke-linecap="round"/>' +
+            '<path d="M36 30C33 24 39 20 44 25C41 29 38 31 36 30Z" fill="#5D8C42"/>' +
+            '<circle cx="44" cy="57" r="3" fill="#F8D2E0" opacity="0.6"/><circle cx="53" cy="64" r="2.2" fill="#F8D2E0" opacity="0.6"/>' +
             '</svg>';
         case 'plat':
         default:
-          return '<svg class="illus" viewBox="0 0 80 80" fill="none" aria-hidden="true">' +
-            '<circle cx="40" cy="42" r="25" fill="#FFFFFF" stroke="#1F7A5A" stroke-width="2.5"/>' +
-            '<circle cx="40" cy="42" r="18" fill="#ECFDF5" stroke="#34C78B" stroke-width="2"/>' +
-            '<path d="M30 44C32 35 42 30 50 32C49 42 42 50 30 44Z" fill="#1F7A5A"/>' +
-            '<path d="M33 43L45 36" stroke="#B8F7D4" stroke-width="2" stroke-linecap="round"/>' +
-            '<circle cx="45" cy="48" r="4" fill="#F59E0B"/>' +
+          return '<svg class="illus" viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
+            '<circle cx="48" cy="50" r="31" fill="#FAF6F2" stroke="#822F50" stroke-width="2.2"/>' +
+            '<circle cx="48" cy="50" r="22" fill="#F3ECE6" stroke="#C49BAE" stroke-width="1.6"/>' +
+            '<path d="M34 53C37 40 49 34 60 37C58 50 49 60 34 53Z" fill="#4C7434"/>' +
+            '<path d="M38 51L54 42" stroke="#C8E4A8" stroke-width="2.2" stroke-linecap="round"/>' +
+            '<circle cx="56" cy="57" r="5.5" fill="#D98B38" stroke="#965618" stroke-width="1.6"/>' +
+            '<circle cx="41" cy="60" r="4" fill="#822F50"/>' +
             '</svg>';
       }
     }
@@ -2851,16 +2968,13 @@
       for (var rIdx = 0; rIdx < filtered.length; rIdx++) {
         var r = filtered[rIdx];
         var isFav = !!state.favorites[r.id];
-        var imgKey = resolveDishImageKey(r);
-        var bg = getIllustrationBg(imgKey);
-        var imgSrc = DISH_IMAGES[imgKey] || DISH_IMAGES.plat;
+        var illusKey = resolveDishImageKey(r);
+        var bg = getIllustrationBg(illusKey);
         var carbs = (r.nutrition && typeof r.nutrition.netCarbsG === 'number') ? r.nutrition.netCarbsG : 0;
         var mins = totalTimeMin(r);
 
         html += '<article class="recipe-card" tabindex="0" data-recipe-id="' + escapeHtml(r.id) + '" role="button" aria-label="' + escapeHtml(r.title) + '">' +
           '<div class="card-hero" style="background:' + bg + ';">' +
-            '<img class="card-hero-img" src="./' + escapeHtml(imgSrc) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' +
-            '<div class="card-hero-scrim" aria-hidden="true"></div>' +
             '<div class="card-badges">' +
               (r.isKeto ? '<span class="badge badge-keto">Cétogène</span>' : '') +
               (r.isVaroma ? '<span class="badge badge-varoma">Varoma</span>' : '') +
@@ -2868,6 +2982,7 @@
             '<button type="button" class="card-fav-btn' + (isFav ? ' active' : '') + '" data-fav-id="' + escapeHtml(r.id) + '" aria-label="Favori">' +
               '<svg width="17" height="17" viewBox="0 0 24 24" fill="' + (isFav ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>' +
             '</button>' +
+            getIllustrationSvg(illusKey) +
           '</div>' +
           '<div class="card-body">' +
             '<div class="card-cat" style="display:inline-flex;align-items:center;gap:5px;">' + getCategoryIconSvg(r.category) + '<span>' + escapeHtml(r.category) + '</span></div>' +
@@ -2943,7 +3058,6 @@
       var nutr = r.nutrition || { calories: 0, netCarbsG: 0, fatG: 0, proteinG: 0 };
       var detailImgKey = resolveDishImageKey(r);
       var bg = getIllustrationBg(detailImgKey);
-      var detailImgSrc = DISH_IMAGES[detailImgKey] || DISH_IMAGES.plat;
 
       // Group ingredients by section
       var sectionsOrder = [];
@@ -3010,7 +3124,7 @@
       els.detailBody.innerHTML =
         '<div class="detail-hero">' +
           '<div class="detail-illus" style="background:' + bg + ';">' +
-            '<img src="./' + escapeHtml(detailImgSrc) + '" alt="' + escapeHtml(r.title) + '" onerror="this.style.display=\'none\'">' +
+            getIllustrationSvg(detailImgKey) +
           '</div>' +
           '<div class="detail-head-info">' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
