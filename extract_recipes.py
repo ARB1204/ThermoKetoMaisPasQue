@@ -597,6 +597,36 @@ class TextUnit:
     used_ocr: bool = False
 
 
+_SPANISH_TMX_MARKERS = (
+    "recetas", "a todo vapor", "adelgazar", "arroces", "cocina ", "cocinar ",
+    "cuida tu salud", "dietas especiales", "imprescindible", "abuela", "simplemente espectacular",
+)
+_INDEX_MANUAL_MARKERS = (
+    "index livres", "index recettes", "index tm31", "index des recettes",
+)
+_OLDER_OR_DUP_TMX_MARKERS = (
+    "1976 - vm 2200", "1982 - tm 3300", "3300 ", "n°1 à 40", "n°1 a 40",
+    "livre de 1200", "equilibres_et_saveurs", "ma cuisine 100 facons",
+)
+
+
+def _source_priority_key(sf: SourceFile) -> tuple[int, str]:
+    """Order: 0=Keto, 1=French TMX books, 2=French TMX magazines, 3=Older/dup FR TMX, 4=Spanish TMX, 5=Indexes/manuals."""
+    low = sf.rel_path.lower()
+    stem = sf.source_name.lower().strip()
+    if sf.notebook_tag == "Notebook Keto":
+        return (0, low)
+    if stem == "manuel" or any(m in stem for m in _INDEX_MANUAL_MARKERS):
+        return (5, low)
+    if any(m in stem for m in _SPANISH_TMX_MARKERS):
+        return (4, low)
+    if any(m in stem for m in _OLDER_OR_DUP_TMX_MARKERS) or "n°1" in stem:
+        return (3, low)
+    if stem.startswith("thermomix et vous") or stem.startswith("thermomix et moi") or stem.startswith("thermomix magazine"):
+        return (2, low)
+    return (1, low)
+
+
 def discover_source_files(
     root_dir: Path,
     source_filter: str = "all",
@@ -671,7 +701,7 @@ def discover_source_files(
                     )
                 )
 
-    found.sort(key=lambda sf: sf.rel_path.lower())
+    found.sort(key=_source_priority_key)
     return found
 
 

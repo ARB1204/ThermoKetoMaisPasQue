@@ -175,3 +175,19 @@ def test_extract_epub_units_handles_corrupt_epub_and_percent_encoded_href(tmp_pa
     units = er.extract_epub_units(encoded_epub)
     assert len(units) == 1
     assert "Soupe d'été" in units[0].text
+
+
+def test_discover_source_files_prioritizes_keto_then_french_tmx_before_spanish_and_indexes():
+    files = er.discover_source_files(TMX_PDFS, source_filter="all")
+    rels = [f.rel_path for f in files]
+
+    idx_last_keto = max(i for i, f in enumerate(files) if f.notebook_tag == "Notebook Keto")
+    idx_first_tmx = min(i for i, f in enumerate(files) if f.notebook_tag == "Notebook TMX")
+    assert idx_last_keto < idx_first_tmx
+
+    idx_fr_book = next(i for i, p in enumerate(rels) if "Les Soupes en 4 Saisons.pdf" in p)
+    idx_fr_mag = next(i for i, p in enumerate(rels) if "Thermomix et vous 01.pdf" in p)
+    idx_es_book = next(i for i, p in enumerate(rels) if "1062 Recetas" in p)
+    idx_index = next(i for i, p in enumerate(rels) if "INDEX LIVRES TM31" in p)
+
+    assert idx_last_keto < idx_fr_book < idx_fr_mag < idx_es_book < idx_index
