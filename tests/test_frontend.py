@@ -58,10 +58,10 @@ def test_index_html_has_required_pwa_schema_security_and_copyright():
         "escapeHtml",
         "wakeLock",
         "AudioContext",
-        "© 2026 Arnaud B.",
     ]:
         assert token in html, f"Missing required token: {token}"
     assert "Licence GNU GPL-3.0" not in html
+    assert "Arnaud B." not in html
     for illus in ["plat", "soupe", "poisson", "cake", "chocolat", "millefeuille", "pain", "beurre"]:
         assert illus in html, f"Missing illustration handler: {illus}"
     assert "https://cdn" not in html and "fonts.googleapis" not in html
