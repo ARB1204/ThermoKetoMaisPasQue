@@ -367,6 +367,17 @@ def normalize_recipe(raw: Any, source: str, notebook_tag: str) -> dict[str, Any]
         temp = str(st.get("temp") or "").strip()
         speed = str(st.get("speed") if st.get("speed") is not None else "").strip()
         reverse = _to_bool(st.get("reverse", False), default=False)
+        # TM6 safety bounds: bowl max 120°C / Varoma (higher temps belong to oven, not bowl dials)
+        if temp and "varoma" not in temp.lower():
+            m_t = re.search(r"(\d+(?:[.,]\d+)?)", temp)
+            if m_t and float(m_t.group(1).replace(",", ".")) > 120.0:
+                temp = ""
+                speed = ""
+                reverse = False
+        if "fouet" in slugify(instruction) and speed:
+            m_s = re.search(r"(\d+(?:[.,]\d+)?)", speed)
+            if m_s and float(m_s.group(1).replace(",", ".")) > 4.0:
+                speed = "4"
         steps.append({
             "instruction": instruction,
             "timeSec": time_sec,
@@ -1151,7 +1162,7 @@ def build_extraction_prompt(text: str, source_name: str, notebook_tag: str) -> s
         "1. Réponds UNIQUEMENT en JSON valide de la forme : {\"recipes\": [...]}.\n"
         "2. Si l'extrait ne contient aucune recette complète (ex: introduction, sommaire, théorie, index), réponds {\"recipes\": []}.\n"
         "3. Traduis et rédige 100 % en français idiomatique et naturel (titre, noms d'ingrédients, unités et étapes) même si le livre source est en anglais ou espagnol. INTERDIT de laisser des mots anglais (pas de cup, tbsp, tsp, oz, lb, spinach, zucchini, waffles, bites, baked eggs, chicken, garlic, etc.) ; convertis les unités US en métrique français (g, ml, c. à soupe, c. à café) et °F en °C.\n"
-        "4. Si la recette vient d'un livre Keto non-Thermomix, adapte intelligemment les étapes au Thermomix (timeSec, temp, speed, reverse) quand c'est pertinent, ou laisse temp=\"\", speed=\"\", timeSec=0 pour la cuisson au four/repos.\n"
+        "4. Si la recette vient d'un livre Keto non-Thermomix, adapte les étapes au **Thermomix TM6** (bol 37°C à 120°C ou Varoma, sens inverse reverse=true à vitesse cuillère/1 pour les morceaux de viande ou légumes, fouet <= vitesse 4, mode Épi pour les pâtes), ajoute \"Adapté TM6\" dans tags, et laisse temp=\"\", speed=\"\", reverse=false pour les étapes au four, à la poêle ou au repos.\n"
         "5. Chaque recette dans \"recipes\" DOIT respecter exactement ce schéma JSON :\n"
         "{\n"
         "  \"id\": \"slug-en-minuscules-sans-accents\",\n"
