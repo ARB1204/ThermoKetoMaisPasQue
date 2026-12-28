@@ -191,3 +191,35 @@ def test_discover_source_files_prioritizes_keto_then_french_tmx_before_spanish_a
     idx_index = next(i for i, p in enumerate(rels) if "INDEX LIVRES TM31" in p)
 
     assert idx_last_keto < idx_fr_book < idx_fr_mag < idx_es_book < idx_index
+
+
+def test_deduplicate_source_files_removes_tmx_editions_and_keeps_best_copy():
+    raw_files = er.discover_source_files(TMX_PDFS, source_filter="all")
+    kept, skipped = er.deduplicate_source_files(raw_files)
+
+    assert len(skipped) >= 28
+    assert len(kept) + len(skipped) == len(raw_files)
+
+    # All 10 Keto books must be preserved (no false positives)
+    keto_kept = [f for f in kept if f.notebook_tag == "Notebook Keto"]
+    assert len(keto_kept) == 10
+
+    kept_rels = [f.rel_path for f in kept]
+    # La France Gourmande: must keep the native text-layer 2005 copy (11 MB), not the 56 MB scan
+    assert "tmx/Thermomix - 2005 - TM 31 - La France Gourmande.pdf" in kept_rels
+    assert "tmx/La France gourmande .pdf" not in kept_rels
+
+    # Aux gouts du monde: must keep the 82 MB copy, not the 543 MB duplicate
+    assert "tmx/Thermomix - 2010 - TM 31 - Aux goûts du monde.pdf" in kept_rels
+    assert "tmx/Aux gouts du monde.pdf" not in kept_rels
+
+    # A table avec Thermomix: must skip the encrypted DependencyError copy
+    assert "tmx/A table avec Thermomix.pdf" not in kept_rels
+    assert "tmx/Thermomix - 2008 - TM 31 - A table avec Thermomix.pdf" in kept_rels
+
+    # Compilation n°1 à 40 skipped when individual issues are present
+    assert not any("n°1 à 40" in p for p in kept_rels)
+
+    # 1200 recettes and Les Sauces deduplicated to 1 each
+    assert sum(1 for p in kept_rels if "1200 recettes" in p.lower()) == 1
+    assert sum(1 for p in kept_rels if "les sauces" in p.lower()) == 1

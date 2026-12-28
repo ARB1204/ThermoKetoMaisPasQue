@@ -765,6 +765,122 @@ def discover_source_files(
     return found
 
 
+def canonical_book_key(sf: SourceFile) -> str:
+    """Compute a normalized book identity key to group duplicate editions/scans of the same book."""
+    s = slugify(sf.source_name)
+    if sf.notebook_tag == "Notebook Keto":
+        return f"keto:{s}"
+
+    # Strip leading edition/model prefixes (e.g. "thermomix-2008-tm-31-", "thermomix-3300-", "thermomix-carnet-")
+    s = re.sub(r"^thermomix-(?:\d{4}-)?(?:(?:tm|vm)-?)?(?:3300|2200|31|21|5|6)-", "", s)
+    s = re.sub(r"^thermomix-carnet-", "", s)
+    s = re.sub(r"^livre-de-", "", s)
+
+    # Strip series/collection labels and missing-page annotations
+    s = re.sub(r"(?:^|-)les-carnets-thermomix(?=-|$)", "-", s)
+    s = re.sub(r"(?:^|-)generations-thermomix(?=-|$)", "-", s)
+    s = re.sub(r"(?:^|-)manque-pages-[0-9-]+(?=-|$)", "-", s)
+    s = re.sub(r"-50-recettes-saisonnieres-parues-dans-le-magazine-thermomix-et-vous$", "", s)
+    s = re.sub(r"^(mille-et-une-pates)-a-pain$", r"\1", s)
+
+    # Strip trailing model / brand suffixes without affecting magazine names ("thermomix-et-vous-01", etc.)
+    s = re.sub(r"-(?:tm|vm)-?(?:3300|2200|31|21|5|6)$", "", s)
+    s = re.sub(r"-pour-thermomix$", "", s)
+    if not re.match(r"^thermomix-(?:et-vous|et-moi|magazine)\b", s):
+        s = re.sub(r"^thermomix-", "", s)
+        s = re.sub(r"-thermomix$", "", s)
+
+    # Normalize common French numeral variants ("quatre saisons" == "4 saisons")
+    s = re.sub(r"(?:^|-)quatre(?=-|$)", lambda m: m.group(0).replace("quatre", "4"), s)
+    s = re.sub(r"-{2,}", "-", s).strip("-")
+    return f"tmx:{s or slugify(sf.source_name)}"
+
+
+def _score_book_candidate(sf: SourceFile) -> tuple[int, int, int, int, int]:
+    """Score duplicate copies (higher wins): readable > native text layer > no missing pages > page count > smaller file."""
+    try:
+        file_size = sf.abs_path.stat().st_size
+    except OSError:
+        file_size = 10**12
+
+    not_missing_pages = 0 if re.search(r"manque\s+pages?", sf.source_name, re.IGNORECASE) else 1
+    if sf.kind != "pdf":
+        return (1, 1, not_missing_pages, 1, -file_size)
+
+    readable = 0
+    has_text_layer = 0
+    page_count = 0
+    try:
+        reader = PdfReader(str(sf.abs_path))
+        if getattr(reader, "is_encrypted", False):
+            reader.decrypt("")
+        page_count = len(reader.pages)
+        if page_count > 0:
+            readable = 1
+            sample_indices = sorted({min(10, page_count - 1), page_count // 2})
+            for idx in sample_indices:
+                try:
+                    txt = reader.pages[idx].extract_text() or ""
+                except Exception:
+                    txt = ""
+                if not needs_ocr_heuristic(txt):
+                    has_text_layer = 1
+                    break
+    except Exception:
+        readable = 0
+        has_text_layer = 0
+        page_count = 0
+
+    return (readable, has_text_layer, not_missing_pages, page_count, -file_size)
+
+
+def deduplicate_source_files(files: list[SourceFile]) -> tuple[list[SourceFile], list[tuple[SourceFile, str]]]:
+    """Remove duplicate book editions/scans and compilations, keeping the best readable copy per book."""
+    individual_mag_issues = sum(
+        1 for sf in files if re.search(r"thermomix\s+et\s+vous\s+\d{1,2}\b", sf.source_name, re.IGNORECASE)
+    )
+
+    groups: dict[str, list[SourceFile]] = {}
+    skipped: list[tuple[SourceFile, str]] = []
+
+    for sf in files:
+        if individual_mag_issues >= 10 and re.search(
+            r"thermomix\s+et\s+vous.*n[°o]?\s*1\s*[àa]\s*40", sf.source_name, re.IGNORECASE
+        ):
+            skipped.append((sf, f"compilation déjà couverte par {individual_mag_issues} numéros individuels"))
+            continue
+        key = canonical_book_key(sf)
+        groups.setdefault(key, []).append(sf)
+
+    kept: list[SourceFile] = []
+    for key, candidates in groups.items():
+        if len(candidates) == 1:
+            kept.append(candidates[0])
+            continue
+        scored = sorted(
+            ((_score_book_candidate(sf), sf) for sf in candidates),
+            key=lambda item: (item[0], item[1].rel_path),
+            reverse=True,
+        )
+        winner_score, winner = scored[0]
+        kept.append(winner)
+        for loser_score, loser in scored[1:]:
+            if loser_score[0] == 0:
+                reason = f"doublon illisible/chiffré -> remplacé par {winner.rel_path}"
+            elif winner_score[1] > loser_score[1]:
+                reason = f"doublon scanné -> version texte conservée ({winner.rel_path})"
+            elif winner_score[2] > loser_score[2]:
+                reason = f"doublon incomplet -> version complète conservée ({winner.rel_path})"
+            elif winner_score[3] > loser_score[3]:
+                reason = f"doublon ({loser_score[3]}p vs {winner_score[3]}p) -> {winner.rel_path}"
+            else:
+                reason = f"doublon -> meilleure copie conservée ({winner.rel_path})"
+            skipped.append((loser, reason))
+
+    kept.sort(key=_source_priority_key)
+    return kept, skipped
+
+
 def needs_ocr_heuristic(text: str) -> bool:
     """Return True if a PDF page has too little usable text or excessive garbled control chars."""
     if not text:
@@ -1337,6 +1453,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--ollama-url", default=DEFAULT_OLLAMA_URL, help="URL du serveur Ollama local")
     parser.add_argument("--timeout", type=int, default=240, help="Timeout en secondes par appel Ollama (défaut: 240)")
     parser.add_argument("--no-ocr", action="store_true", help="Désactiver l'OCR natif (journalise seulement dans needs_ocr.log)")
+    parser.add_argument("--include-duplicates", action="store_true", help="Inclure les éditions/scans en doublon (par défaut automatiquement ignorés)")
     parser.add_argument("--reprocess", action="store_true", help="Retraiter les fichiers déjà marqués completed (en gardant l'append-only)")
     parser.add_argument("--dry-run", action="store_true", help="Lister et analyser les sources sans appeler Ollama ni modifier les fichiers")
     parser.add_argument("--verbose", action="store_true", help="Afficher le détail page par page")
@@ -1347,11 +1464,18 @@ def run_pipeline(argv: list[str] | None = None) -> int:
     parser = _build_arg_parser()
     args = parser.parse_args(argv)
 
-    files = discover_source_files(args.root, source_filter=args.source, name_filter=args.file_filter)
+    raw_files = discover_source_files(args.root, source_filter=args.source, name_filter=args.file_filter)
+    skipped_dups: list[tuple[SourceFile, str]] = []
+    if args.include_duplicates:
+        files = raw_files
+    else:
+        files, skipped_dups = deduplicate_source_files(raw_files)
+
     if args.limit_files is not None:
         files = files[: max(0, args.limit_files)]
 
-    print(f"[ThermoKeto] {len(files)} livre(s) découvert(s) (source={args.source}).")
+    dup_msg = f" ({len(skipped_dups)} doublon(s) ignoré(s))" if skipped_dups else ""
+    print(f"[ThermoKeto] {len(files)} livre(s) unique(s) à traiter sur {len(raw_files)} découvert(s){dup_msg} (source={args.source}).")
     if not files:
         return 0
 
@@ -1362,6 +1486,10 @@ def run_pipeline(argv: list[str] | None = None) -> int:
             cp_entry = checkpoint.get(sf.rel_path) or {}
             status = cp_entry.get("status", "pending")
             print(f"  - [{sf.kind:9s}] [{status:11s}] {sf.rel_path} ({sf.notebook_tag})")
+        if skipped_dups:
+            print(f"\n[ThermoKeto] {len(skipped_dups)} doublon(s) automatiquement écarté(s) :")
+            for sf, reason in skipped_dups:
+                print(f"  - [SKIP DUP] {sf.rel_path} ({reason})")
         return 0
 
     try:
