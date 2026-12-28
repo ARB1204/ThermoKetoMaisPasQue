@@ -961,6 +961,22 @@
       font-size: 12px;
     }
 
+    /* Progressive Load-More Bar */
+    .load-more-wrap {
+      margin-top: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 0;
+    }
+
+    .load-more-meta {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
     /* Empty / Notice Banner */
     .empty-state {
       background: var(--bg-elevated);
@@ -1926,6 +1942,10 @@
         <section id="recipesView">
           <div id="statsSummaryBar" class="stats-summary-bar" aria-label="Nombre de recettes disponibles par catégorie"></div>
           <div id="recipeGrid" class="recipe-grid"></div>
+          <div id="loadMoreWrap" class="load-more-wrap" style="display:none;">
+            <span id="loadMoreMeta" class="load-more-meta"></span>
+            <button type="button" id="btnLoadMore" class="btn-ghost">Afficher plus de recettes</button>
+          </div>
           <div id="emptyState" class="empty-state" style="display:none;"></div>
         </section>
 
@@ -2042,9 +2062,14 @@
     var STORAGE_FAVS = 'thermoketo_favorites_v1';
     var STORAGE_SHOP = 'thermoketo_shopping_v1';
     var STORAGE_THEME = 'thermoketo_theme_v1';
+    var PAGE_SIZE = 48;
 
     var state = {
       recipes: [],
+      searchIndex: {},
+      illusIndex: {},
+      lastFiltered: [],
+      renderedCount: 0,
       loadError: false,
       view: 'recipes',
       category: 'all',
@@ -2067,6 +2092,9 @@
       wakeLock: null,
       audioCtx: null
     };
+
+    var searchDebounceTimer = null;
+    var loadMoreObserver = null;
 
     var els = {
       sidebarStats: document.getElementById('sidebarStats'),
@@ -2096,6 +2124,9 @@
       statsSummaryBar: document.getElementById('statsSummaryBar'),
       shoppingView: document.getElementById('shoppingView'),
       recipeGrid: document.getElementById('recipeGrid'),
+      loadMoreWrap: document.getElementById('loadMoreWrap'),
+      loadMoreMeta: document.getElementById('loadMoreMeta'),
+      btnLoadMore: document.getElementById('btnLoadMore'),
       emptyState: document.getElementById('emptyState'),
       shoppingAddForm: document.getElementById('shoppingAddForm'),
       shoppingAddInput: document.getElementById('shoppingAddInput'),
@@ -2683,7 +2714,32 @@
       }
     });
 
-    /* --- Filtering & Sorting --- */
+    /* --- Pre-Indexed Search & Filtering --- */
+
+    function buildSearchIndex(recipes) {
+      var sIdx = {};
+      var iIdx = {};
+      for (var i = 0; i < recipes.length; i++) {
+        var r = recipes[i];
+        if (!r || !r.id) continue;
+        var ingNames = [];
+        var ings = r.ingredients || [];
+        for (var j = 0; j < ings.length; j++) {
+          if (ings[j] && ings[j].name) {
+            ingNames.push(ings[j].name);
+          }
+        }
+        sIdx[r.id] = normalizeText(
+          (r.title || '') + ' ' +
+          (r.source || '') + ' ' +
+          (r.tags || []).join(' ') + ' ' +
+          ingNames.join(' ')
+        );
+        iIdx[r.id] = resolveDishImageKey(r);
+      }
+      state.searchIndex = sIdx;
+      state.illusIndex = iIdx;
+    }
 
     function hasActiveFilters() {
       return (
@@ -2725,19 +2781,12 @@
           }
         }
         if (q) {
-          var hay = normalizeText(r.title + ' ' + r.source + ' ' + (r.tags || []).join(' '));
+          var hay = state.searchIndex[r.id];
+          if (hay === undefined) {
+            hay = normalizeText((r.title || '') + ' ' + (r.source || ''));
+          }
           if (hay.indexOf(q) === -1) {
-            var ingMatch = false;
-            var ings = r.ingredients || [];
-            for (var j = 0; j < ings.length; j++) {
-              if (normalizeText(ings[j].name).indexOf(q) !== -1) {
-                ingMatch = true;
-                break;
-              }
-            }
-            if (!ingMatch) {
-              continue;
-            }
+            continue;
           }
         }
         out.push(r);
@@ -2919,7 +2968,10 @@
       els.btnResetFilters.style.display = hasActiveFilters() ? 'inline-block' : 'none';
 
       if (filtered.length === 0) {
+        state.lastFiltered = [];
+        state.renderedCount = 0;
         els.recipeGrid.innerHTML = '';
+        els.loadMoreWrap.style.display = 'none';
         els.emptyState.style.display = 'block';
         if (state.recipes.length === 0) {
           els.emptyState.innerHTML =
@@ -2963,38 +3015,81 @@
       }
 
       els.emptyState.style.display = 'none';
-      var html = '';
-      for (var rIdx = 0; rIdx < filtered.length; rIdx++) {
-        var r = filtered[rIdx];
-        var isFav = !!state.favorites[r.id];
-        var illusKey = resolveDishImageKey(r);
-        var bg = getIllustrationBg(illusKey);
-        var carbs = (r.nutrition && typeof r.nutrition.netCarbsG === 'number') ? r.nutrition.netCarbsG : 0;
-        var mins = totalTimeMin(r);
+      state.lastFiltered = filtered;
+      state.renderedCount = 0;
+      els.recipeGrid.innerHTML = '';
+      appendNextRecipeBatch();
+    }
 
-        html += '<article class="recipe-card" tabindex="0" data-recipe-id="' + escapeHtml(r.id) + '" role="button" aria-label="' + escapeHtml(r.title) + '">' +
-          '<div class="card-hero" style="background:' + bg + ';">' +
-            '<div class="card-badges">' +
-              (r.isKeto ? '<span class="badge badge-keto">Cétogène</span>' : '') +
-              (r.isVaroma ? '<span class="badge badge-varoma">Varoma</span>' : '') +
-            '</div>' +
-            '<button type="button" class="card-fav-btn' + (isFav ? ' active' : '') + '" data-fav-id="' + escapeHtml(r.id) + '" aria-label="Favori">' +
-              '<svg width="17" height="17" viewBox="0 0 24 24" fill="' + (isFav ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>' +
-            '</button>' +
-            getIllustrationSvg(illusKey) +
+    function buildRecipeCardHtml(r) {
+      var isFav = !!state.favorites[r.id];
+      var illusKey = state.illusIndex[r.id] || resolveDishImageKey(r);
+      var bg = getIllustrationBg(illusKey);
+      var carbs = (r.nutrition && typeof r.nutrition.netCarbsG === 'number') ? r.nutrition.netCarbsG : 0;
+      var mins = totalTimeMin(r);
+
+      return '<article class="recipe-card" tabindex="0" data-recipe-id="' + escapeHtml(r.id) + '" role="button" aria-label="' + escapeHtml(r.title) + '">' +
+        '<div class="card-hero" style="background:' + bg + ';">' +
+          '<div class="card-badges">' +
+            (r.isKeto ? '<span class="badge badge-keto">Cétogène</span>' : '') +
+            (r.isVaroma ? '<span class="badge badge-varoma">Varoma</span>' : '') +
           '</div>' +
-          '<div class="card-body">' +
-            '<div class="card-cat" style="display:inline-flex;align-items:center;gap:5px;">' + getCategoryIconSvg(r.category) + '<span>' + escapeHtml(r.category) + '</span></div>' +
-            '<h3 class="card-title">' + escapeHtml(r.title) + '</h3>' +
-            '<div class="card-source" title="' + escapeHtml(r.source) + '">' + escapeHtml(r.source) + '</div>' +
-            '<div class="card-stats tabular">' +
-              '<span>⏱ ' + escapeHtml(formatMinutes(mins)) + ' · ' + escapeHtml(r.difficulty) + '</span>' +
-              (carbs > 0 || r.isKeto ? '<span class="carb-chip">' + escapeHtml(String(carbs).replace('.', ',')) + ' g gluc. nets</span>' : '<span>' + escapeHtml(String(r.servings)) + ' port.</span>') +
-            '</div>' +
+          '<button type="button" class="card-fav-btn' + (isFav ? ' active' : '') + '" data-fav-id="' + escapeHtml(r.id) + '" aria-label="Favori">' +
+            '<svg width="17" height="17" viewBox="0 0 24 24" fill="' + (isFav ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>' +
+          '</button>' +
+          getIllustrationSvg(illusKey) +
+        '</div>' +
+        '<div class="card-body">' +
+          '<div class="card-cat" style="display:inline-flex;align-items:center;gap:5px;">' + getCategoryIconSvg(r.category) + '<span>' + escapeHtml(r.category) + '</span></div>' +
+          '<h3 class="card-title">' + escapeHtml(r.title) + '</h3>' +
+          '<div class="card-source" title="' + escapeHtml(r.source) + '">' + escapeHtml(r.source) + '</div>' +
+          '<div class="card-stats tabular">' +
+            '<span>⏱ ' + escapeHtml(formatMinutes(mins)) + ' · ' + escapeHtml(r.difficulty) + '</span>' +
+            (carbs > 0 || r.isKeto ? '<span class="carb-chip">' + escapeHtml(String(carbs).replace('.', ',')) + ' g gluc. nets</span>' : '<span>' + escapeHtml(String(r.servings)) + ' port.</span>') +
           '</div>' +
-        '</article>';
+        '</div>' +
+      '</article>';
+    }
+
+    function appendNextRecipeBatch() {
+      var list = state.lastFiltered;
+      var total = list.length;
+      if (state.renderedCount >= total) {
+        els.loadMoreWrap.style.display = 'none';
+        return;
       }
-      els.recipeGrid.innerHTML = html;
+      var end = Math.min(total, state.renderedCount + PAGE_SIZE);
+      var chunk = '';
+      for (var i = state.renderedCount; i < end; i++) {
+        chunk += buildRecipeCardHtml(list[i]);
+      }
+      els.recipeGrid.insertAdjacentHTML('beforeend', chunk);
+      state.renderedCount = end;
+
+      var remaining = total - state.renderedCount;
+      if (remaining > 0) {
+        var nextStep = Math.min(PAGE_SIZE, remaining);
+        els.loadMoreMeta.textContent = 'Affichage de ' + state.renderedCount + ' sur ' + total + ' recettes';
+        els.btnLoadMore.textContent = 'Afficher ' + nextStep + (nextStep > 1 ? ' recettes de plus' : ' recette de plus');
+        els.loadMoreWrap.style.display = 'flex';
+      } else {
+        els.loadMoreWrap.style.display = 'none';
+      }
+    }
+
+    function setupLoadMoreObserver() {
+      if (!('IntersectionObserver' in window)) {
+        return;
+      }
+      loadMoreObserver = new IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting && state.view !== 'shopping' && state.renderedCount < state.lastFiltered.length) {
+            appendNextRecipeBatch();
+            break;
+          }
+        }
+      }, { rootMargin: '320px 0px' });
+      loadMoreObserver.observe(els.loadMoreWrap);
     }
 
     function resetFilters() {
@@ -3367,6 +3462,7 @@
       }
       state.recipes = arr;
       state.loadError = false;
+      buildSearchIndex(arr);
       renderMain();
       return true;
     }
@@ -3540,7 +3636,7 @@
         updateCountsAndSources();
       });
 
-      // Search & Filters
+      // Search & Filters (debounced 120ms for 60fps typing on large libraries)
       els.searchInput.addEventListener('input', function () {
         state.search = els.searchInput.value;
         if (state.search) els.searchClear.classList.add('visible');
@@ -3548,15 +3644,29 @@
         if (state.view === 'shopping') {
           state.view = 'recipes';
         }
-        renderMain();
+        if (searchDebounceTimer) {
+          clearTimeout(searchDebounceTimer);
+        }
+        searchDebounceTimer = setTimeout(function () {
+          searchDebounceTimer = null;
+          renderMain();
+        }, 120);
       });
 
       els.searchClear.addEventListener('click', function () {
+        if (searchDebounceTimer) {
+          clearTimeout(searchDebounceTimer);
+          searchDebounceTimer = null;
+        }
         state.search = '';
         els.searchInput.value = '';
         els.searchClear.classList.remove('visible');
         renderMain();
         els.searchInput.focus();
+      });
+
+      els.btnLoadMore.addEventListener('click', function () {
+        appendNextRecipeBatch();
       });
 
       els.filterKeto.addEventListener('change', function () {
@@ -3750,6 +3860,7 @@
 
     loadPersistedState();
     bindEvents();
+    setupLoadMoreObserver();
     loadInitialRecipes();
     registerServiceWorker();
   })();

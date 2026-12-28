@@ -156,3 +156,12 @@ def test_resolve_dish_image_key_never_assigns_fish_to_meat_poultry_or_veg():
     finally:
         Path(tmp_path).unlink(missing_ok=True)
     assert got == expected, f"Mismatch: got={got} expected={expected}"
+
+
+def test_index_html_has_progressive_rendering_and_search_preindex():
+    html = INDEX.read_text(encoding="utf-8")
+    assert "PAGE_SIZE = 48" in html
+    assert "buildSearchIndex" in html
+    assert 'id="btnLoadMore"' in html
+    assert "IntersectionObserver" in html
+    assert "searchDebounceTimer" in html
