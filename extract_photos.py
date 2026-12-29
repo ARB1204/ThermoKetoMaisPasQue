@@ -606,19 +606,19 @@ def _tokenize_culinary(text: str) -> set[str]:
     return tokens
 
 
-def _score_candidate_recipe(cand: PhotoCandidate, recipe: dict[str, Any]) -> float:
-    """Compute similarity score in [0, 1.5] between a PhotoCandidate and a recipe from the same book."""
-    r_title = str(recipe.get("title") or "")
-    r_title_slug = er.slugify(r_title)
-    c_title_slug = er.slugify(cand.nearby_title)
-
-    # Exact normalized title match
-    if r_title_slug and c_title_slug and (r_title_slug == c_title_slug or (len(r_title_slug) >= 10 and r_title_slug in c_title_slug)):
+def _score_precomputed(
+    c_title_slug: str,
+    c_title_toks: set[str],
+    c_all_toks: set[str],
+    r_title_slug: str,
+    r_title_toks: set[str],
+    r_ing_toks: set[str],
+) -> float:
+    """Compute similarity score in [0, 1.5] from pre-tokenized candidate and recipe fields."""
+    if r_title_slug and c_title_slug and (
+        r_title_slug == c_title_slug or (len(r_title_slug) >= 10 and r_title_slug in c_title_slug)
+    ):
         return 1.25
-
-    r_title_toks = _tokenize_culinary(r_title)
-    c_title_toks = _tokenize_culinary(cand.nearby_title)
-    c_all_toks = _tokenize_culinary(f"{cand.nearby_title} {cand.nearby_text}")
 
     title_score = 0.0
     if r_title_toks and c_title_toks:
@@ -631,25 +631,16 @@ def _score_candidate_recipe(cand: PhotoCandidate, recipe: dict[str, Any]) -> flo
         inter_all = len(r_title_toks & c_all_toks)
         title_score = 0.65 * (inter_all / len(r_title_toks))
 
-    # Ingredient overlap against nearby_text
-    r_ing_toks: set[str] = set()
-    for ing in recipe.get("ingredients") or []:
-        if isinstance(ing, dict) and ing.get("name"):
-            r_ing_toks.update(_tokenize_culinary(str(ing["name"])))
-
     ing_score = 0.0
     if r_ing_toks and c_all_toks:
         ing_inter = len(r_ing_toks & c_all_toks)
-        ing_score = ing_inter / min(len(r_ing_toks), 6)
-        ing_score = min(1.0, ing_score)
+        ing_score = min(1.0, ing_inter / min(len(r_ing_toks), 6))
 
     if c_title_toks:
-        # Both title and ingredients available -> title drives precision, ingredients confirm
         if title_score == 0.0 and ing_score < 0.70:
             return 0.0
         return 0.72 * title_score + 0.28 * ing_score
 
-    # No nearby title (e.g. graphical title banner without TOC anchor): require strong ingredient match
     return 0.80 * ing_score if ing_score >= 0.65 else 0.0
 
 
@@ -658,14 +649,33 @@ def match_candidates_to_recipes(
     recipes: list[dict[str, Any]],
     min_score: float = 0.48,
 ) -> dict[str, PhotoCandidate]:
-    """Perform strict greedy 1-to-1 matching between candidates and recipes."""
+    """Perform fast, strict greedy 1-to-1 matching between candidates and recipes."""
+    pre_cands = [
+        (
+            ci,
+            cand,
+            er.slugify(cand.nearby_title),
+            _tokenize_culinary(cand.nearby_title),
+            _tokenize_culinary(f"{cand.nearby_title} {cand.nearby_text}"),
+        )
+        for ci, cand in enumerate(candidates)
+    ]
+    pre_recipes: list[tuple[str, str, set[str], set[str]]] = []
+    for rec in recipes:
+        rid = str(rec.get("id") or "")
+        if not rid:
+            continue
+        r_title = str(rec.get("title") or "")
+        r_ing_toks: set[str] = set()
+        for ing in rec.get("ingredients") or []:
+            if isinstance(ing, dict) and ing.get("name"):
+                r_ing_toks.update(_tokenize_culinary(str(ing["name"])))
+        pre_recipes.append((rid, er.slugify(r_title), _tokenize_culinary(r_title), r_ing_toks))
+
     scored_pairs: list[tuple[float, int, str, PhotoCandidate]] = []
-    for ci, cand in enumerate(candidates):
-        for rec in recipes:
-            rid = str(rec.get("id") or "")
-            if not rid:
-                continue
-            sc = _score_candidate_recipe(cand, rec)
+    for ci, cand, c_slug, c_title_toks, c_all_toks in pre_cands:
+        for rid, r_slug, r_title_toks, r_ing_toks in pre_recipes:
+            sc = _score_precomputed(c_slug, c_title_toks, c_all_toks, r_slug, r_title_toks, r_ing_toks)
             if sc >= min_score:
                 scored_pairs.append((sc, ci, rid, cand))
 
