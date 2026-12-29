@@ -181,5 +181,8 @@ def test_index_html_supports_recipe_photos_with_svg_fallback_and_gitignore():
     assert "card-thumb-wrap" in html
     assert "detail-thumb-side" in html
     assert 'loading="lazy"' in html
-    assert "thermoketo-pwa-v11" in sw
+    assert 'id="filterPhoto"' in html
+    assert "onlyWithPhoto" in html
+    assert 'data-pill="photo"' in html
+    assert "thermoketo-pwa-v12" in sw
     assert "photos/" in gitignore

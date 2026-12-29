@@ -1989,6 +1989,13 @@
             <span class="switch-slider"></span>
           </span>
         </label>
+        <label class="toggle-row">
+          <span>Avec photo uniquement</span>
+          <span class="switch">
+            <input type="checkbox" id="filterPhoto">
+            <span class="switch-slider"></span>
+          </span>
+        </label>
         <div class="filter-field">
           <label for="filterCarbs">Glucides nets max</label>
           <select id="filterCarbs" class="select-input">
@@ -2237,6 +2244,7 @@
       search: '',
       onlyKeto: false,
       onlyVaroma: false,
+      onlyWithPhoto: false,
       maxCarbs: 'all',
       source: 'all',
       sort: 'title',
@@ -2268,6 +2276,7 @@
       mobilePills: document.getElementById('mobilePills'),
       filterKeto: document.getElementById('filterKeto'),
       filterVaroma: document.getElementById('filterVaroma'),
+      filterPhoto: document.getElementById('filterPhoto'),
       filterCarbs: document.getElementById('filterCarbs'),
       filterSource: document.getElementById('filterSource'),
       sortSelect: document.getElementById('sortSelect'),
@@ -2908,6 +2917,7 @@
         state.search.trim() !== '' ||
         state.onlyKeto ||
         state.onlyVaroma ||
+        state.onlyWithPhoto ||
         state.maxCarbs !== 'all' ||
         state.source !== 'all'
       );
@@ -2930,6 +2940,9 @@
           continue;
         }
         if (state.onlyVaroma && !r.isVaroma) {
+          continue;
+        }
+        if (state.onlyWithPhoto && !getRecipePhotoEntry(r.id)) {
           continue;
         }
         if (state.source !== 'all' && r.source !== state.source) {
@@ -2980,6 +2993,7 @@
       var favCount = 0;
       var ketoCount = 0;
       var varomaCount = 0;
+      var photoCount = 0;
       var catCounts = {};
       var sourcesMap = {};
       for (var c = 0; c < CATEGORIES.length; c++) {
@@ -2995,6 +3009,9 @@
         }
         if (r.isVaroma) {
           varomaCount++;
+        }
+        if (getRecipePhotoEntry(r.id)) {
+          photoCount++;
         }
         if (catCounts[r.category] !== undefined) {
           catCounts[r.category]++;
@@ -3037,6 +3054,7 @@
           '<div class="stats-sub-badges">' +
             '<span class="badge badge-keto">Cétogène : ' + ketoCount + '</span>' +
             '<span class="badge badge-varoma">Varoma : ' + varomaCount + '</span>' +
+            (photoCount > 0 ? '<span class="badge badge-neutral">Avec photo : ' + photoCount + '</span>' : '') +
           '</div>' +
         '</div>' +
         '<div class="stats-cat-grid">' + summaryChips + '</div>';
@@ -3054,8 +3072,10 @@
       els.categoryNav.innerHTML = catHtml;
 
       // Mobile pills with category icons & inline counts
+      var photoPillIco = '<svg class="cat-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M8 5l1.5-2h5L16 5"/></svg>';
       var pillHtml = '<button class="pill keto' + (state.onlyKeto ? ' active' : '') + '" data-pill="keto" type="button">' + getCategoryIconSvg('Plats Cétogènes') + 'Cétogène (' + ketoCount + ')</button>' +
         '<button class="pill blue' + (state.onlyVaroma ? ' active' : '') + '" data-pill="varoma" type="button">' + getCategoryIconSvg('Poissons & Varoma') + 'Varoma (' + varomaCount + ')</button>' +
+        '<button class="pill' + (state.onlyWithPhoto ? ' active' : '') + '" data-pill="photo" type="button">' + photoPillIco + 'Avec photo (' + photoCount + ')</button>' +
         '<button class="pill' + (state.category === 'all' ? ' active' : '') + '" data-pill-cat="all" type="button">' + getCategoryIconSvg('all') + 'Toutes (' + total + ')</button>';
       for (var p = 0; p < CATEGORIES.length; p++) {
         var pc = CATEGORIES[p];
@@ -3291,12 +3311,14 @@
       state.search = '';
       state.onlyKeto = false;
       state.onlyVaroma = false;
+      state.onlyWithPhoto = false;
       state.maxCarbs = 'all';
       state.source = 'all';
       els.searchInput.value = '';
       els.searchClear.classList.remove('visible');
       els.filterKeto.checked = false;
       els.filterVaroma.checked = false;
+      els.filterPhoto.checked = false;
       els.filterCarbs.value = 'all';
       els.filterSource.value = 'all';
       els.mobileFilterCarbs.value = 'all';
@@ -3767,6 +3789,9 @@
           } else if (mode === 'varoma') {
             state.onlyVaroma = !state.onlyVaroma;
             els.filterVaroma.checked = state.onlyVaroma;
+          } else if (mode === 'photo') {
+            state.onlyWithPhoto = !state.onlyWithPhoto;
+            els.filterPhoto.checked = state.onlyWithPhoto;
           }
           renderMain();
           return;
@@ -3915,6 +3940,11 @@
 
       els.filterVaroma.addEventListener('change', function () {
         state.onlyVaroma = els.filterVaroma.checked;
+        renderMain();
+      });
+
+      els.filterPhoto.addEventListener('change', function () {
+        state.onlyWithPhoto = els.filterPhoto.checked;
         renderMain();
       });
 
