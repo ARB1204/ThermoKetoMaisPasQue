@@ -122,6 +122,31 @@ def test_append_recipes_atomic_is_append_only_and_deduplicates_by_id(tmp_path: P
     assert stored[1]["id"] == "pain-nuage-keto"
 
 
+def test_append_recipes_atomic_skips_canonical_plural_and_article_duplicates(tmp_path: Path):
+    db = tmp_path / "thermoketo_recipes.json"
+    r1 = er.normalize_recipe(
+        {
+            "title": "Amuse-bouche aux courgettes et saumon fumé",
+            "ingredients": [{"name": "Courgettes", "qty": 200, "unit": "g"}],
+            "steps": [{"instruction": "Cuire 5 min", "timeSec": 300, "temp": "100°C", "speed": "1", "reverse": False}],
+        },
+        source="1200 recettes",
+        notebook_tag="Notebook TMX",
+    )
+    r2 = er.normalize_recipe(
+        {
+            "title": "Amuse-bouches aux courgettes et saumon fumé",
+            "ingredients": [{"name": "Courgettes", "qty": 200, "unit": "g"}],
+            "steps": [{"instruction": "Cuire 5 min", "timeSec": 300, "temp": "100°C", "speed": "1", "reverse": False}],
+        },
+        source="1200 recettes",
+        notebook_tag="Notebook TMX",
+    )
+    assert er.append_recipes_atomic(db, [r1]) == (1, 0)
+    assert er.append_recipes_atomic(db, [r2]) == (0, 1)
+    assert len(er.load_recipes(db)) == 1
+
+
 def test_checkpoint_roundtrip_and_corrupt_recovery(tmp_path: Path):
     cp = tmp_path / "extraction_checkpoint.json"
     data = {"keto/book.epub": {"status": "in_progress", "last_unit_index": 3, "total_units": 10}}

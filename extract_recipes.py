@@ -579,10 +579,38 @@ def load_recipes(path: Path) -> list[dict[str, Any]]:
     return data
 
 
+_RECIPE_TITLE_STOPWORDS = {
+    "de", "du", "des", "la", "le", "les", "un", "une", "au", "aux", "a", "l", "d",
+    "et", "avec", "en", "pour", "sur", "sans", "ou", "aux", "facile", "rapide",
+}
+
+
+def canonical_recipe_title_key(title: str) -> str:
+    """Normalize a recipe title for deduplication (accents, articles, singular/plural, St/Saint)."""
+    slug = slugify(title)
+    toks: list[str] = []
+    for tok in slug.split("-"):
+        if not tok or tok in _RECIPE_TITLE_STOPWORDS:
+            continue
+        if tok == "st":
+            tok = "saint"
+        elif tok == "ste":
+            tok = "sainte"
+        elif len(tok) >= 4 and tok.endswith(("s", "x")):
+            tok = tok[:-1]
+        toks.append(tok)
+    return "-".join(toks) or slug
+
+
 def append_recipes_atomic(path: Path, new_recipes: list[dict[str, Any]]) -> tuple[int, int]:
-    """Append strictly valid recipes in append-only mode, deduplicating by `id`."""
+    """Append strictly valid recipes in append-only mode, deduplicating by `id` and same-source canonical title."""
     existing = load_recipes(path)
     seen_ids = {str(r.get("id", "")) for r in existing if isinstance(r, dict)}
+    seen_source_titles = {
+        (slugify(str(r.get("source", ""))), canonical_recipe_title_key(str(r.get("title", ""))))
+        for r in existing
+        if isinstance(r, dict) and r.get("title")
+    }
 
     added = 0
     skipped = 0
@@ -590,10 +618,13 @@ def append_recipes_atomic(path: Path, new_recipes: list[dict[str, Any]]) -> tupl
         if validate_recipe(rec):
             skipped += 1
             continue
-        if rec["id"] in seen_ids:
+        st_key = (slugify(str(rec.get("source", ""))), canonical_recipe_title_key(str(rec.get("title", ""))))
+        if rec["id"] in seen_ids or (st_key[1] and st_key in seen_source_titles):
             skipped += 1
             continue
         seen_ids.add(rec["id"])
+        if st_key[1]:
+            seen_source_titles.add(st_key)
         existing.append(rec)
         added += 1
 
