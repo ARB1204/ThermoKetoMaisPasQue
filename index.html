@@ -1580,6 +1580,195 @@
       line-height: 1.5;
     }
 
+    /* Recipe Edit & Delete Modals */
+    .icon-btn-danger:hover {
+      color: var(--danger);
+      border-color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .btn-danger {
+      border: none;
+      background: var(--danger);
+      color: #FFFFFF;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-danger:hover {
+      opacity: 0.92;
+    }
+
+    .edit-modal-backdrop {
+      z-index: 80;
+    }
+
+    .confirm-modal-backdrop {
+      z-index: 85;
+    }
+
+    .confirm-dialog {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .confirm-dialog h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .confirm-dialog p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .confirm-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .edit-form {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .edit-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .edit-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .edit-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .edit-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .edit-field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .edit-input,
+    .edit-textarea {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .edit-textarea {
+      resize: vertical;
+      min-height: 62px;
+    }
+
+    .edit-checks {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding-top: 4px;
+    }
+
+    .edit-checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .edit-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .edit-ing-row {
+      display: grid;
+      grid-template-columns: 74px 86px 1fr 110px 34px;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .edit-step-row {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .edit-step-meta {
+      display: grid;
+      grid-template-columns: 95px 95px 95px 1fr 34px;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .edit-row-del {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .edit-row-del:hover {
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    @media (max-width: 720px) {
+      .edit-grid,
+      .edit-grid-4 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .edit-ing-row {
+        grid-template-columns: 64px 72px 1fr 32px;
+      }
+      .edit-ing-row .edit-ing-sec {
+        grid-column: 1 / -1;
+      }
+      .edit-step-meta {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
     /* Guided Cooking Mode Overlay */
     .cook-overlay {
       position: fixed;
@@ -2164,7 +2353,13 @@
       <div class="detail-topbar">
         <button type="button" class="btn-ghost" id="btnCloseDetail">← Retour</button>
         <div class="detail-topbar-title" id="detailTopTitle">Recette</div>
-        <div style="display:flex;gap:8px;">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="icon-btn" id="btnEditRecipe" title="Modifier la recette" aria-label="Modifier la recette">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+          <button type="button" class="icon-btn icon-btn-danger" id="btnDeleteRecipe" title="Supprimer la recette" aria-label="Supprimer la recette">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          </button>
           <button type="button" class="icon-btn" id="btnDetailFav" aria-label="Ajouter aux favoris">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
           </button>
@@ -2172,6 +2367,125 @@
         </div>
       </div>
       <div class="detail-body" id="detailBody"></div>
+    </div>
+  </div>
+
+  <!-- Recipe Edit Modal -->
+  <div class="modal-backdrop edit-modal-backdrop" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="detail-sheet">
+      <div class="detail-topbar">
+        <button type="button" class="btn-ghost" id="btnCancelEdit">Annuler</button>
+        <div class="detail-topbar-title" id="editModalTitle">Modifier la recette</div>
+        <button type="submit" form="editRecipeForm" class="btn-primary" id="btnSaveEdit" style="padding:8px 16px;font-size:14px;">Enregistrer</button>
+      </div>
+      <div class="detail-body">
+        <form id="editRecipeForm" class="edit-form">
+          <div class="panel-box">
+            <h3 class="panel-title" style="margin-bottom:12px;">Informations générales</h3>
+            <div class="edit-grid">
+              <div class="edit-field full">
+                <label for="editTitle">Titre</label>
+                <input type="text" id="editTitle" class="edit-input" required>
+              </div>
+              <div class="edit-field">
+                <label for="editCategory">Catégorie</label>
+                <select id="editCategory" class="edit-input">
+                  <option value="Soupes & Potages">Soupes &amp; Potages</option>
+                  <option value="Poissons & Varoma">Poissons &amp; Varoma</option>
+                  <option value="Plats Cétogènes">Plats Cétogènes</option>
+                  <option value="Gâteaux & Desserts Classiques">Gâteaux &amp; Desserts Classiques</option>
+                  <option value="Pains & Pâtes">Pains &amp; Pâtes</option>
+                  <option value="Autres">Autres</option>
+                </select>
+              </div>
+              <div class="edit-field">
+                <label for="editDifficulty">Difficulté</label>
+                <select id="editDifficulty" class="edit-input">
+                  <option value="Facile">Facile</option>
+                  <option value="Moyen">Moyen</option>
+                  <option value="Difficile">Difficile</option>
+                </select>
+              </div>
+              <div class="edit-field full">
+                <label for="editSource">Livre source</label>
+                <input type="text" id="editSource" class="edit-input">
+              </div>
+            </div>
+            <div class="edit-grid-4" style="margin-top:12px;">
+              <div class="edit-field">
+                <label for="editServings">Portions</label>
+                <input type="number" id="editServings" class="edit-input" min="1" max="50">
+              </div>
+              <div class="edit-field">
+                <label for="editPrep">Prépa (min)</label>
+                <input type="number" id="editPrep" class="edit-input" min="0">
+              </div>
+              <div class="edit-field">
+                <label for="editCook">Cuisson (min)</label>
+                <input type="number" id="editCook" class="edit-input" min="0">
+              </div>
+              <div class="edit-field">
+                <label for="editRest">Repos (min)</label>
+                <input type="number" id="editRest" class="edit-input" min="0">
+              </div>
+            </div>
+            <div class="edit-checks" style="margin-top:12px;">
+              <label><input type="checkbox" id="editIsKeto"> Cétogène</label>
+              <label><input type="checkbox" id="editIsVaroma"> Varoma</label>
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <h3 class="panel-title" style="margin-bottom:12px;">Nutrition (par portion)</h3>
+            <div class="edit-grid-4">
+              <div class="edit-field">
+                <label for="editCal">Calories (kcal)</label>
+                <input type="number" id="editCal" class="edit-input" min="0" step="1">
+              </div>
+              <div class="edit-field">
+                <label for="editCarbs">Glucides nets (g)</label>
+                <input type="number" id="editCarbs" class="edit-input" min="0" step="0.1">
+              </div>
+              <div class="edit-field">
+                <label for="editFat">Lipides (g)</label>
+                <input type="number" id="editFat" class="edit-input" min="0" step="0.1">
+              </div>
+              <div class="edit-field">
+                <label for="editProt">Protéines (g)</label>
+                <input type="number" id="editProt" class="edit-input" min="0" step="0.1">
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <div class="panel-header">
+              <h3 class="panel-title">Ingrédients</h3>
+              <button type="button" class="btn-ghost" id="btnAddEditIng">+ Ajouter</button>
+            </div>
+            <div class="edit-rows" id="editIngRows"></div>
+          </div>
+
+          <div class="panel-box">
+            <div class="panel-header">
+              <h3 class="panel-title">Étapes Thermomix</h3>
+              <button type="button" class="btn-ghost" id="btnAddEditStep">+ Ajouter</button>
+            </div>
+            <div class="edit-rows" id="editStepRows"></div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Dialog -->
+  <div class="modal-backdrop confirm-modal-backdrop" id="deleteConfirmModal" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle">
+    <div class="confirm-dialog">
+      <h3 id="deleteConfirmTitle">Supprimer cette recette ?</h3>
+      <p id="deleteConfirmText">Cette recette sera retirée de votre bibliothèque.</p>
+      <div class="confirm-actions">
+        <button type="button" class="btn-ghost" id="btnCancelDelete">Annuler</button>
+        <button type="button" class="btn-danger" id="btnConfirmDelete">Supprimer</button>
+      </div>
     </div>
   </div>
 
@@ -2229,6 +2543,8 @@
     var STORAGE_FAVS = 'thermoketo_favorites_v1';
     var STORAGE_SHOP = 'thermoketo_shopping_v1';
     var STORAGE_THEME = 'thermoketo_theme_v1';
+    var STORAGE_OVERRIDES = 'thermoketo_overrides_v1';
+    var STORAGE_DELETED = 'thermoketo_deleted_v1';
     var PAGE_SIZE = 48;
 
     var state = {
@@ -2236,6 +2552,8 @@
       searchIndex: {},
       illusIndex: {},
       photoManifest: {},
+      localOverrides: {},
+      localDeleted: {},
       lastFiltered: [],
       renderedCount: 0,
       loadError: false,
@@ -2308,8 +2626,35 @@
       detailTopTitle: document.getElementById('detailTopTitle'),
       detailBody: document.getElementById('detailBody'),
       btnCloseDetail: document.getElementById('btnCloseDetail'),
+      btnEditRecipe: document.getElementById('btnEditRecipe'),
+      btnDeleteRecipe: document.getElementById('btnDeleteRecipe'),
       btnDetailFav: document.getElementById('btnDetailFav'),
       btnStartCook: document.getElementById('btnStartCook'),
+      editModal: document.getElementById('editModal'),
+      editRecipeForm: document.getElementById('editRecipeForm'),
+      btnCancelEdit: document.getElementById('btnCancelEdit'),
+      editTitle: document.getElementById('editTitle'),
+      editCategory: document.getElementById('editCategory'),
+      editDifficulty: document.getElementById('editDifficulty'),
+      editSource: document.getElementById('editSource'),
+      editServings: document.getElementById('editServings'),
+      editPrep: document.getElementById('editPrep'),
+      editCook: document.getElementById('editCook'),
+      editRest: document.getElementById('editRest'),
+      editIsKeto: document.getElementById('editIsKeto'),
+      editIsVaroma: document.getElementById('editIsVaroma'),
+      editCal: document.getElementById('editCal'),
+      editCarbs: document.getElementById('editCarbs'),
+      editFat: document.getElementById('editFat'),
+      editProt: document.getElementById('editProt'),
+      editIngRows: document.getElementById('editIngRows'),
+      editStepRows: document.getElementById('editStepRows'),
+      btnAddEditIng: document.getElementById('btnAddEditIng'),
+      btnAddEditStep: document.getElementById('btnAddEditStep'),
+      deleteConfirmModal: document.getElementById('deleteConfirmModal'),
+      deleteConfirmText: document.getElementById('deleteConfirmText'),
+      btnCancelDelete: document.getElementById('btnCancelDelete'),
+      btnConfirmDelete: document.getElementById('btnConfirmDelete'),
       cookOverlay: document.getElementById('cookOverlay'),
       cookRecipeTitle: document.getElementById('cookRecipeTitle'),
       cookWakeStatus: document.getElementById('cookWakeStatus'),
@@ -2794,6 +3139,34 @@
       } catch (e) {
         /* ignore */
       }
+      try {
+        var rawOver = localStorage.getItem(STORAGE_OVERRIDES);
+        if (rawOver) {
+          state.localOverrides = JSON.parse(rawOver) || {};
+        }
+      } catch (e) {
+        state.localOverrides = {};
+      }
+      try {
+        var rawDel = localStorage.getItem(STORAGE_DELETED);
+        if (rawDel) {
+          state.localDeleted = JSON.parse(rawDel) || {};
+        }
+      } catch (e) {
+        state.localDeleted = {};
+      }
+    }
+
+    function saveLocalOverrides() {
+      try {
+        localStorage.setItem(STORAGE_OVERRIDES, JSON.stringify(state.localOverrides));
+      } catch (e) { /* ignore */ }
+    }
+
+    function saveLocalDeleted() {
+      try {
+        localStorage.setItem(STORAGE_DELETED, JSON.stringify(state.localDeleted));
+      } catch (e) { /* ignore */ }
     }
 
     function saveFavorites() {
@@ -3689,6 +4062,253 @@
       }, 1000);
     }
 
+    /* --- Recipe Edit & Delete --- */
+
+    function createEditIngRowHtml(ing) {
+      var q = (ing && ing.qty !== undefined && ing.qty !== null) ? String(ing.qty) : '';
+      var u = (ing && ing.unit) ? String(ing.unit) : '';
+      var n = (ing && ing.name) ? String(ing.name) : '';
+      var s = (ing && ing.section) ? String(ing.section) : 'Principal';
+      return '<div class="edit-ing-row">' +
+        '<input type="number" class="edit-input edit-ing-qty" step="any" min="0" placeholder="Qté" value="' + escapeHtml(q) + '">' +
+        '<input type="text" class="edit-input edit-ing-unit" placeholder="Unité" value="' + escapeHtml(u) + '">' +
+        '<input type="text" class="edit-input edit-ing-name" placeholder="Ingrédient" value="' + escapeHtml(n) + '">' +
+        '<input type="text" class="edit-input edit-ing-sec" placeholder="Section" value="' + escapeHtml(s) + '">' +
+        '<button type="button" class="edit-row-del" data-del-edit-row="1" aria-label="Supprimer cette ligne">&times;</button>' +
+      '</div>';
+    }
+
+    function createEditStepRowHtml(step) {
+      var instr = (step && step.instruction) ? String(step.instruction) : '';
+      var tsec = (step && step.timeSec) ? String(step.timeSec) : '0';
+      var temp = (step && step.temp) ? String(step.temp) : '';
+      var spd = (step && step.speed) ? String(step.speed) : '';
+      var rev = !!(step && step.reverse);
+      return '<div class="edit-step-row">' +
+        '<textarea class="edit-textarea edit-step-instr" placeholder="Instruction détaillée...">' + escapeHtml(instr) + '</textarea>' +
+        '<div class="edit-step-meta">' +
+          '<input type="number" class="edit-input edit-step-time" min="0" placeholder="Durée (s)" value="' + escapeHtml(tsec) + '">' +
+          '<input type="text" class="edit-input edit-step-temp" placeholder="Temp." value="' + escapeHtml(temp) + '">' +
+          '<input type="text" class="edit-input edit-step-speed" placeholder="Vitesse" value="' + escapeHtml(spd) + '">' +
+          '<label style="display:inline-flex;align-items:center;gap:5px;font-size:13px;"><input type="checkbox" class="edit-step-rev"' + (rev ? ' checked' : '') + '> Sens inv.</label>' +
+          '<button type="button" class="edit-row-del" data-del-edit-row="1" aria-label="Supprimer cette étape">&times;</button>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function openEditModal() {
+      var r = state.activeRecipe;
+      if (!r) return;
+      var nutr = r.nutrition || {};
+      els.editTitle.value = r.title || '';
+      els.editCategory.value = r.category || 'Autres';
+      els.editDifficulty.value = r.difficulty || 'Facile';
+      els.editSource.value = r.source || '';
+      els.editServings.value = String(Math.max(1, parseInt(r.servings, 10) || 4));
+      els.editPrep.value = String(parseInt(r.prepTimeMin, 10) || 0);
+      els.editCook.value = String(parseInt(r.cookTimeMin, 10) || 0);
+      els.editRest.value = String(parseInt(r.restTimeMin, 10) || 0);
+      els.editIsKeto.checked = !!r.isKeto;
+      els.editIsVaroma.checked = !!r.isVaroma;
+      els.editCal.value = String(Number(nutr.calories) || 0);
+      els.editCarbs.value = String(Number(nutr.netCarbsG) || 0);
+      els.editFat.value = String(Number(nutr.fatG) || 0);
+      els.editProt.value = String(Number(nutr.proteinG) || 0);
+
+      var ingHtml = '';
+      var ings = r.ingredients || [];
+      for (var i = 0; i < ings.length; i++) {
+        ingHtml += createEditIngRowHtml(ings[i]);
+      }
+      if (!ingHtml) ingHtml = createEditIngRowHtml({});
+      els.editIngRows.innerHTML = ingHtml;
+
+      var stepHtml = '';
+      var steps = r.steps || [];
+      for (var j = 0; j < steps.length; j++) {
+        stepHtml += createEditStepRowHtml(steps[j]);
+      }
+      if (!stepHtml) stepHtml = createEditStepRowHtml({});
+      els.editStepRows.innerHTML = stepHtml;
+
+      els.editModal.classList.add('open');
+      els.editTitle.focus();
+    }
+
+    function closeEditModal() {
+      els.editModal.classList.remove('open');
+    }
+
+    function applyUpdatedRecipe(updatedRec) {
+      for (var i = 0; i < state.recipes.length; i++) {
+        if (state.recipes[i].id === updatedRec.id) {
+          state.recipes[i] = updatedRec;
+          break;
+        }
+      }
+      state.activeRecipe = updatedRec;
+      state.activeServings = Math.max(1, parseInt(updatedRec.servings, 10) || 4);
+      buildSearchIndex(state.recipes);
+      renderRecipeDetail();
+      renderMain();
+    }
+
+    function saveEditedRecipe(e) {
+      e.preventDefault();
+      var prev = state.activeRecipe;
+      if (!prev) return;
+
+      var title = els.editTitle.value.trim();
+      if (!title) {
+        showToast('Le titre est obligatoire');
+        return;
+      }
+
+      var ings = [];
+      var ingNodes = els.editIngRows.querySelectorAll('.edit-ing-row');
+      for (var i = 0; i < ingNodes.length; i++) {
+        var row = ingNodes[i];
+        var name = row.querySelector('.edit-ing-name').value.trim();
+        if (!name) continue;
+        var qtyRaw = row.querySelector('.edit-ing-qty').value;
+        var qty = qtyRaw === '' ? 0 : Number(qtyRaw);
+        if (isNaN(qty) || qty < 0) qty = 0;
+        var unit = row.querySelector('.edit-ing-unit').value.trim();
+        var sec = row.querySelector('.edit-ing-sec').value.trim() || 'Principal';
+        ings.push({ section: sec, name: name, qty: qty, unit: unit });
+      }
+      if (!ings.length) {
+        showToast('Ajoutez au moins un ingrédient');
+        return;
+      }
+
+      var steps = [];
+      var stepNodes = els.editStepRows.querySelectorAll('.edit-step-row');
+      for (var j = 0; j < stepNodes.length; j++) {
+        var srow = stepNodes[j];
+        var instr = srow.querySelector('.edit-step-instr').value.trim();
+        if (!instr) continue;
+        var tsec = Math.max(0, parseInt(srow.querySelector('.edit-step-time').value, 10) || 0);
+        var temp = srow.querySelector('.edit-step-temp').value.trim();
+        var spd = srow.querySelector('.edit-step-speed').value.trim();
+        var rev = !!srow.querySelector('.edit-step-rev').checked;
+        steps.push({ instruction: instr, timeSec: tsec, temp: temp, speed: spd, reverse: rev });
+      }
+      if (!steps.length) {
+        showToast('Ajoutez au moins une étape');
+        return;
+      }
+
+      var updated = {
+        id: prev.id,
+        title: title,
+        category: els.editCategory.value || prev.category || 'Autres',
+        tags: Array.isArray(prev.tags) ? prev.tags.slice() : [],
+        source: els.editSource.value.trim() || prev.source || 'ThermoKeto',
+        isKeto: !!els.editIsKeto.checked,
+        isVaroma: !!els.editIsVaroma.checked,
+        illustration: prev.illustration || 'plat',
+        servings: Math.max(1, parseInt(els.editServings.value, 10) || 4),
+        prepTimeMin: Math.max(0, parseInt(els.editPrep.value, 10) || 0),
+        cookTimeMin: Math.max(0, parseInt(els.editCook.value, 10) || 0),
+        restTimeMin: Math.max(0, parseInt(els.editRest.value, 10) || 0),
+        difficulty: els.editDifficulty.value || 'Facile',
+        nutrition: {
+          calories: Math.max(0, Number(els.editCal.value) || 0),
+          netCarbsG: Math.max(0, Number(els.editCarbs.value) || 0),
+          fatG: Math.max(0, Number(els.editFat.value) || 0),
+          proteinG: Math.max(0, Number(els.editProt.value) || 0)
+        },
+        ingredients: ings,
+        steps: steps
+      };
+
+      fetch('./api/recipes/' + encodeURIComponent(prev.id), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updated)
+      }).then(function (resp) {
+        if (!resp.ok) {
+          throw new Error('HTTP ' + resp.status);
+        }
+        return resp.json();
+      }).then(function (data) {
+        var finalRec = (data && data.recipe) ? data.recipe : updated;
+        if (state.localOverrides[prev.id]) {
+          delete state.localOverrides[prev.id];
+          saveLocalOverrides();
+        }
+        applyUpdatedRecipe(finalRec);
+        closeEditModal();
+        showToast('Recette enregistrée');
+      }).catch(function () {
+        state.localOverrides[prev.id] = updated;
+        saveLocalOverrides();
+        applyUpdatedRecipe(updated);
+        closeEditModal();
+        showToast('Recette modifiée (stockage local)');
+      });
+    }
+
+    function openDeleteConfirm() {
+      var r = state.activeRecipe;
+      if (!r) return;
+      els.deleteConfirmText.textContent = 'Supprimer « ' + r.title + ' » ? Elle sera retirée de votre bibliothèque.';
+      els.deleteConfirmModal.classList.add('open');
+      els.btnCancelDelete.focus();
+    }
+
+    function closeDeleteConfirm() {
+      els.deleteConfirmModal.classList.remove('open');
+    }
+
+    function applyDeletedRecipe(rid) {
+      state.recipes = state.recipes.filter(function (x) { return x.id !== rid; });
+      if (state.favorites[rid]) {
+        delete state.favorites[rid];
+        saveFavorites();
+      }
+      if (state.photoManifest[rid]) {
+        delete state.photoManifest[rid];
+      }
+      state.activeRecipe = null;
+      buildSearchIndex(state.recipes);
+      closeDeleteConfirm();
+      closeRecipeDetail();
+      renderMain();
+    }
+
+    function confirmDeleteRecipe() {
+      var r = state.activeRecipe;
+      if (!r) return;
+      var rid = r.id;
+
+      fetch('./api/recipes/' + encodeURIComponent(rid), {
+        method: 'DELETE'
+      }).then(function (resp) {
+        if (!resp.ok) {
+          throw new Error('HTTP ' + resp.status);
+        }
+        return resp.json();
+      }).then(function () {
+        if (state.localOverrides[rid]) {
+          delete state.localOverrides[rid];
+          saveLocalOverrides();
+        }
+        if (state.localDeleted[rid]) {
+          delete state.localDeleted[rid];
+          saveLocalDeleted();
+        }
+        applyDeletedRecipe(rid);
+        showToast('Recette supprimée');
+      }).catch(function () {
+        state.localDeleted[rid] = true;
+        saveLocalDeleted();
+        applyDeletedRecipe(rid);
+        showToast('Recette supprimée (stockage local)');
+      });
+    }
+
     /* --- Data Loading --- */
 
     function setRecipesData(arr) {
@@ -3696,9 +4316,17 @@
         showToast('Format JSON invalide (tableau attendu)');
         return false;
       }
-      state.recipes = arr;
+      var merged = [];
+      for (var i = 0; i < arr.length; i++) {
+        var r = arr[i];
+        if (!r || !r.id || state.localDeleted[r.id]) {
+          continue;
+        }
+        merged.push(state.localOverrides[r.id] ? state.localOverrides[r.id] : r);
+      }
+      state.recipes = merged;
       state.loadError = false;
-      buildSearchIndex(arr);
+      buildSearchIndex(merged);
       renderMain();
       return true;
     }
@@ -3993,6 +4621,37 @@
 
       // Detail modal controls
       els.btnCloseDetail.addEventListener('click', closeRecipeDetail);
+      els.btnEditRecipe.addEventListener('click', openEditModal);
+      els.btnDeleteRecipe.addEventListener('click', openDeleteConfirm);
+      els.btnCancelEdit.addEventListener('click', closeEditModal);
+      els.editModal.addEventListener('click', function (e) {
+        if (e.target === els.editModal) {
+          closeEditModal();
+        }
+      });
+      els.editRecipeForm.addEventListener('submit', saveEditedRecipe);
+      els.btnAddEditIng.addEventListener('click', function () {
+        els.editIngRows.insertAdjacentHTML('beforeend', createEditIngRowHtml({}));
+      });
+      els.btnAddEditStep.addEventListener('click', function () {
+        els.editStepRows.insertAdjacentHTML('beforeend', createEditStepRowHtml({}));
+      });
+      els.editRecipeForm.addEventListener('click', function (e) {
+        var delBtn = e.target.closest ? e.target.closest('[data-del-edit-row]') : null;
+        if (delBtn) {
+          var parentRow = delBtn.closest('.edit-ing-row, .edit-step-row');
+          if (parentRow && parentRow.parentNode) {
+            parentRow.parentNode.removeChild(parentRow);
+          }
+        }
+      });
+      els.btnCancelDelete.addEventListener('click', closeDeleteConfirm);
+      els.btnConfirmDelete.addEventListener('click', confirmDeleteRecipe);
+      els.deleteConfirmModal.addEventListener('click', function (e) {
+        if (e.target === els.deleteConfirmModal) {
+          closeDeleteConfirm();
+        }
+      });
       els.detailModal.addEventListener('click', function (e) {
         if (e.target === els.detailModal) {
           closeRecipeDetail();
@@ -4053,6 +4712,16 @@
               toggleTimer();
             }
           }
+          return;
+        }
+        if (els.deleteConfirmModal.classList.contains('open') && (e.key === 'Escape' || e.key === 'GoBack')) {
+          e.preventDefault();
+          closeDeleteConfirm();
+          return;
+        }
+        if (els.editModal.classList.contains('open') && (e.key === 'Escape' || e.key === 'GoBack')) {
+          e.preventDefault();
+          closeEditModal();
           return;
         }
         if (els.detailModal.classList.contains('open') && (e.key === 'Escape' || e.key === 'GoBack')) {

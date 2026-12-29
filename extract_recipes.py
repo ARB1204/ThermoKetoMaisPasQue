@@ -8,7 +8,9 @@ Licensed under GNU General Public License v3.0 (GPL-3.0).
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as dt
+import fcntl
 import json
 import math
 import os
@@ -602,35 +604,49 @@ def canonical_recipe_title_key(title: str) -> str:
     return "-".join(toks) or slug
 
 
+@contextlib.contextmanager
+def recipes_file_lock(recipes_path: Path):
+    """Acquire an exclusive advisory lock guarding concurrent readers/writers of thermoketo_recipes.json."""
+    recipes_path.parent.mkdir(parents=True, exist_ok=True)
+    lock_path = recipes_path.with_name(f".{recipes_path.name}.lock")
+    with open(lock_path, "a+", encoding="utf-8") as lock_fh:
+        fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
+
+
 def append_recipes_atomic(path: Path, new_recipes: list[dict[str, Any]]) -> tuple[int, int]:
     """Append strictly valid recipes in append-only mode, deduplicating by `id` and same-source canonical title."""
-    existing = load_recipes(path)
-    seen_ids = {str(r.get("id", "")) for r in existing if isinstance(r, dict)}
-    seen_source_titles = {
-        (slugify(str(r.get("source", ""))), canonical_recipe_title_key(str(r.get("title", ""))))
-        for r in existing
-        if isinstance(r, dict) and r.get("title")
-    }
+    with recipes_file_lock(path):
+        existing = load_recipes(path)
+        seen_ids = {str(r.get("id", "")) for r in existing if isinstance(r, dict)}
+        seen_source_titles = {
+            (slugify(str(r.get("source", ""))), canonical_recipe_title_key(str(r.get("title", ""))))
+            for r in existing
+            if isinstance(r, dict) and r.get("title")
+        }
 
-    added = 0
-    skipped = 0
-    for rec in new_recipes:
-        if validate_recipe(rec):
-            skipped += 1
-            continue
-        st_key = (slugify(str(rec.get("source", ""))), canonical_recipe_title_key(str(rec.get("title", ""))))
-        if rec["id"] in seen_ids or (st_key[1] and st_key in seen_source_titles):
-            skipped += 1
-            continue
-        seen_ids.add(rec["id"])
-        if st_key[1]:
-            seen_source_titles.add(st_key)
-        existing.append(rec)
-        added += 1
+        added = 0
+        skipped = 0
+        for rec in new_recipes:
+            if validate_recipe(rec):
+                skipped += 1
+                continue
+            st_key = (slugify(str(rec.get("source", ""))), canonical_recipe_title_key(str(rec.get("title", ""))))
+            if rec["id"] in seen_ids or (st_key[1] and st_key in seen_source_titles):
+                skipped += 1
+                continue
+            seen_ids.add(rec["id"])
+            if st_key[1]:
+                seen_source_titles.add(st_key)
+            existing.append(rec)
+            added += 1
 
-    if added > 0 or not path.exists():
-        _atomic_write_json(path, existing)
-    return added, skipped
+        if added > 0 or not path.exists():
+            _atomic_write_json(path, existing)
+        return added, skipped
 
 
 def load_checkpoint(path: Path) -> dict[str, Any]:

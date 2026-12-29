@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Arnaud B. — Licence GNU GPL-3.0
  */
 
-var CACHE_NAME = 'thermoketo-pwa-v12';
+var CACHE_NAME = 'thermoketo-pwa-v13';
 var PRECACHE_URLS = [
   './',
   './index.html',
@@ -48,6 +48,9 @@ self.addEventListener('fetch', function (event) {
 
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) {
+    return;
+  }
+  if (url.pathname.indexOf('/api/') !== -1) {
     return;
   }
 

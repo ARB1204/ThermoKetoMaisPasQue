@@ -184,5 +184,24 @@ def test_index_html_supports_recipe_photos_with_svg_fallback_and_gitignore():
     assert 'id="filterPhoto"' in html
     assert "onlyWithPhoto" in html
     assert 'data-pill="photo"' in html
-    assert "thermoketo-pwa-v12" in sw
+    assert "thermoketo-pwa-v13" in sw
     assert "photos/" in gitignore
+
+
+def test_index_html_has_recipe_edit_and_delete_ui_with_api_and_offline_fallback():
+    html = INDEX.read_text(encoding="utf-8")
+    sw = SW.read_text(encoding="utf-8")
+
+    for token in [
+        'id="btnEditRecipe"',
+        'id="btnDeleteRecipe"',
+        'id="editModal"',
+        'id="editRecipeForm"',
+        'id="deleteConfirmModal"',
+        'id="btnConfirmDelete"',
+        "./api/recipes/",
+        "thermoketo_overrides_v1",
+        "thermoketo_deleted_v1",
+    ]:
+        assert token in html, f"Missing recipe edit/delete token in index.html: {token}"
+    assert "/api/" in sw
