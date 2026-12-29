@@ -165,3 +165,17 @@ def test_index_html_has_progressive_rendering_and_search_preindex():
     assert 'id="btnLoadMore"' in html
     assert "IntersectionObserver" in html
     assert "searchDebounceTimer" in html
+
+
+def test_index_html_supports_recipe_photos_with_svg_fallback_and_gitignore():
+    html = INDEX.read_text(encoding="utf-8")
+    sw = SW.read_text(encoding="utf-8")
+    gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
+
+    assert "./photos/manifest.json" in html
+    assert "photoManifest" in html
+    assert "card-photo" in html
+    assert "detail-photo" in html
+    assert 'loading="lazy"' in html
+    assert "thermoketo-pwa-v10" in sw
+    assert "photos/" in gitignore

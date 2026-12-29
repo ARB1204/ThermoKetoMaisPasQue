@@ -9,6 +9,7 @@ ocr_pdf
 
 # Local symlinks and extraction state (do not commit to GitHub Pages)
 tmx_pdfs/
+photos/
 extraction_checkpoint.json
 needs_ocr.log
 *.tmp
