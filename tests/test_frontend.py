@@ -174,8 +174,12 @@ def test_index_html_supports_recipe_photos_with_svg_fallback_and_gitignore():
 
     assert "./photos/manifest.json" in html
     assert "photoManifest" in html
+    assert "getRecipePhotoEntry" in html
     assert "card-photo" in html
     assert "detail-photo" in html
+    assert "has-thumb" in html
+    assert "card-thumb-wrap" in html
+    assert "detail-thumb-side" in html
     assert 'loading="lazy"' in html
-    assert "thermoketo-pwa-v10" in sw
+    assert "thermoketo-pwa-v11" in sw
     assert "photos/" in gitignore

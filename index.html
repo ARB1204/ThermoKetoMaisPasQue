@@ -858,6 +858,65 @@
       pointer-events: none;
     }
 
+    .card-hero.has-thumb {
+      justify-content: flex-start;
+      padding-left: 16px;
+    }
+
+    .card-hero.has-thumb::before {
+      left: -18px;
+      width: 132px;
+      height: 132px;
+    }
+
+    .card-hero.has-thumb svg.illus {
+      width: 74px;
+      height: 74px;
+      margin-top: 18px;
+      margin-left: 10%;
+      opacity: 0.92;
+    }
+
+    .card-thumb-wrap {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      bottom: 8px;
+      width: calc(50% - 8px);
+      border-radius: 13px;
+      overflow: hidden;
+      z-index: 1;
+      background: var(--bg-elevated);
+      border: 1.5px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 4px 14px rgba(34, 26, 31, 0.16);
+    }
+
+    :root[data-theme="dark"] .card-thumb-wrap {
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .card-thumb-wrap {
+        border-color: rgba(255, 255, 255, 0.16);
+      }
+    }
+
+    .card-thumb-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+
+    .recipe-card:hover .card-thumb-img {
+      transform: scale(1.04);
+    }
+
+    .card-hero.has-thumb .card-fav-btn {
+      z-index: 3;
+    }
+
     .card-badges {
       position: absolute;
       top: 10px;
@@ -1204,6 +1263,60 @@
     }
 
     .detail-illus .detail-photo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+
+    .detail-hero.has-thumb {
+      justify-content: space-between;
+      align-items: stretch;
+      gap: 18px;
+    }
+
+    .detail-hero.has-thumb .detail-head-info {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .detail-thumb-side {
+      flex: 0 0 44%;
+      max-width: 248px;
+      min-width: 148px;
+      min-height: 142px;
+      max-height: 176px;
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-elevated);
+      border: 2px solid rgba(255, 255, 255, 0.78);
+      box-shadow: 0 8px 22px rgba(34, 26, 31, 0.16);
+      align-self: center;
+    }
+
+    :root[data-theme="dark"] .detail-thumb-side {
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .detail-thumb-side {
+        border-color: rgba(255, 255, 255, 0.18);
+      }
+    }
+
+    .detail-thumb-side svg {
+      width: 78px;
+      height: 78px;
+    }
+
+    .detail-thumb-side .detail-photo {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -1768,6 +1881,12 @@
       .detail-illus.has-photo {
         width: 100%;
         height: 196px;
+      }
+      .detail-thumb-side {
+        flex: none;
+        width: 100%;
+        max-width: none;
+        height: 164px;
       }
       .detail-columns {
         grid-template-columns: 1fr;
@@ -3063,27 +3182,47 @@
       appendNextRecipeBatch();
     }
 
-    function getRecipePhotoUrl(recipeId) {
+    function getRecipePhotoEntry(recipeId) {
       if (!recipeId || !Object.prototype.hasOwnProperty.call(state.photoManifest, recipeId)) {
-        return '';
+        return null;
       }
-      var fname = state.photoManifest[recipeId];
-      if (!fname) {
-        return '';
+      var raw = state.photoManifest[recipeId];
+      if (!raw) {
+        return null;
       }
-      return './photos/' + encodeURIComponent(String(fname));
+      if (typeof raw === 'string') {
+        return { url: './photos/' + encodeURIComponent(raw), kind: 'full' };
+      }
+      if (typeof raw === 'object' && raw.file) {
+        return {
+          url: './photos/' + encodeURIComponent(String(raw.file)),
+          kind: raw.kind === 'thumb' ? 'thumb' : 'full'
+        };
+      }
+      return null;
     }
 
     function buildRecipeCardHtml(r) {
       var isFav = !!state.favorites[r.id];
       var illusKey = state.illusIndex[r.id] || resolveDishImageKey(r);
       var bg = getIllustrationBg(illusKey);
-      var photoUrl = getRecipePhotoUrl(r.id);
+      var photo = getRecipePhotoEntry(r.id);
+      var heroClass = 'card-hero';
+      var photoHtml = '';
+      if (photo && photo.kind === 'thumb') {
+        heroClass += ' has-thumb';
+        photoHtml = '<div class="card-thumb-wrap">' +
+          '<img class="card-thumb-img" src="' + escapeHtml(photo.url) + '" alt="' + escapeHtml(r.title) + '" loading="lazy" decoding="async" onerror="if(this.parentNode){var h=this.parentNode.parentNode;this.parentNode.style.display=\'none\';if(h){h.classList.remove(\'has-thumb\');}}">' +
+        '</div>';
+      } else if (photo) {
+        heroClass += ' has-photo';
+        photoHtml = '<img class="card-photo" src="' + escapeHtml(photo.url) + '" alt="' + escapeHtml(r.title) + '" loading="lazy" decoding="async" onerror="this.style.display=\'none\';if(this.parentNode){this.parentNode.classList.remove(\'has-photo\');}">';
+      }
       var carbs = (r.nutrition && typeof r.nutrition.netCarbsG === 'number') ? r.nutrition.netCarbsG : 0;
       var mins = totalTimeMin(r);
 
       return '<article class="recipe-card" tabindex="0" data-recipe-id="' + escapeHtml(r.id) + '" role="button" aria-label="' + escapeHtml(r.title) + '">' +
-        '<div class="card-hero' + (photoUrl ? ' has-photo' : '') + '" style="background:' + bg + ';">' +
+        '<div class="' + heroClass + '" style="background:' + bg + ';">' +
           '<div class="card-badges">' +
             (r.isKeto ? '<span class="badge badge-keto">Cétogène</span>' : '') +
             (r.isVaroma ? '<span class="badge badge-varoma">Varoma</span>' : '') +
@@ -3092,7 +3231,7 @@
             '<svg width="17" height="17" viewBox="0 0 24 24" fill="' + (isFav ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>' +
           '</button>' +
           getIllustrationSvg(illusKey) +
-          (photoUrl ? '<img class="card-photo" src="' + escapeHtml(photoUrl) + '" alt="' + escapeHtml(r.title) + '" loading="lazy" decoding="async" onerror="this.style.display=\'none\';if(this.parentNode){this.parentNode.classList.remove(\'has-photo\');}">' : '') +
+          photoHtml +
         '</div>' +
         '<div class="card-body">' +
           '<div class="card-cat" style="display:inline-flex;align-items:center;gap:5px;">' + getCategoryIconSvg(r.category) + '<span>' + escapeHtml(r.category) + '</span></div>' +
@@ -3270,30 +3409,47 @@
         tagsHtml += '<span class="badge badge-neutral">' + escapeHtml(tags[ti]) + '</span>';
       }
 
-      var detailPhotoUrl = getRecipePhotoUrl(r.id);
+      var detailPhoto = getRecipePhotoEntry(r.id);
+      var detailHeadInfoHtml =
+        '<div class="detail-head-info">' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+            '<span class="card-cat" style="display:inline-flex;align-items:center;gap:5px;">' + getCategoryIconSvg(r.category) + '<span>' + escapeHtml(r.category) + '</span></span>' +
+            (r.isKeto ? '<span class="badge badge-keto">Cétogène</span>' : '') +
+            (r.isVaroma ? '<span class="badge badge-varoma">Varoma</span>' : '') +
+          '</div>' +
+          '<h2 class="detail-title">' + escapeHtml(r.title) + '</h2>' +
+          '<div style="font-size:13.5px;color:var(--text-secondary);">Source : <strong>' + escapeHtml(r.source) + '</strong></div>' +
+          '<div class="detail-meta-row">' +
+            '<span class="meta-chip">Prépa : ' + escapeHtml(formatMinutes(r.prepTimeMin)) + '</span>' +
+            '<span class="meta-chip">Cuisson : ' + escapeHtml(formatMinutes(r.cookTimeMin)) + '</span>' +
+            (r.restTimeMin > 0 ? '<span class="meta-chip">Repos : ' + escapeHtml(formatMinutes(r.restTimeMin)) + '</span>' : '') +
+            '<span class="meta-chip">' + escapeHtml(r.difficulty) + '</span>' +
+          '</div>' +
+        '</div>';
+
+      var detailHeroHtml;
+      if (detailPhoto && detailPhoto.kind === 'thumb') {
+        detailHeroHtml =
+          '<div class="detail-hero has-thumb" style="background:' + bg + ';">' +
+            detailHeadInfoHtml +
+            '<div class="detail-thumb-side" style="background:' + bg + ';">' +
+              getIllustrationSvg(detailImgKey) +
+              '<img class="detail-photo" src="' + escapeHtml(detailPhoto.url) + '" alt="' + escapeHtml(r.title) + '" decoding="async" onerror="this.style.display=\'none\';">' +
+            '</div>' +
+          '</div>';
+      } else {
+        detailHeroHtml =
+          '<div class="detail-hero">' +
+            '<div class="detail-illus' + (detailPhoto ? ' has-photo' : '') + '" style="background:' + bg + ';">' +
+              getIllustrationSvg(detailImgKey) +
+              (detailPhoto ? '<img class="detail-photo" src="' + escapeHtml(detailPhoto.url) + '" alt="' + escapeHtml(r.title) + '" decoding="async" onerror="this.style.display=\'none\';if(this.parentNode){this.parentNode.classList.remove(\'has-photo\');}">' : '') +
+            '</div>' +
+            detailHeadInfoHtml +
+          '</div>';
+      }
 
       els.detailBody.innerHTML =
-        '<div class="detail-hero">' +
-          '<div class="detail-illus' + (detailPhotoUrl ? ' has-photo' : '') + '" style="background:' + bg + ';">' +
-            getIllustrationSvg(detailImgKey) +
-            (detailPhotoUrl ? '<img class="detail-photo" src="' + escapeHtml(detailPhotoUrl) + '" alt="' + escapeHtml(r.title) + '" decoding="async" onerror="this.style.display=\'none\';if(this.parentNode){this.parentNode.classList.remove(\'has-photo\');}">' : '') +
-          '</div>' +
-          '<div class="detail-head-info">' +
-            '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
-              '<span class="card-cat" style="display:inline-flex;align-items:center;gap:5px;">' + getCategoryIconSvg(r.category) + '<span>' + escapeHtml(r.category) + '</span></span>' +
-              (r.isKeto ? '<span class="badge badge-keto">Cétogène</span>' : '') +
-              (r.isVaroma ? '<span class="badge badge-varoma">Varoma</span>' : '') +
-            '</div>' +
-            '<h2 class="detail-title">' + escapeHtml(r.title) + '</h2>' +
-            '<div style="font-size:13.5px;color:var(--text-secondary);">Source : <strong>' + escapeHtml(r.source) + '</strong></div>' +
-            '<div class="detail-meta-row">' +
-              '<span class="meta-chip">Prépa : ' + escapeHtml(formatMinutes(r.prepTimeMin)) + '</span>' +
-              '<span class="meta-chip">Cuisson : ' + escapeHtml(formatMinutes(r.cookTimeMin)) + '</span>' +
-              (r.restTimeMin > 0 ? '<span class="meta-chip">Repos : ' + escapeHtml(formatMinutes(r.restTimeMin)) + '</span>' : '') +
-              '<span class="meta-chip">' + escapeHtml(r.difficulty) + '</span>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
+        detailHeroHtml +
         '<div class="macro-grid">' +
           '<div class="macro-card"><div class="macro-val">' + escapeHtml(String(nutr.calories || 0)) + '</div><div class="macro-lbl">kcal / port.</div></div>' +
           '<div class="macro-card highlight"><div class="macro-val">' + escapeHtml(String(nutr.netCarbsG || 0).replace('.', ',')) + ' g</div><div class="macro-lbl">Glucides nets</div></div>' +

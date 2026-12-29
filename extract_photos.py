@@ -47,6 +47,11 @@ class PhotoCandidate:
 # ---------------------------------------------------------------------------
 
 
+def classify_photo_kind(width: int, height: int) -> str:
+    """Return 'full' for crisp full-bleed photos (>= 320x220), else 'thumb' for compact low-res thumbnails."""
+    return "full" if (width >= 320 and height >= 220) else "thumb"
+
+
 def parse_image_dimensions(data: bytes) -> tuple[int, int]:
     """Return (width, height) from PNG, JPEG, GIF, or WebP headers, or (0, 0) if unrecognized."""
     if not data or len(data) < 12:
@@ -228,9 +233,9 @@ def _resolve_epub_member(base_doc: str, raw_src: str, member_lookup: dict[str, s
 def extract_epub_photo_candidates(
     epub_path: Path,
     source_name: str,
-    min_width: int = 280,
-    min_height: int = 180,
-    min_bytes: int = 4000,
+    min_width: int = 100,
+    min_height: int = 80,
+    min_bytes: int = 1500,
 ) -> list[PhotoCandidate]:
     """Extract genuine dish photo candidates from an EPUB (filtering out logos, icons, and small thumbnails)."""
     if epub_path.is_dir():
@@ -435,7 +440,27 @@ def extract_pdf_fullpage_photo_candidates(
     min_width: int = 400,
     min_height: int = 400,
 ) -> list[PhotoCandidate]:
-    """Extract full-page dish photos (low text, single large image) paired with adjacent recipe text pages."""
+    """Extract only full-page dish photos (low text, single large image) paired with adjacent recipe text pages."""
+    return extract_pdf_photo_candidates(
+        pdf_path,
+        source_name=source_name,
+        min_full_width=min_width,
+        min_full_height=min_height,
+        include_inline_thumbs=False,
+    )
+
+
+def extract_pdf_photo_candidates(
+    pdf_path: Path,
+    source_name: str,
+    min_full_width: int = 400,
+    min_full_height: int = 400,
+    min_thumb_width: int = 80,
+    min_thumb_height: int = 70,
+    min_thumb_bytes: int = 1500,
+    include_inline_thumbs: bool = True,
+) -> list[PhotoCandidate]:
+    """Extract full-page dish photos AND unique inline recipe thumbnails from PDFs (skipping repeated logos)."""
     try:
         reader = PdfReader(str(pdf_path))
         if getattr(reader, "is_encrypted", False):
@@ -444,12 +469,12 @@ def extract_pdf_fullpage_photo_candidates(
     except Exception:
         return []
 
-    if total_pages < 2:
+    if total_pages == 0:
         return []
 
     page_texts: list[str] = []
-    page_imgs: list[list[tuple[str, Any, int, int]]] = []
-    dim_freq: dict[tuple[int, int], int] = {}
+    page_imgs: list[list[tuple[str, Any, int, int, bytes | None, str]]] = []
+    sig_freq: dict[tuple[int, int, str], int] = {}
 
     for idx in range(total_pages):
         page = reader.pages[idx]
@@ -458,51 +483,81 @@ def extract_pdf_fullpage_photo_candidates(
         except Exception:
             txt = ""
         page_texts.append(txt)
-        imgs = _page_image_xobjects(page)
-        page_imgs.append(imgs)
-        for _k, _obj, w, h in imgs:
-            if w > 0 and h > 0:
-                dim_freq[(w, h)] = dim_freq.get((w, h), 0) + 1
+
+        imgs_raw = _page_image_xobjects(page)
+        enriched: list[tuple[str, Any, int, int, bytes | None, str]] = []
+        for k, obj, w, h in imgs_raw:
+            if w < min_thumb_width or h < min_thumb_height:
+                continue
+            img_bytes = _extract_pdf_xobj_image_bytes(obj)
+            if not img_bytes:
+                continue
+            digest = hashlib.sha1(img_bytes[:2048]).hexdigest()[:12]
+            sig = (w, h, digest)
+            sig_freq[sig] = sig_freq.get(sig, 0) + 1
+            enriched.append((k, obj, w, h, img_bytes, digest))
+        page_imgs.append(enriched)
 
     candidates: list[PhotoCandidate] = []
     for idx in range(total_pages):
-        # Must be a photo-only page (cover/page number only, < 90 chars of text)
-        if len(page_texts[idx]) >= 90:
-            continue
-        large_imgs = [
-            (k, obj, w, h)
-            for k, obj, w, h in page_imgs[idx]
-            if w >= min_width and h >= min_height and 0.45 <= (w / float(h)) <= 2.2
-        ]
-        if len(large_imgs) != 1:
+        txt = page_texts[idx]
+        imgs = page_imgs[idx]
+        if not imgs:
             continue
 
-        key, xobj, w, h = large_imgs[0]
-        # Pair with next page (standard left=photo, right=recipe) or previous page
-        adj_text = ""
-        for neighbor in (idx + 1, idx - 1):
-            if 0 <= neighbor < total_pages and er.is_likely_recipe_text(page_texts[neighbor]):
-                adj_text = page_texts[neighbor]
-                break
-        if not adj_text:
+        # Case 1: Full-page dish photo opposite a recipe page
+        if len(txt) < 90:
+            large_imgs = [
+                item for item in imgs
+                if item[2] >= min_full_width and item[3] >= min_full_height and 0.45 <= (item[2] / float(item[3])) <= 2.2
+            ]
+            if len(large_imgs) == 1:
+                key, _xobj, w, h, img_bytes, _digest = large_imgs[0]
+                adj_text = ""
+                for neighbor in (idx + 1, idx - 1):
+                    if 0 <= neighbor < total_pages and er.is_likely_recipe_text(page_texts[neighbor]):
+                        adj_text = page_texts[neighbor]
+                        break
+                if adj_text and img_bytes:
+                    nearby_title = _pick_nearby_title("", adj_text)
+                    candidates.append(
+                        PhotoCandidate(
+                            source_name=source_name,
+                            member_name=f"page-{idx + 1}-{key.lstrip('/')}",
+                            image_bytes=img_bytes,
+                            width=w,
+                            height=h,
+                            nearby_title=nearby_title,
+                            nearby_text=adj_text[:1200],
+                        )
+                    )
             continue
 
-        img_bytes = _extract_pdf_xobj_image_bytes(xobj)
-        if not img_bytes:
-            continue
-
-        nearby_title = _pick_nearby_title("", adj_text)
-        candidates.append(
-            PhotoCandidate(
-                source_name=source_name,
-                member_name=f"page-{idx + 1}-{key.lstrip('/')}",
-                image_bytes=img_bytes,
-                width=w,
-                height=h,
-                nearby_title=nearby_title,
-                nearby_text=adj_text[:1200],
+        # Case 2: Inline embedded dish thumbnail on a recipe text page (ignoring repeated logos/headers)
+        if include_inline_thumbs and (er.is_likely_recipe_text(txt) or er._has_ingredients_block(txt)):
+            unique_imgs = [
+                item for item in imgs
+                if item[4] is not None
+                and len(item[4]) >= min_thumb_bytes
+                and sig_freq.get((item[2], item[3], item[5]), 0) <= 2
+                and 0.38 <= (item[2] / float(item[3])) <= 2.8
+            ]
+            if not unique_imgs:
+                continue
+            # Pick the largest unique dish image on the page
+            key, _xobj, w, h, img_bytes, _digest = max(unique_imgs, key=lambda it: it[2] * it[3])
+            nearby_title = _pick_nearby_title("", txt)
+            candidates.append(
+                PhotoCandidate(
+                    source_name=source_name,
+                    member_name=f"page-{idx + 1}-{key.lstrip('/')}",
+                    image_bytes=img_bytes,
+                    width=w,
+                    height=h,
+                    nearby_title=nearby_title,
+                    nearby_text=txt[:1200],
+                )
             )
-        )
 
     return candidates
 
@@ -679,11 +734,34 @@ def save_optimized_photo(
     return filename
 
 
-def _save_manifest_atomic(manifest_path: Path, manifest: dict[str, str]) -> None:
+def _save_manifest_atomic(manifest_path: Path, manifest: dict[str, dict[str, Any]]) -> None:
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = manifest_path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(dict(sorted(manifest.items())), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, manifest_path)
+
+
+def _load_existing_manifest(manifest_path: Path, photos_dir: Path) -> dict[str, dict[str, Any]]:
+    if not manifest_path.is_file():
+        return {}
+    try:
+        loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    if not isinstance(loaded, dict):
+        return {}
+    clean: dict[str, dict[str, Any]] = {}
+    for k, v in loaded.items():
+        if isinstance(v, str) and (photos_dir / v).is_file():
+            w, h = parse_image_dimensions((photos_dir / v).read_bytes())
+            clean[str(k)] = {"file": v, "kind": classify_photo_kind(w, h), "w": w, "h": h}
+        elif isinstance(v, dict) and v.get("file") and (photos_dir / str(v["file"])).is_file():
+            fname = str(v["file"])
+            w = int(v.get("w") or 0)
+            h = int(v.get("h") or 0)
+            kind = str(v.get("kind") or classify_photo_kind(w, h))
+            clean[str(k)] = {"file": fname, "kind": kind, "w": w, "h": h}
+    return clean
 
 
 # ---------------------------------------------------------------------------
@@ -721,14 +799,7 @@ def run_photo_pipeline(argv: list[str] | None = None) -> int:
     unique_files, _ = er.deduplicate_source_files(raw_files)
 
     manifest_path = args.photos_dir / "manifest.json"
-    manifest: dict[str, str] = {}
-    if manifest_path.is_file():
-        try:
-            loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                manifest = {str(k): str(v) for k, v in loaded.items() if (args.photos_dir / str(v)).is_file()}
-        except Exception:
-            manifest = {}
+    manifest = _load_existing_manifest(manifest_path, args.photos_dir)
 
     total_candidates = 0
     total_matched = 0
@@ -742,13 +813,15 @@ def run_photo_pipeline(argv: list[str] | None = None) -> int:
         if sf.kind in ("epub_file", "epub_dir"):
             candidates = extract_epub_photo_candidates(sf.abs_path, source_name=sf.source_name)
         else:
-            candidates = extract_pdf_fullpage_photo_candidates(sf.abs_path, source_name=sf.source_name)
+            candidates = extract_pdf_photo_candidates(sf.abs_path, source_name=sf.source_name)
 
         total_candidates += len(candidates)
         if not candidates:
             continue
 
         matches = match_candidates_to_recipes(candidates, book_recipes, min_score=args.min_score)
+        full_here = 0
+        thumb_here = 0
         for rid, cand in matches.items():
             fname = save_optimized_photo(
                 cand.image_bytes,
@@ -758,16 +831,30 @@ def run_photo_pipeline(argv: list[str] | None = None) -> int:
                 quality=args.quality,
                 overwrite=args.overwrite,
             )
-            manifest[rid] = fname
+            kind = classify_photo_kind(cand.width, cand.height)
+            manifest[rid] = {"file": fname, "kind": kind, "w": cand.width, "h": cand.height}
             total_matched += 1
+            if kind == "full":
+                full_here += 1
+            else:
+                thumb_here += 1
 
-        print(f"  [{sf.kind:9s}] {sf.source_name[:52]:52s} : {len(candidates):3d} photos candidates -> {len(matches):3d} associées")
+        print(
+            f"  [{sf.kind:9s}] {sf.source_name[:52]:52s} : {len(candidates):4d} candidates -> "
+            f"{len(matches):3d} associées ({full_here} HD, {thumb_here} vignettes)"
+        )
 
     _save_manifest_atomic(manifest_path, manifest)
-    total_bytes = sum((args.photos_dir / fn).stat().st_size for fn in manifest.values() if (args.photos_dir / fn).is_file())
+    full_total = sum(1 for v in manifest.values() if v.get("kind") == "full")
+    thumb_total = sum(1 for v in manifest.values() if v.get("kind") != "full")
+    total_bytes = sum(
+        (args.photos_dir / str(v["file"])).stat().st_size
+        for v in manifest.values()
+        if (args.photos_dir / str(v["file"])).is_file()
+    )
     print(
         f"\n[ThermoKeto Photos] Terminé : {len(manifest)} photo(s) active(s) dans {args.photos_dir.name}/ "
-        f"({total_matched} associée(s) sur {total_candidates} candidate(s), {total_bytes / (1024 * 1024):.1f} Mo)."
+        f"({full_total} HD + {thumb_total} vignettes, {total_bytes / (1024 * 1024):.1f} Mo)."
     )
     return 0
 

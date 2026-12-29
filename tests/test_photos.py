@@ -37,11 +37,20 @@ def test_parse_image_dimensions_reads_png_and_jpeg_headers():
     assert ep.parse_image_dimensions(b"not an image") == (0, 0)
 
 
+def test_classify_photo_kind_distinguishes_full_and_low_res_thumb():
+    assert ep.classify_photo_kind(640, 480) == "full"
+    assert ep.classify_photo_kind(320, 220) == "full"
+    assert ep.classify_photo_kind(262, 177) == "thumb"
+    assert ep.classify_photo_kind(200, 135) == "thumb"
+    assert ep.classify_photo_kind(120, 90) == "thumb"
+
+
 def test_extract_epub_photo_candidates_skips_repeated_icons_and_small_images(tmp_path: Path):
     epub_path = tmp_path / "Livre Keto Test.epub"
     dish_a = _make_png(480, 320, (190, 80, 60))
     dish_b = _make_png(500, 340, (60, 140, 90))
-    tiny_thumb = _make_png(120, 90, (100, 100, 100))
+    dish_thumb = _make_png(200, 135, (140, 110, 60))
+    tiny_bullet = _make_png(50, 65, (100, 100, 100))
     icon_img = _make_png(320, 240, (20, 20, 20))
     cover_img = _make_png(500, 700, (10, 40, 80))
 
@@ -57,7 +66,8 @@ def test_extract_epub_photo_candidates_skips_repeated_icons_and_small_images(tmp
             '<item id="c0" href="cover.xhtml" media-type="application/xhtml+xml"/>'
             '<item id="c1" href="ch1.xhtml" media-type="application/xhtml+xml"/>'
             '<item id="c2" href="ch2.xhtml" media-type="application/xhtml+xml"/>'
-            '</manifest><spine><itemref idref="c0"/><itemref idref="c1"/><itemref idref="c2"/></spine></package>',
+            '<item id="c3" href="ch3.xhtml" media-type="application/xhtml+xml"/>'
+            '</manifest><spine><itemref idref="c0"/><itemref idref="c1"/><itemref idref="c2"/><itemref idref="c3"/></spine></package>',
         )
         zf.writestr(
             "OEBPS/toc.ncx",
@@ -85,24 +95,37 @@ def test_extract_epub_photo_candidates_skips_repeated_icons_and_small_images(tmp
             '<p>Tu as besoin de 1 jaune d\'oeuf, 20 g de moutarde, 100 ml d\'huile de noisette.</p>'
             '</body></html>',
         )
+        zf.writestr(
+            "OEBPS/ch3.xhtml",
+            '<html><body>'
+            '<h2>3. Salade de chèvre chaud</h2>'
+            '<p><img src="images/salade_thumb.png"/></p>'
+            '<p>Ingrédients : 100 g fromage de chèvre, 150 g salade verte, noix.</p>'
+            '</body></html>',
+        )
         zf.writestr("OEBPS/images/cover.png", cover_img)
         zf.writestr("OEBPS/images/icon.png", icon_img)
-        zf.writestr("OEBPS/images/tiny.png", tiny_thumb)
+        zf.writestr("OEBPS/images/tiny.png", tiny_bullet)
         zf.writestr("OEBPS/images/banner.png", _make_png(520, 220, (240, 200, 60)))
         zf.writestr("OEBPS/images/avocat.png", dish_a)
         zf.writestr("OEBPS/images/mayo.png", dish_b)
+        zf.writestr("OEBPS/images/salade_thumb.png", dish_thumb)
 
     candidates = ep.extract_epub_photo_candidates(epub_path, source_name="Livre Keto Test")
     members = [c.member_name for c in candidates]
-    assert len(candidates) == 2
+    assert len(candidates) == 3
     assert any("avocat.png" in m for m in members)
     assert any("mayo.png" in m for m in members)
+    assert any("salade_thumb.png" in m for m in members)
     assert not any("cover.png" in m or "icon.png" in m or "tiny.png" in m or "banner.png" in m for m in members)
 
     avocat_c = next(c for c in candidates if "avocat.png" in c.member_name)
     mayo_c = next(c for c in candidates if "mayo.png" in c.member_name)
+    thumb_c = next(c for c in candidates if "salade_thumb.png" in c.member_name)
     assert "avocat" in avocat_c.nearby_title.lower()
     assert "mayonnaise" in mayo_c.nearby_title.lower()
+    assert ep.classify_photo_kind(avocat_c.width, avocat_c.height) == "full"
+    assert ep.classify_photo_kind(thumb_c.width, thumb_c.height) == "thumb"
 
 
 def test_match_candidates_to_recipes_assigns_1_to_1_and_rejects_mismatches():
@@ -219,6 +242,57 @@ def test_extract_pdf_fullpage_photo_candidates_skips_thumbnails_and_pairs_adjace
     assert "cannelés" in cands[0].nearby_title.lower()
 
 
+def test_extract_pdf_photo_candidates_extracts_inline_thumbnails_and_skips_repeated_logos(tmp_path: Path):
+    fake_pdf = tmp_path / "1200 recettes pour thermomix.pdf"
+    fake_pdf.write_bytes(b"%PDF-1.4\n")
+
+    logo_bytes = b"\xff\xd8\xff\xe0" + (b"LOGO" * 600) + b"\xff\xd9"
+    thumb1_bytes = b"\xff\xd8\xff\xe0" + (b"FLAM" * 900) + b"\xff\xd9"
+    thumb2_bytes = b"\xff\xd8\xff\xe0" + (b"FLAN" * 800) + b"\xff\xd9"
+
+    class FakeXObj(dict):
+        def __init__(self, width, height, data, flt="/DCTDecode"):
+            super().__init__({"/Subtype": "/Image", "/Width": width, "/Height": height, "/Filter": flt})
+            self._data = data
+
+        def get_object(self):
+            return self
+
+        def get_data(self):
+            return self._data
+
+    def _make_page(text: str, xobjs: dict):
+        p = MagicMock()
+        p.extract_text.return_value = text
+        p.get.side_effect = lambda key, default=None: {"/XObject": xobjs} if key == "/Resources" else default
+        return p
+
+    p1 = _make_page(
+        "2.27 Flammekueche\nIngrédients\n500 g pâte à pain\n200 g crème fraîche\n200 g lardons\nPréparation\nEnfourner 10 min à 240°C.",
+        {"/R9": FakeXObj(140, 105, logo_bytes), "/R424": FakeXObj(262, 177, thumb1_bytes)},
+    )
+    p2 = _make_page(
+        "2.28 Flan minute au roquefort\nIngrédients\n150 g farine\n3 œufs\n500 ml lait\nPréparation\nMixer 1 min 30 vitesse 5.",
+        {"/R9": FakeXObj(140, 105, logo_bytes), "/R432": FakeXObj(170, 162, thumb2_bytes)},
+    )
+    p3 = _make_page(
+        "2.29 Soupe de courgettes\nIngrédients\n500 g courgettes\n300 g eau\nPréparation\nCuire 15 min / 100°C.",
+        {"/R9": FakeXObj(140, 105, logo_bytes)},
+    )
+    mock_reader = MagicMock()
+    mock_reader.is_encrypted = False
+    mock_reader.pages = [p1, p2, p3]
+
+    with patch("extract_photos.PdfReader", return_value=mock_reader):
+        cands = ep.extract_pdf_photo_candidates(fake_pdf, source_name="1200 recettes pour thermomix")
+
+    assert len(cands) == 2
+    titles = [c.nearby_title.lower() for c in cands]
+    assert any("flammekueche" in t for t in titles)
+    assert any("flan minute au roquefort" in t for t in titles)
+    assert all(ep.classify_photo_kind(c.width, c.height) == "thumb" for c in cands)
+
+
 def test_run_photo_pipeline_writes_webp_and_manifest_without_modifying_recipes_json(tmp_path: Path):
     root = tmp_path / "tmx_pdfs"
     (root / "keto").mkdir(parents=True)
@@ -270,6 +344,10 @@ def test_run_photo_pipeline_writes_webp_and_manifest_without_modifying_recipes_j
     assert manifest_path.is_file()
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert "omelette-aux-epinards" in manifest
-    photo_file = photos_dir / manifest["omelette-aux-epinards"]
+    entry = manifest["omelette-aux-epinards"]
+    assert isinstance(entry, dict)
+    assert entry["kind"] == "full"
+    assert entry["w"] == 480 and entry["h"] == 320
+    photo_file = photos_dir / entry["file"]
     assert photo_file.is_file()
     assert photo_file.stat().st_size > 100
