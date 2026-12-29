@@ -563,6 +563,193 @@ def extract_pdf_photo_candidates(
 
 
 # ---------------------------------------------------------------------------
+# Phase 2: Scanned PDF Photo Extraction (Apple Vision + Vorwerk Pointers)
+# ---------------------------------------------------------------------------
+
+_VORWERK_NEXT_RE = re.compile(r"^(?:\d+\s*[•·\-]\s*\d+\s+)?(.{3,95}?)\s*[>›»]\s*$")
+_VORWERK_PREV_RE = re.compile(r"^\s*[<‹«]\s*(.{3,95}?)(?:\s+\d+\s*[•·\-]\s*\d+)?\s*$")
+
+
+def extract_vorwerk_photo_pointer(text: str) -> tuple[str, str] | None:
+    """Detect Vorwerk footer/header captions like 'Foie gras de canard >' or '< Sauce bordelaise'."""
+    if not text:
+        return None
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    if not lines:
+        return None
+    edge_lines = list(reversed(lines[-5:])) + lines[:3]
+    for ln in edge_lines:
+        m_next = _VORWERK_NEXT_RE.match(ln)
+        if m_next:
+            title = m_next.group(1).strip(" •·-")
+            if len(title) >= 3 and not _NOISE_LINE_RE.match(title):
+                return ("next", title)
+        m_prev = _VORWERK_PREV_RE.match(ln)
+        if m_prev:
+            title = m_prev.group(1).strip(" •·-")
+            if len(title) >= 3 and not _NOISE_LINE_RE.match(title):
+                return ("prev", title)
+    return None
+
+
+def extract_scanned_pdf_photo_candidates(
+    pdf_path: Path,
+    source_name: str,
+    scan_bin: Path,
+    batch_size: int = 12,
+    max_pages: int | None = None,
+    dpi: int = 150,
+) -> list[PhotoCandidate]:
+    """Use native Apple Vision scan_pdf_photos binary to detect & crop dish photos from scanned PDFs."""
+    if not scan_bin.is_file():
+        return []
+    try:
+        reader = PdfReader(str(pdf_path))
+        if getattr(reader, "is_encrypted", False):
+            reader.decrypt("")
+        total_pages = len(reader.pages)
+    except Exception:
+        return []
+    if total_pages == 0:
+        return []
+
+    limit_pages = total_pages if max_pages is None else min(total_pages, max_pages)
+    pages_data: dict[int, dict[str, Any]] = {}
+
+    with tempfile.TemporaryDirectory(prefix="tk_scan_photos_") as tmp_dir_str:
+        tmp_dir = Path(tmp_dir_str)
+        for start_p in range(1, limit_pages + 1, batch_size):
+            end_p = min(limit_pages, start_p + batch_size - 1)
+            spec = f"{start_p}-{end_p}" if end_p > start_p else str(start_p)
+            try:
+                proc = subprocess.run(
+                    [str(scan_bin), str(pdf_path), spec, str(tmp_dir), "--dpi", str(dpi)],
+                    capture_output=True,
+                    text=True,
+                    timeout=max(60, 20 * (end_p - start_p + 1)),
+                )
+            except Exception:
+                continue
+            if proc.returncode != 0 or not proc.stdout.strip():
+                continue
+            try:
+                payload = json.loads(proc.stdout)
+            except json.JSONDecodeError:
+                continue
+            for p_str, p_info in (payload.get("pages") or {}).items():
+                try:
+                    pages_data[int(p_str)] = p_info
+                except ValueError:
+                    continue
+
+        pointers: dict[int, tuple[str, str]] = {}
+        for pnum, info in pages_data.items():
+            ptr = extract_vorwerk_photo_pointer(str(info.get("text") or ""))
+            if ptr:
+                pointers[pnum] = ptr
+
+        candidates: list[PhotoCandidate] = []
+        for pnum in sorted(pages_data.keys()):
+            info = pages_data[pnum]
+            kind = str(info.get("kind") or "text_only")
+            text = str(info.get("text") or "")
+            crops = info.get("crops") or []
+            if not crops or kind == "text_only":
+                continue
+
+            if kind == "quad_cards":
+                for crop in crops:
+                    cpath = tmp_dir / str(crop.get("file") or "")
+                    if not cpath.is_file():
+                        continue
+                    cbytes = cpath.read_bytes()
+                    w = int(crop.get("w") or 0)
+                    h = int(crop.get("h") or 0)
+                    if w <= 0 or h <= 0:
+                        w, h = parse_image_dimensions(cbytes)
+                    ctitle = str(crop.get("title") or "").strip()
+                    if not ctitle:
+                        continue
+                    candidates.append(
+                        PhotoCandidate(
+                            source_name=source_name,
+                            member_name=f"scan-{cpath.name}",
+                            image_bytes=cbytes,
+                            width=w,
+                            height=h,
+                            nearby_title=ctitle,
+                            nearby_text=ctitle,
+                        )
+                    )
+            elif kind == "full_photo":
+                crop = crops[0]
+                cpath = tmp_dir / str(crop.get("file") or "")
+                if not cpath.is_file():
+                    continue
+                cbytes = cpath.read_bytes()
+                w = int(crop.get("w") or 0)
+                h = int(crop.get("h") or 0)
+                if w <= 0 or h <= 0:
+                    w, h = parse_image_dimensions(cbytes)
+
+                # Prefer explicit Vorwerk pointer on previous/next page, else adjacent recipe text
+                nearby_title = ""
+                nearby_text = ""
+                if (pnum - 1) in pointers and pointers[pnum - 1][0] == "next":
+                    nearby_title = pointers[pnum - 1][1]
+                    nearby_text = str(pages_data.get(pnum - 1, {}).get("text") or "")[:1200]
+                elif (pnum + 1) in pointers and pointers[pnum + 1][0] == "prev":
+                    nearby_title = pointers[pnum + 1][1]
+                    nearby_text = str(pages_data.get(pnum + 1, {}).get("text") or "")[:1200]
+                else:
+                    for neighbor in (pnum - 1, pnum + 1):
+                        ntext = str(pages_data.get(neighbor, {}).get("text") or "")
+                        if ntext and (er.is_likely_recipe_text(ntext) or er._has_ingredients_block(ntext)):
+                            nearby_title = _pick_nearby_title("", ntext)
+                            nearby_text = ntext[:1200]
+                            break
+
+                if nearby_title or nearby_text:
+                    candidates.append(
+                        PhotoCandidate(
+                            source_name=source_name,
+                            member_name=f"scan-{cpath.name}",
+                            image_bytes=cbytes,
+                            width=w,
+                            height=h,
+                            nearby_title=nearby_title,
+                            nearby_text=nearby_text,
+                        )
+                    )
+            elif kind == "mixed_photo":
+                crop = crops[0]
+                cpath = tmp_dir / str(crop.get("file") or "")
+                if not cpath.is_file():
+                    continue
+                if not (er.is_likely_recipe_text(text) or er._has_ingredients_block(text)):
+                    continue
+                cbytes = cpath.read_bytes()
+                w = int(crop.get("w") or 0)
+                h = int(crop.get("h") or 0)
+                if w <= 0 or h <= 0:
+                    w, h = parse_image_dimensions(cbytes)
+                nearby_title = _pick_nearby_title("", text)
+                candidates.append(
+                    PhotoCandidate(
+                        source_name=source_name,
+                        member_name=f"scan-{cpath.name}",
+                        image_bytes=cbytes,
+                        width=w,
+                        height=h,
+                        nearby_title=nearby_title,
+                        nearby_text=text[:1200],
+                    )
+                )
+
+        return candidates
+
+
+# ---------------------------------------------------------------------------
 # Strict 1-to-1 Recipe Matching (Bilingual FR/EN Culinary Support)
 # ---------------------------------------------------------------------------
 
@@ -786,7 +973,10 @@ def run_photo_pipeline(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--root", type=Path, default=repo_root / "tmx_pdfs", help="Dossier racine des sources")
     parser.add_argument("--recipes", type=Path, default=repo_root / "thermoketo_recipes.json", help="Base JSON des recettes (lecture seule)")
+    parser.add_argument("--checkpoint", type=Path, default=repo_root / "extraction_checkpoint.json", help="Checkpoint d'extraction (lecture seule, pour borner les PDF scannés en cours)")
     parser.add_argument("--photos-dir", type=Path, default=repo_root / "photos", help="Dossier de sortie des photos optimisées")
+    parser.add_argument("--scan-bin", type=Path, default=repo_root / "scan_pdf_photos", help="Chemin du binaire Apple Vision scan_pdf_photos")
+    parser.add_argument("--no-scanned", action="store_true", help="Désactiver la détection photo Apple Vision sur les PDF scannés")
     parser.add_argument("--source", choices=("all", "tmx", "keto"), default="all", help="Filtrer par bibliothèque")
     parser.add_argument("--max-width", type=int, default=640, help="Largeur max WebP en pixels (défaut: 640)")
     parser.add_argument("--quality", type=int, default=80, help="Qualité WebP (défaut: 80)")
@@ -808,6 +998,15 @@ def run_photo_pipeline(argv: list[str] | None = None) -> int:
     raw_files = er.discover_source_files(args.root, source_filter=args.source)
     unique_files, _ = er.deduplicate_source_files(raw_files)
 
+    checkpoint: dict[str, Any] = {}
+    if args.checkpoint.is_file():
+        try:
+            loaded_cp = json.loads(args.checkpoint.read_text(encoding="utf-8"))
+            if isinstance(loaded_cp, dict):
+                checkpoint = loaded_cp
+        except Exception:
+            checkpoint = {}
+
     manifest_path = args.photos_dir / "manifest.json"
     manifest = _load_existing_manifest(manifest_path, args.photos_dir)
 
@@ -824,6 +1023,18 @@ def run_photo_pipeline(argv: list[str] | None = None) -> int:
             candidates = extract_epub_photo_candidates(sf.abs_path, source_name=sf.source_name)
         else:
             candidates = extract_pdf_photo_candidates(sf.abs_path, source_name=sf.source_name)
+            if not candidates and not args.no_scanned and args.scan_bin.is_file():
+                cp_entry = checkpoint.get(sf.rel_path) or {}
+                max_p: int | None = None
+                if cp_entry.get("status") == "in_progress":
+                    # Bound Vision scan to pages already extracted (+2 lookahead for opposite photo page)
+                    max_p = int(cp_entry.get("last_unit_index", 0)) + 3
+                candidates = extract_scanned_pdf_photo_candidates(
+                    sf.abs_path,
+                    source_name=sf.source_name,
+                    scan_bin=args.scan_bin,
+                    max_pages=max_p,
+                )
 
         total_candidates += len(candidates)
         if not candidates:

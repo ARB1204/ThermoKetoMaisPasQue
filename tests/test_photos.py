@@ -351,3 +351,96 @@ def test_run_photo_pipeline_writes_webp_and_manifest_without_modifying_recipes_j
     photo_file = photos_dir / entry["file"]
     assert photo_file.is_file()
     assert photo_file.stat().st_size > 100
+
+
+def test_extract_vorwerk_photo_pointer_parses_next_and_prev_captions():
+    assert ep.extract_vorwerk_photo_pointer("12 • 13\nFoie gras de canard >") == ("next", "Foie gras de canard")
+    assert ep.extract_vorwerk_photo_pointer("< Sauce bordelaise\n14 • 15") == ("prev", "Sauce bordelaise")
+    assert ep.extract_vorwerk_photo_pointer("Recette classique sans flèche") is None
+
+
+def test_extract_scanned_pdf_photo_candidates_handles_vorwerk_spread_quad_cards_and_mixed_crop(tmp_path: Path):
+    fake_pdf = tmp_path / "Livre Scanne.pdf"
+    fake_pdf.write_bytes(b"%PDF-1.4\n")
+    fake_bin = tmp_path / "scan_pdf_photos"
+    fake_bin.write_text("#!/bin/sh\n", encoding="utf-8")
+
+    img_full = _make_png(600, 720, (190, 90, 60))
+    img_q1 = _make_png(420, 480, (200, 70, 50))
+    img_q2 = _make_png(420, 480, (170, 110, 90))
+    img_crop = _make_png(460, 320, (80, 150, 70))
+
+    def fake_run(cmd, capture_output, text, timeout):
+        out_dir = Path(cmd[3])
+        out_dir.mkdir(parents=True, exist_ok=True)
+        p2_full = out_dir / "p2_full.png"
+        p3_q1 = out_dir / "p3_q1.png"
+        p3_q2 = out_dir / "p3_q2.png"
+        p4_crop = out_dir / "p4_crop.png"
+        p2_full.write_bytes(img_full)
+        p3_q1.write_bytes(img_q1)
+        p3_q2.write_bytes(img_q2)
+        p4_crop.write_bytes(img_crop)
+
+        payload = {
+            "pages": {
+                "1": {
+                    "kind": "text_only",
+                    "text": "Foie gras de canard\n1 foie gras de canard\n4 c. à soupe de Cognac\nCuire 12 min / Varoma / vitesse 2.\nFoie gras de canard >",
+                    "crops": [],
+                },
+                "2": {
+                    "kind": "full_photo",
+                    "text": "",
+                    "crops": [{"file": p2_full.name, "w": 600, "h": 720, "title": ""}],
+                },
+                "3": {
+                    "kind": "quad_cards",
+                    "text": "Gazpacho\nCharlottes aux deux saumons",
+                    "crops": [
+                        {"file": p3_q1.name, "w": 420, "h": 480, "title": "Gazpacho"},
+                        {"file": p3_q2.name, "w": 420, "h": 480, "title": "Charlottes aux deux saumons"},
+                    ],
+                },
+                "4": {
+                    "kind": "mixed_photo",
+                    "text": "Velouté de courgettes\nIngrédients\n500 g courgettes\n400 g eau\nCuire 15 min / 100°C.",
+                    "crops": [{"file": p4_crop.name, "w": 460, "h": 320, "title": ""}],
+                },
+            },
+            "errors": {},
+        }
+        return MagicMock(returncode=0, stdout=json.dumps(payload), stderr="")
+
+    mock_reader = MagicMock()
+    mock_reader.is_encrypted = False
+    mock_reader.pages = [MagicMock() for _ in range(4)]
+
+    with (
+        patch("extract_photos.PdfReader", return_value=mock_reader),
+        patch("extract_photos.subprocess.run", side_effect=fake_run),
+    ):
+        cands = ep.extract_scanned_pdf_photo_candidates(
+            fake_pdf,
+            source_name="Livre Scanne",
+            scan_bin=fake_bin,
+        )
+
+    assert len(cands) == 4
+    titles = [c.nearby_title.lower() for c in cands]
+    assert any("foie gras de canard" in t for t in titles)
+    assert any("gazpacho" in t for t in titles)
+    assert any("charlottes aux deux saumons" in t for t in titles)
+    assert any("velouté de courgettes" in t for t in titles)
+
+
+def test_scan_pdf_photos_binary_exists_and_fails_cleanly_on_missing_file():
+    import subprocess
+
+    repo_root = Path(__file__).resolve().parent.parent
+    scan_bin = repo_root / "scan_pdf_photos"
+    gitignore = (repo_root / ".gitignore").read_text(encoding="utf-8")
+    assert "scan_pdf_photos" in gitignore
+    assert scan_bin.is_file(), "Compiled scan_pdf_photos binary must exist"
+    proc = subprocess.run([str(scan_bin), "/nonexistent/missing.pdf", "1", "/tmp"], capture_output=True, text=True, timeout=10)
+    assert proc.returncode != 0

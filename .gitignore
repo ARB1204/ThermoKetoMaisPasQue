@@ -4,8 +4,9 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
-# Local compiled OCR helper
+# Local compiled OCR & photo scanner helpers
 ocr_pdf
+scan_pdf_photos
 
 # Local symlinks and extraction state (do not commit to GitHub Pages)
 tmx_pdfs/
