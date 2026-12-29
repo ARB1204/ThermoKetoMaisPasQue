@@ -223,3 +223,153 @@ def test_deduplicate_source_files_removes_tmx_editions_and_keeps_best_copy():
     # 1200 recettes and Les Sauces deduplicated to 1 each
     assert sum(1 for p in kept_rels if "1200 recettes" in p.lower()) == 1
     assert sum(1 for p in kept_rels if "les sauces" in p.lower()) == 1
+
+
+def test_should_pair_next_pdf_page_skips_pairing_for_self_contained_recipes():
+    flammekueche = (
+        "2.27 Flammekueche\n"
+        "Ingrédients\n"
+        "500 g pâte à pain\n"
+        "200 g crème fraîche\n"
+        "400 g fromage blanc\n"
+        "200 g lardons fumés\n"
+        "Préparation\n"
+        "Préchauffer le four à 240°C. Faire dorer les lardons, étaler la pâte et enfourner 5 min."
+    )
+    flan_roquefort = (
+        "2.28 Flan minute au roquefort\n"
+        "Ingrédients\n"
+        "150 g de farine\n"
+        "3 œufs\n"
+        "500 ml de lait\n"
+        "Préparation\n"
+        "Dans le bol, verser les ingrédients et mixer 1 min 30 / vitesse 5. Cuire 35 min au four à 210°C."
+    )
+    chapter_intro = (
+        "Auvergne\n"
+        "Célèbre pour ses monts et ses volcans sereins, l'Auvergne l'est aussi pour ses fromages "
+        "car cette région est considérée comme le plus grand plateau de fromages de France."
+    )
+
+    assert er.should_pair_next_pdf_page(flammekueche, flan_roquefort) is False
+    assert er.should_pair_next_pdf_page(flammekueche, chapter_intro) is False
+    assert er.should_pair_next_pdf_page(flammekueche, "   12  ") is False
+
+
+def test_should_pair_next_pdf_page_pairs_split_and_continuation_pages():
+    couscous_page_1 = (
+        "5.6 Couscous de viande aux légumes\n"
+        "Ingrédients\n"
+        "500 g d'agneau coupé en morceaux\n"
+        "3 carottes en tronçons\n"
+        "1 courgette en tronçons\n"
+        "100 g de raisins secs\n"
+        "Préparation\n"
+        "Mettre l'oignon et les épices dans le bol et mixer 5 sec / vitesse 5. "
+        + ("Bien remuer et laisser mijoter doucement avec l'huile d'olive et les aromates. " * 15)
+    )
+    couscous_page_2 = (
+        "Rajouter les courgettes au bout de 10 min de cuisson.\n"
+        "Au bout de 15 min, mettre la semoule dans le Varoma et cuire 15 min / Varoma / vitesse 1.\n"
+        "Servir bien chaud."
+    )
+    short_tail = (
+        "Tous droits réservés – Recettes Thermomix 161/1244\n"
+        "Goûtez et si la cuisson n'est pas suffisante, remettre 5 à 10 min à 100°C."
+    )
+    ingredients_only = (
+        "Velouté de brocolis\n"
+        "Ingrédients (4 personnes)\n"
+        "500 g de brocolis\n"
+        "400 g de bouillon\n"
+        "100 g de crème fraîche\n"
+        "Sel et poivre"
+    )
+    prep_only = (
+        "Préparation\n"
+        "1. Mettre les brocolis et le bouillon dans le bol.\n"
+        "2. Cuire 15 min / 100°C / vitesse 1.\n"
+        "3. Ajouter la crème et mixer 30 sec / vitesse 8."
+    )
+
+    assert len(couscous_page_1) > 1200
+    assert er.should_pair_next_pdf_page(couscous_page_1, couscous_page_2) is True
+    assert er.should_pair_next_pdf_page(couscous_page_1, short_tail) is True
+    assert er.should_pair_next_pdf_page(ingredients_only, prep_only) is True
+    assert er.should_pair_next_pdf_page(couscous_page_1, couscous_page_2, max_combined_chars=500) is False
+
+
+def test_run_pipeline_does_not_pair_complete_consecutive_pdf_pages_and_skips_merged_continuation(tmp_path: Path):
+    root = tmp_path / "tmx_pdfs"
+    (root / "tmx").mkdir(parents=True)
+    fake_pdf = root / "tmx" / "Livre Test.pdf"
+    fake_pdf.write_bytes(b"%PDF-1.4\n")
+
+    units = [
+        er.TextUnit(
+            index=0, total=4, label="page 1",
+            text=(
+                "Recette A\nIngrédients\n200 g crème\n100 g fromage\n2 œufs\n"
+                "Préparation\nMettre dans le bol et mixer 20 sec / vitesse 5. Cuire 10 min / 100°C."
+            ),
+        ),
+        er.TextUnit(
+            index=1, total=4, label="page 2",
+            text=(
+                "Recette B\nIngrédients\n500 g courgettes\n300 g bouillon\n50 g beurre\n"
+                "Préparation\nMettre dans le bol et cuire 15 min / 100°C / vitesse 1. Mixer 30 sec / vitesse 8."
+            ),
+        ),
+        er.TextUnit(
+            index=2, total=4, label="page 3",
+            text=(
+                "Recette C\nIngrédients\n600 g poulet\n200 g champignons\n150 ml crème\n"
+                "Préparation\nFaire revenir le poulet 5 min / 120°C / sens inverse / vitesse cuillère."
+            ),
+        ),
+        er.TextUnit(
+            index=3, total=4, label="page 4",
+            text=(
+                "Ajouter ensuite les champignons et la crème dans le bol.\n"
+                "Cuire 15 min / 100°C / sens inverse / vitesse 1 et servir bien chaud."
+            ),
+        ),
+    ]
+
+    sent_excerpts: list[str] = []
+
+    def fake_extract(text, source_name, notebook_tag, model, base_url, timeout_sec):
+        sent_excerpts.append(text)
+        title = f"Recette {len(sent_excerpts)}"
+        return [
+            er.normalize_recipe(
+                {
+                    "title": title,
+                    "ingredients": [{"section": "Principal", "name": "Beurre", "qty": 50, "unit": "g"}],
+                    "steps": [{"instruction": "Cuire 10 min / 100°C / vitesse 1.", "timeSec": 600, "temp": "100°C", "speed": "1", "reverse": False}],
+                },
+                source=source_name,
+                notebook_tag=notebook_tag,
+            )
+        ]
+
+    with (
+        patch("extract_recipes.select_ollama_model", return_value="llama3.1:8b"),
+        patch("extract_recipes.extract_pdf_units", return_value=units),
+        patch("extract_recipes.call_ollama_extract", side_effect=fake_extract),
+    ):
+        rc = er.run_pipeline([
+            "--root", str(root),
+            "--recipes", str(tmp_path / "recipes.json"),
+            "--checkpoint", str(tmp_path / "ckpt.json"),
+            "--ocr-log", str(tmp_path / "ocr.log"),
+            "--no-ocr",
+            "--include-duplicates",
+        ])
+
+    assert rc == 0
+    # Exactly 3 Ollama calls: Page 1 alone, Page 2 alone, Page 3+4 merged (Page 4 not sent standalone)
+    assert len(sent_excerpts) == 3
+    assert "Recette A" in sent_excerpts[0] and "Recette B" not in sent_excerpts[0]
+    assert "Recette B" in sent_excerpts[1] and "Recette C" not in sent_excerpts[1]
+    assert "Recette C" in sent_excerpts[2] and "Ajouter ensuite les champignons" in sent_excerpts[2]

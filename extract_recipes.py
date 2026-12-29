@@ -927,6 +927,64 @@ def is_likely_recipe_text(text: str) -> bool:
     return len(matches) >= 2
 
 
+_INGREDIENTS_HEADER_RE = re.compile(r"(?:^|\n)\s*(?:ingr[eé]dients?|ingredients|ingredientes)\b", re.IGNORECASE)
+_INGREDIENT_LINE_RE = re.compile(
+    r"^\s*(?:[-•*·]\s*)?(?:\d+(?:[.,/]\d+)?|\d+\s*/\s*\d+)\s*"
+    r"(?:g|kg|mg|ml|cl|dl|l|c\.?\s*[àa]\s*(?:soupe|caf[eé]|s|c)|cuill[eè]res?|pinc[eé]es?|tranches?|"
+    r"gousses?|œufs?|oeufs?|oz|cups?|tbsp|tsp|lbs?|bo[iî]tes?|sachets?|paquets?|brins?|feuilles?|morceaux?|de\b|d['’])",
+    re.IGNORECASE,
+)
+_PREP_HEADER_RE = re.compile(
+    r"(?:^|\n)\s*(?:pr[eé]paration|r[eé]alisation|instructions?|directions?|[eé]tapes?|preparaci[oó]n)\b",
+    re.IGNORECASE,
+)
+_COOKING_STEP_CUE_RE = re.compile(
+    r"\b(?:mettre|mettez|ajouter|ajoutez|rajouter|rajoutez|mixer|mixez|cuire|cuisson|enfourner|enfournez|"
+    r"verser|versez|programmer|programmez|vitesse|varoma|pr[eé]chauffer|pr[eé]chauffez|m[eé]langer|m[eé]langez|"
+    r"servir|servez|couper|coupez|[eé]mincer|fouetter|remettre|go[uû]ter|go[uû]tez|laisser|laissez|dorer|"
+    r"add|mix|cook|bake|stir|heat|serve|simmer|a[nñ]adir|programar|velocidad|temperatura|cocinar)\b",
+    re.IGNORECASE,
+)
+
+
+def _has_ingredients_block(text: str) -> bool:
+    if not text:
+        return False
+    if _INGREDIENTS_HEADER_RE.search(text):
+        return True
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    ing_lines = sum(1 for ln in lines if len(ln) <= 95 and _INGREDIENT_LINE_RE.match(ln))
+    return ing_lines >= 3
+
+
+def _has_preparation_block(text: str) -> bool:
+    if not text:
+        return False
+    cues = _COOKING_STEP_CUE_RE.findall(text)
+    if _PREP_HEADER_RE.search(text) and len(cues) >= 1:
+        return True
+    return len(cues) >= 2
+
+
+def should_pair_next_pdf_page(
+    current_text: str,
+    next_text: str,
+    max_combined_chars: int = 3200,
+) -> bool:
+    """Return True only when next_text looks like a genuine continuation of a recipe started on current_text."""
+    cur = (current_text or "").strip()
+    nxt = (next_text or "").strip()
+    if len(cur) < 30 or len(nxt) < 25:
+        return False
+    if len(cur) + len(nxt) > max_combined_chars:
+        return False
+    if not (is_likely_recipe_text(cur) or _has_ingredients_block(cur)):
+        return False
+    if _has_ingredients_block(nxt):
+        return False
+    return _has_preparation_block(nxt)
+
+
 class _HTMLTextExtractor(HTMLParser):
     _BLOCK_TAGS = {
         "p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6",
@@ -1540,6 +1598,7 @@ def run_pipeline(argv: list[str] | None = None) -> int:
 
             ocr_pages: list[int] = list(cp_entry.get("ocr_pages") or [])
             file_recipes = int(cp_entry.get("recipes_extracted", 0))
+            consumed_continuation_index: int | None = None
 
             all_epub_units: list[TextUnit] = []
             if sf.kind != "pdf":
@@ -1553,7 +1612,7 @@ def run_pipeline(argv: list[str] | None = None) -> int:
 
             def _process_batch(units_batch: list[TextUnit], process_count: int) -> bool:
                 """Process up to process_count items from units_batch. Returns False to stop file."""
-                nonlocal units_processed_total, recipes_added_total, consecutive_ollama_errors, ollama_aborted, file_recipes
+                nonlocal units_processed_total, recipes_added_total, consecutive_ollama_errors, ollama_aborted, file_recipes, consumed_continuation_index
                 total_units = units_batch[0].total
                 for pos in range(min(process_count, len(units_batch))):
                     unit = units_batch[pos]
@@ -1565,43 +1624,50 @@ def run_pipeline(argv: list[str] | None = None) -> int:
                     if unit.used_ocr and (unit.index + 1) not in ocr_pages:
                         ocr_pages.append(unit.index + 1)
 
-                    excerpt = unit.text
-                    # Only pair the next page when the current page is short (<1200 chars, likely a split recipe)
-                    # so dense multi-recipe pages don't double the LLM generation time.
-                    if sf.kind == "pdf" and 30 <= len(unit.text.strip()) < 1200 and pos + 1 < len(units_batch):
-                        nxt = units_batch[pos + 1]
-                        if nxt.text and len(excerpt) + len(nxt.text) <= 2800:
-                            excerpt = f"{excerpt}\n\n--- SUITE PAGE SUIVANTE ---\n\n{nxt.text}"
+                    if sf.kind == "pdf" and consumed_continuation_index == unit.index:
+                        consumed_continuation_index = None
+                        if args.verbose:
+                            print(f"  [{unit.label}/{total_units}] Ignoré (suite déjà fusionnée avec la page précédente)")
+                    else:
+                        excerpt = unit.text
+                        paired_next_index: int | None = None
+                        if sf.kind == "pdf" and pos + 1 < len(units_batch):
+                            nxt = units_batch[pos + 1]
+                            if should_pair_next_pdf_page(unit.text, nxt.text):
+                                excerpt = f"{excerpt}\n\n--- SUITE PAGE SUIVANTE ---\n\n{nxt.text}"
+                                paired_next_index = nxt.index
 
-                    if is_likely_recipe_text(excerpt):
-                        try:
-                            extracted = call_ollama_extract(
-                                text=excerpt,
-                                source_name=sf.source_name,
-                                notebook_tag=sf.notebook_tag,
-                                model=model,
-                                base_url=args.ollama_url,
-                                timeout_sec=args.timeout,
-                            )
-                            consecutive_ollama_errors = 0
-                            if extracted:
-                                added_here, dup_here = append_recipes_atomic(args.recipes, extracted)
-                                file_recipes += added_here
-                                recipes_added_total += added_here
-                                if args.verbose or added_here > 0:
-                                    titles = ", ".join(r["title"] for r in extracted[:3])
-                                    print(f"  [{unit.label}/{total_units}] +{added_here} recette(s) ({dup_here} doublon(s)) : {titles}")
-                        except OllamaParseError as exc:
-                            consecutive_ollama_errors = 0
-                            print(f"  [{unit.label}/{total_units}] JSON non exploitable ignoré : {exc}", file=sys.stderr)
-                        except Exception as exc:
-                            consecutive_ollama_errors += 1
-                            print(f"  [{unit.label}/{total_units}] Erreur Ollama : {exc}", file=sys.stderr)
-                            # Do NOT advance checkpoint past a failed transport unit; abort cleanly to prevent data loss
-                            ollama_aborted = True
-                            return False
-                    elif args.verbose:
-                        print(f"  [{unit.label}/{total_units}] Ignoré (hors recette)")
+                        if is_likely_recipe_text(excerpt):
+                            try:
+                                extracted = call_ollama_extract(
+                                    text=excerpt,
+                                    source_name=sf.source_name,
+                                    notebook_tag=sf.notebook_tag,
+                                    model=model,
+                                    base_url=args.ollama_url,
+                                    timeout_sec=args.timeout,
+                                )
+                                consecutive_ollama_errors = 0
+                                if paired_next_index is not None:
+                                    consumed_continuation_index = paired_next_index
+                                if extracted:
+                                    added_here, dup_here = append_recipes_atomic(args.recipes, extracted)
+                                    file_recipes += added_here
+                                    recipes_added_total += added_here
+                                    if args.verbose or added_here > 0:
+                                        titles = ", ".join(r["title"] for r in extracted[:3])
+                                        print(f"  [{unit.label}/{total_units}] +{added_here} recette(s) ({dup_here} doublon(s)) : {titles}")
+                            except OllamaParseError as exc:
+                                consecutive_ollama_errors = 0
+                                print(f"  [{unit.label}/{total_units}] JSON non exploitable ignoré : {exc}", file=sys.stderr)
+                            except Exception as exc:
+                                consecutive_ollama_errors += 1
+                                print(f"  [{unit.label}/{total_units}] Erreur Ollama : {exc}", file=sys.stderr)
+                                # Do NOT advance checkpoint past a failed transport unit; abort cleanly to prevent data loss
+                                ollama_aborted = True
+                                return False
+                        elif args.verbose:
+                            print(f"  [{unit.label}/{total_units}] Ignoré (hors recette)")
 
                     units_processed_total += 1
                     is_done = unit.index >= total_units - 1
