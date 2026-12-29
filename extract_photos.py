@@ -978,6 +978,7 @@ def run_photo_pipeline(argv: list[str] | None = None) -> int:
     parser.add_argument("--scan-bin", type=Path, default=repo_root / "scan_pdf_photos", help="Chemin du binaire Apple Vision scan_pdf_photos")
     parser.add_argument("--no-scanned", action="store_true", help="Désactiver la détection photo Apple Vision sur les PDF scannés")
     parser.add_argument("--source", choices=("all", "tmx", "keto"), default="all", help="Filtrer par bibliothèque")
+    parser.add_argument("--file", dest="file_filter", default=None, help="Filtrer par sous-chaîne dans le chemin relatif du livre")
     parser.add_argument("--max-width", type=int, default=640, help="Largeur max WebP en pixels (défaut: 640)")
     parser.add_argument("--quality", type=int, default=80, help="Qualité WebP (défaut: 80)")
     parser.add_argument("--min-score", type=float, default=0.48, help="Score minimal d'association (défaut: 0.48)")
@@ -995,8 +996,8 @@ def run_photo_pipeline(argv: list[str] | None = None) -> int:
         if src_key:
             by_source.setdefault(src_key, []).append(rec)
 
-    raw_files = er.discover_source_files(args.root, source_filter=args.source)
-    unique_files, _ = er.deduplicate_source_files(raw_files)
+    raw_files = er.discover_source_files(args.root, source_filter=args.source, name_filter=args.file_filter)
+    unique_files = raw_files if args.file_filter else er.deduplicate_source_files(raw_files)[0]
 
     checkpoint: dict[str, Any] = {}
     if args.checkpoint.is_file():

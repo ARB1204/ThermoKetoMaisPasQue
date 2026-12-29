@@ -444,3 +444,49 @@ def test_scan_pdf_photos_binary_exists_and_fails_cleanly_on_missing_file():
     assert scan_bin.is_file(), "Compiled scan_pdf_photos binary must exist"
     proc = subprocess.run([str(scan_bin), "/nonexistent/missing.pdf", "1", "/tmp"], capture_output=True, text=True, timeout=10)
     assert proc.returncode != 0
+
+
+def test_run_photo_pipeline_file_filter_targets_only_matching_book(tmp_path: Path):
+    root = tmp_path / "tmx_pdfs"
+    (root / "keto").mkdir(parents=True)
+    dish_png = _make_png(480, 320, (170, 90, 50))
+    for fname, title, img_name in (
+        ("Livre A.epub", "Omelette aux épinards", "a.png"),
+        ("Livre B.epub", "Saumon au beurre", "b.png"),
+    ):
+        with zipfile.ZipFile(root / "keto" / fname, "w") as zf:
+            zf.writestr(
+                "META-INF/container.xml",
+                '<?xml version="1.0"?><container><rootfiles><rootfile full-path="OEBPS/content.opf"/></rootfiles></container>',
+            )
+            zf.writestr(
+                "OEBPS/content.opf",
+                '<package><manifest><item id="c1" href="ch1.xhtml" media-type="application/xhtml+xml"/></manifest>'
+                '<spine><itemref idref="c1"/></spine></package>',
+            )
+            zf.writestr(
+                "OEBPS/ch1.xhtml",
+                f'<html><body><h2>{title}</h2><img src="images/{img_name}"/><p>Ingrédients : 3 œufs, 100 g beurre.</p></body></html>',
+            )
+            zf.writestr(f"OEBPS/images/{img_name}", dish_png)
+
+    recipes_path = tmp_path / "recipes.json"
+    recipes_path.write_text(
+        json.dumps([
+            {"id": "omelette-aux-epinards", "title": "Omelette aux épinards", "source": "Livre A", "ingredients": [{"name": "Œufs"}]},
+            {"id": "saumon-au-beurre", "title": "Saumon au beurre", "source": "Livre B", "ingredients": [{"name": "Saumon"}]},
+        ], ensure_ascii=False),
+        encoding="utf-8",
+    )
+    photos_dir = tmp_path / "photos"
+
+    rc = ep.run_photo_pipeline([
+        "--root", str(root),
+        "--recipes", str(recipes_path),
+        "--photos-dir", str(photos_dir),
+        "--file", "keto/Livre A.epub",
+    ])
+    assert rc == 0
+    manifest = json.loads((photos_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert "omelette-aux-epinards" in manifest
+    assert "saumon-au-beurre" not in manifest

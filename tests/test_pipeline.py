@@ -440,3 +440,84 @@ def test_pipeline_skips_unparseable_unit_without_aborting_whole_run(tmp_path: Pa
     assert calls["n"] == 2
     saved = er.load_recipes(recipes_db)
     assert len(saved) == 1 and saved[0]["id"] == "recette-1"
+
+
+def test_pipeline_triggers_extract_photos_only_when_book_completes(tmp_path: Path):
+    pdfs_root = tmp_path / "tmx_pdfs"
+    epub = pdfs_root / "keto" / "AutoPhotoBook.epub"
+    chapters = [
+        (
+            f"Plat {i}",
+            f"Ingrédients (4 personnes) : 300 g de poulet, 50 g de beurre, 100 ml de crème fraîche entière. "
+            f"Préparation : 10 min. Cuisson : 15 min / 100°C / vitesse 1. Étape détaillée {i}.",
+        )
+        for i in range(2)
+    ]
+    _make_test_epub(epub, chapters)
+
+    recipes_db = tmp_path / "recipes.json"
+    checkpoint = tmp_path / "cp.json"
+    ocr_log = tmp_path / "needs_ocr.log"
+
+    def fake_extract(text, source_name, notebook_tag, model, base_url, **kwargs):
+        return [
+            er.normalize_recipe(
+                {
+                    "title": f"Recette {len(text)}",
+                    "ingredients": [{"section": "Principal", "name": "Poulet", "qty": 300, "unit": "g"}],
+                    "steps": [{"instruction": "Cuire", "timeSec": 900, "temp": "100°C", "speed": "1", "reverse": False}],
+                },
+                source=source_name,
+                notebook_tag=notebook_tag,
+            )
+        ]
+
+    # Run 1: stop mid-book (--max-units 1) -> must NOT trigger photo extraction yet
+    with (
+        patch("extract_recipes.select_ollama_model", return_value="llama3.1:8b"),
+        patch("extract_recipes.call_ollama_extract", side_effect=fake_extract),
+        patch("extract_recipes.run_photos_for_book") as mock_photos,
+    ):
+        rc1 = er.run_pipeline([
+            "--root", str(pdfs_root),
+            "--recipes", str(recipes_db),
+            "--checkpoint", str(checkpoint),
+            "--ocr-log", str(ocr_log),
+            "--max-units", "1",
+        ])
+    assert rc1 == 0
+    assert mock_photos.call_count == 0
+
+    # Run 2: finish the book -> MUST trigger run_photos_for_book exactly once for this book
+    with (
+        patch("extract_recipes.select_ollama_model", return_value="llama3.1:8b"),
+        patch("extract_recipes.call_ollama_extract", side_effect=fake_extract),
+        patch("extract_recipes.run_photos_for_book") as mock_photos,
+    ):
+        rc2 = er.run_pipeline([
+            "--root", str(pdfs_root),
+            "--recipes", str(recipes_db),
+            "--checkpoint", str(checkpoint),
+            "--ocr-log", str(ocr_log),
+        ])
+    assert rc2 == 0
+    assert mock_photos.call_count == 1
+    called_sf = mock_photos.call_args.args[0]
+    assert called_sf.rel_path == "keto/AutoPhotoBook.epub"
+
+    # Run 3: --reprocess with --no-photos -> must NOT trigger photo extraction
+    with (
+        patch("extract_recipes.select_ollama_model", return_value="llama3.1:8b"),
+        patch("extract_recipes.call_ollama_extract", side_effect=fake_extract),
+        patch("extract_recipes.run_photos_for_book") as mock_photos,
+    ):
+        rc3 = er.run_pipeline([
+            "--root", str(pdfs_root),
+            "--recipes", str(recipes_db),
+            "--checkpoint", str(checkpoint),
+            "--ocr-log", str(ocr_log),
+            "--reprocess",
+            "--no-photos",
+        ])
+    assert rc3 == 0
+    assert mock_photos.call_count == 0

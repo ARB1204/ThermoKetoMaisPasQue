@@ -1542,11 +1542,49 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--ollama-url", default=DEFAULT_OLLAMA_URL, help="URL du serveur Ollama local")
     parser.add_argument("--timeout", type=int, default=240, help="Timeout en secondes par appel Ollama (défaut: 240)")
     parser.add_argument("--no-ocr", action="store_true", help="Désactiver l'OCR natif (journalise seulement dans needs_ocr.log)")
+    parser.add_argument("--no-photos", action="store_true", help="Désactiver l'extraction photo automatique à la fin de chaque livre")
+    parser.add_argument("--photos-dir", type=Path, default=repo_root / "photos", help="Dossier de sortie des photos de recettes")
     parser.add_argument("--include-duplicates", action="store_true", help="Inclure les éditions/scans en doublon (par défaut automatiquement ignorés)")
     parser.add_argument("--reprocess", action="store_true", help="Retraiter les fichiers déjà marqués completed (en gardant l'append-only)")
     parser.add_argument("--dry-run", action="store_true", help="Lister et analyser les sources sans appeler Ollama ni modifier les fichiers")
     parser.add_argument("--verbose", action="store_true", help="Afficher le détail page par page")
     return parser
+
+
+def run_photos_for_book(
+    sf: SourceFile,
+    root_dir: Path,
+    recipes_path: Path,
+    checkpoint_path: Path,
+    photos_dir: Path,
+) -> bool:
+    """Invoke extract_photos.py for a single just-completed book without ever failing recipe extraction."""
+    script_path = Path(__file__).resolve().parent / "extract_photos.py"
+    if not script_path.is_file() or not recipes_path.is_file():
+        return False
+    cmd = [
+        sys.executable,
+        str(script_path),
+        "--root", str(root_dir),
+        "--recipes", str(recipes_path),
+        "--checkpoint", str(checkpoint_path),
+        "--photos-dir", str(photos_dir),
+        "--file", sf.rel_path,
+    ]
+    print(f"[ThermoKeto] Extraction automatique des photos pour {sf.rel_path}...")
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+        if proc.stdout.strip():
+            for line in proc.stdout.strip().splitlines():
+                print(f"  {line}")
+        if proc.returncode != 0:
+            err = (proc.stderr or f"exit {proc.returncode}").strip()
+            print(f"[ThermoKeto] Avertissement extract_photos.py ({sf.rel_path}) : {err}", file=sys.stderr)
+            return False
+        return True
+    except Exception as exc:
+        print(f"[ThermoKeto] Avertissement extract_photos.py ({sf.rel_path}) : {exc}", file=sys.stderr)
+        return False
 
 
 def run_pipeline(argv: list[str] | None = None) -> int:
@@ -1771,6 +1809,16 @@ def run_pipeline(argv: list[str] | None = None) -> int:
                 for batch, count in unit_batches:
                     if not _process_batch(batch, count):
                         break
+
+            final_cp = checkpoint.get(sf.rel_path) or {}
+            if (
+                not args.no_photos
+                and not stop_requested
+                and not ollama_aborted
+                and final_cp.get("status") == "completed"
+                and int(final_cp.get("recipes_extracted", 0)) > 0
+            ):
+                run_photos_for_book(sf, args.root, args.recipes, args.checkpoint, args.photos_dir)
     finally:
         signal.signal(signal.SIGINT, prev_sigint)
         signal.signal(signal.SIGTERM, prev_sigterm)
