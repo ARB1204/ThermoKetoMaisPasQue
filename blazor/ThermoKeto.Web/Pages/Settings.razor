@@ -64,7 +64,7 @@
                         <li>Créez un projet gratuit sur <strong>console.cloud.google.com</strong> et activez <strong>Google Drive API</strong>.</li>
                         <li>Dans <em>Écran de consentement OAuth</em> (mode Test), ajoutez votre adresse Gmail comme utilisateur test.</li>
                         <li>Créez un identifiant OAuth <strong>Application Web</strong> avec <em>Origines JavaScript autorisées</em> ET <em>URI de redirection autorisés</em> (requis pour le mode PWA « Écran d'accueil » sur iPhone) pointant vers l'URL de l'app (ex. <code>https://ARB1204.github.io/ThermoKeto/</code> et <code>http://localhost:5088</code>).</li>
-                        <li>Créez un second identifiant OAuth <strong>Application de bureau</strong> dans le <strong>même projet Google Cloud</strong> pour le script Mac <code>sync_google_drive.py</code>.</li>
+                        <li>Créez un second identifiant OAuth <strong>Application de bureau</strong> dans le <strong>même projet Google Cloud</strong> pour le pipeline PowerShell Mac (<code>pipeline/Invoke-ThermoKetoPipeline.ps1 -AuthDrive</code>).</li>
                     </ol>
                 </details>
             </RadzenStack>
@@ -118,31 +118,23 @@
             }
         </div>
 
-        <!-- 4. Apparence & Maintenance -->
+        <!-- 4. Cache local -->
         <div class="tk-step-card">
-            <h2 style="margin: 0 0 0.65rem; font-size: 1.15rem;">Apparence &amp; Cache local</h2>
-            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="0.75rem">
-                <RadzenSelectBar TValue="string" Value="@_theme" ValueChanged="ChangeThemeAsync">
-                    <Items>
-                        <RadzenSelectBarItem Text="Auto" Value="@("auto")" />
-                        <RadzenSelectBarItem Text="Clair" Value="@("light")" />
-                        <RadzenSelectBarItem Text="Sombre" Value="@("dark")" />
-                    </Items>
-                </RadzenSelectBar>
-
-                <RadzenButton Text="Vider le cache local"
-                              Icon="delete_forever"
-                              ButtonStyle="ButtonStyle.Danger"
-                              Variant="Variant.Flat"
-                              Click="ResetCacheAsync" />
-            </RadzenStack>
+            <h2 style="margin: 0 0 0.65rem; font-size: 1.15rem;">Cache local</h2>
+            <p style="margin: 0 0 0.75rem; font-size: 0.9rem; color: var(--tk-text-secondary);">
+                Réinitialise les recettes, photos et réglages mis en cache dans IndexedDB sur cet appareil (sans supprimer vos données sur Google Drive).
+            </p>
+            <RadzenButton Text="Vider le cache local"
+                          Icon="delete_forever"
+                          ButtonStyle="ButtonStyle.Danger"
+                          Variant="Variant.Flat"
+                          Click="ResetCacheAsync" />
         </div>
     </RadzenStack>
 </div>
 
 @code {
     private string _clientId = string.Empty;
-    private string _theme = "auto";
     private string? _importMessage;
     private bool _isPrefetching;
     private PhotoPrefetchProgress? _prefetchProgress;
@@ -153,7 +145,6 @@
         Sync.OnStatusChanged += HandleChanged;
         await State.InitializeAsync();
         _clientId = await Auth.GetClientIdAsync() ?? string.Empty;
-        _theme = await Bridge.GetThemeAsync();
     }
 
     private async Task SaveClientIdAsync()
@@ -237,12 +228,6 @@
     {
         var json = RecipeJsonExchangeService.SerializeRecipes(State.Recipes);
         await Bridge.DownloadTextFileAsync("thermoketo_recipes.json", json);
-    }
-
-    private async Task ChangeThemeAsync(string theme)
-    {
-        _theme = theme;
-        await Bridge.SetThemeAsync(theme);
     }
 
     private async Task ResetCacheAsync()

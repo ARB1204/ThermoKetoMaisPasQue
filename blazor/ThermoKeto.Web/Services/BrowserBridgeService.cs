@@ -69,6 +69,9 @@ public class BrowserBridgeService(IJSRuntime js)
     public virtual Task<string> GetThemeAsync() =>
         InvokeOrDefaultAsync("ThermoKetoBridge.getTheme", "auto");
 
+    public virtual Task<bool> IsDarkThemeActiveAsync() =>
+        InvokeOrDefaultAsync("ThermoKetoBridge.isDarkThemeActive", false);
+
     public virtual Task SetThemeAsync(string theme) =>
         InvokeVoidSafeAsync("ThermoKetoBridge.setTheme", theme);
 

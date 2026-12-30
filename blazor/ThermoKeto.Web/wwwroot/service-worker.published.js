@@ -1,7 +1,7 @@
 /* ThermoKeto Blazor PWA Service Worker — Network-First (strict ES2019) */
 self.importScripts("./service-worker-assets.js");
 
-var CACHE_NAME = "thermoketo-blazor-v5";
+var CACHE_NAME = "thermoketo-blazor-v6";
 var EXCLUDED_HOSTS = [
   "googleapis.com",
   "accounts.google.com",

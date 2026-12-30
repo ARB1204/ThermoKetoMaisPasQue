@@ -128,6 +128,23 @@ public sealed class CatalogComponentsTests : BunitContext
     }
 
     [Fact]
+    public async Task MainLayout_HeaderHasThemeToggleIconAndSwitchesLightDark()
+    {
+        JSInterop.Setup<bool>("ThermoKetoBridge.isDarkThemeActive").SetResult(false);
+        await _state.InitializeAsync();
+
+        var cut = Render<MainLayout>();
+        var btn = cut.Find(".tk-header-actions [data-testid='theme-toggle']");
+        Assert.Contains("dark_mode", btn.InnerHtml);
+
+        await cut.InvokeAsync(() => btn.Click());
+
+        var updatedBtn = cut.Find(".tk-header-actions [data-testid='theme-toggle']");
+        Assert.Contains("light_mode", updatedBtn.InnerHtml);
+        JSInterop.VerifyInvoke("ThermoKetoBridge.setTheme", calledTimes: 1);
+    }
+
+    [Fact]
     public async Task Home_UsesIncrementalLoadMoreWithoutPageButtons()
     {
         var many = Enumerable.Range(1, 60)

@@ -114,6 +114,7 @@ public sealed class InteractivePagesTests : BunitContext
         Assert.Contains("Google Drive", cut.Markup);
         Assert.Contains("Exporter en JSON", cut.Markup);
         Assert.Contains("Télécharger toutes les photos", cut.Markup);
+        Assert.DoesNotContain("Apparence", cut.Markup);
 
         cut.Find("[data-testid='google-client-id'] input").Change("123456-test.apps.googleusercontent.com");
         await cut.InvokeAsync(() => cut.Find("[data-testid='save-client-id']").Click());

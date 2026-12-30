@@ -267,6 +267,13 @@
       return localStorage.getItem("tk_theme") || "auto";
     },
 
+    isDarkThemeActive: function () {
+      var val = localStorage.getItem("tk_theme") || "auto";
+      if (val === "dark") { return true; }
+      if (val === "light") { return false; }
+      return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    },
+
     setTheme: function (theme) {
       var val = theme === "light" || theme === "dark" ? theme : "auto";
       localStorage.setItem("tk_theme", val);

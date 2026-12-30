@@ -3,6 +3,7 @@
 @inject RecipeStateService State
 @inject IGoogleAuthService Auth
 @inject GoogleDriveSyncService Sync
+@inject BrowserBridgeService Bridge
 @inject NavigationManager Navigation
 
 <RadzenComponents />
@@ -29,6 +30,15 @@
                 <RadzenButton Variant="Variant.Flat"
                               Size="ButtonSize.Small"
                               ButtonStyle="ButtonStyle.Light"
+                              Icon="@(_isDark ? "light_mode" : "dark_mode")"
+                              Click="ToggleThemeAsync"
+                              data-testid="theme-toggle"
+                              title="@(_isDark ? "Passer en mode clair" : "Passer en mode sombre")"
+                              aria-label="@(_isDark ? "Passer en mode clair" : "Passer en mode sombre")" />
+
+                <RadzenButton Variant="Variant.Flat"
+                              Size="ButtonSize.Small"
+                              ButtonStyle="ButtonStyle.Light"
                               Icon="settings"
                               Click="@(() => Navigation.NavigateTo("parametres"))"
                               title="Paramètres & Google Drive" />
@@ -45,6 +55,8 @@
 </RadzenLayout>
 
 @code {
+    private bool _isDark;
+
     private string ShoppingButtonText => State.UncheckedShoppingCount > 0
         ? $"Courses ({State.UncheckedShoppingCount})"
         : "Courses";
@@ -52,6 +64,7 @@
     protected override async Task OnInitializedAsync()
     {
         State.OnChange += HandleStateChanged;
+        _isDark = await Bridge.IsDarkThemeActiveAsync();
         await State.InitializeAsync();
         await Auth.InitializeAsync();
 
@@ -59,6 +72,12 @@
         {
             _ = Sync.SyncAsync(interactive: false);
         }
+    }
+
+    private async Task ToggleThemeAsync()
+    {
+        _isDark = !_isDark;
+        await Bridge.SetThemeAsync(_isDark ? "dark" : "light");
     }
 
     private void HandleStateChanged() => InvokeAsync(StateHasChanged);
