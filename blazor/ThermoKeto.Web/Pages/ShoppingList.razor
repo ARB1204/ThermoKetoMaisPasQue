@@ -1,0 +1,155 @@
+@page "/courses"
+@implements IDisposable
+@inject RecipeStateService State
+@inject GoogleDriveSyncService Sync
+@inject NavigationManager Navigation
+
+<PageTitle>Liste de courses — ThermoKeto</PageTitle>
+
+<div style="max-width: 760px; margin: 0 auto;">
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="0.5rem" Style="margin-bottom: 1rem;">
+        <h1 style="margin: 0; font-size: 1.55rem;">Liste de courses</h1>
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.45rem">
+            <RadzenButton Text="Vider les cochés"
+                          Icon="cleaning_services"
+                          ButtonStyle="ButtonStyle.Light"
+                          Size="ButtonSize.Small"
+                          data-testid="shop-clear-checked"
+                          Disabled="@(!State.ShoppingItems.Any(i => i.IsChecked))"
+                          Click="ClearCheckedAsync" />
+            <RadzenButton Text="Tout vider"
+                          Icon="delete_sweep"
+                          ButtonStyle="ButtonStyle.Danger"
+                          Variant="Variant.Flat"
+                          Size="ButtonSize.Small"
+                          Disabled="@(State.ShoppingItems.Count == 0)"
+                          Click="ClearAllAsync" />
+        </RadzenStack>
+    </RadzenStack>
+
+    <div class="tk-step-card" style="margin-bottom: 1rem;">
+        <RadzenRow Gap="0.5rem" AlignItems="AlignItems.End">
+            <RadzenColumn Size="12" SizeMD="6">
+                <div data-testid="shop-name">
+                    <RadzenLabel Text="Article" Style="display: block; font-size: 0.82rem; margin-bottom: 0.2rem;" />
+                    <RadzenTextBox @bind-Value="_newName" Placeholder="Ex. Crème fraîche entière" Style="width: 100%;" />
+                </div>
+            </RadzenColumn>
+            <RadzenColumn Size="5" SizeMD="2">
+                <RadzenLabel Text="Qté" Style="display: block; font-size: 0.82rem; margin-bottom: 0.2rem;" />
+                <RadzenNumeric TValue="double" @bind-Value="_newQty" Min="0" Style="width: 100%;" />
+            </RadzenColumn>
+            <RadzenColumn Size="5" SizeMD="2">
+                <RadzenLabel Text="Unité" Style="display: block; font-size: 0.82rem; margin-bottom: 0.2rem;" />
+                <RadzenTextBox @bind-Value="_newUnit" Placeholder="g, ml…" Style="width: 100%;" />
+            </RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="2">
+                <RadzenButton Text="Ajouter"
+                              Icon="add"
+                              ButtonStyle="ButtonStyle.Primary"
+                              Style="width: 100%;"
+                              data-testid="shop-add"
+                              Click="AddManualAsync" />
+            </RadzenColumn>
+        </RadzenRow>
+    </div>
+
+    @if (State.ShoppingItems.Count == 0)
+    {
+        <div class="tk-empty-state">
+            <RadzenIcon Icon="shopping_basket" Style="font-size: 2.5rem; color: var(--tk-text-secondary);" />
+            <p style="margin: 0; color: var(--tk-text-secondary);">
+                Votre liste de courses est vide. Ajoutez des ingrédients depuis une fiche recette ou ci-dessus.
+            </p>
+            <RadzenButton Text="Parcourir les recettes" Icon="menu_book" ButtonStyle="ButtonStyle.Primary" Click="@(() => Navigation.NavigateTo("./"))" />
+        </div>
+    }
+    else
+    {
+        <RadzenStack Gap="0.45rem">
+            @foreach (var item in State.ShoppingItems)
+            {
+                <div @key="item.Id" class="tk-step-card" style="padding: 0.7rem 0.9rem; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; opacity: @(item.IsChecked ? "0.55" : "1");">
+                    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.65rem">
+                        <RadzenCheckBox TValue="bool" Value="@item.IsChecked" ValueChanged="@(_ => ToggleAsync(item.Id))" />
+                        <div>
+                            <div style="font-weight: 550; text-decoration: @(item.IsChecked ? "line-through" : "none");">
+                                @item.Name
+                                @if (item.Qty > 0 || !string.IsNullOrWhiteSpace(item.Unit))
+                                {
+                                    <span style="color: var(--tk-accent); margin-left: 0.35rem;">
+                                        @ServingsScaler.FormatQuantity(item.Qty) @item.Unit
+                                    </span>
+                                }
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(item.RecipeTitle))
+                            {
+                                <div style="font-size: 0.78rem; color: var(--tk-text-secondary);">
+                                    Pour : @item.RecipeTitle
+                                </div>
+                            }
+                        </div>
+                    </RadzenStack>
+                    <RadzenButton Icon="close" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.ExtraSmall" Click="@(() => RemoveAsync(item.Id))" />
+                </div>
+            }
+        </RadzenStack>
+    }
+</div>
+
+@code {
+    private string _newName = string.Empty;
+    private double _newQty;
+    private string _newUnit = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        State.OnChange += HandleChanged;
+        await State.InitializeAsync();
+    }
+
+    private async Task AddManualAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_newName))
+        {
+            return;
+        }
+
+        await State.AddManualShoppingItemAsync(_newName, _newQty, _newUnit);
+        _newName = string.Empty;
+        _newQty = 0;
+        _newUnit = string.Empty;
+        _ = Sync.PushPendingChangesAsync();
+    }
+
+    private async Task ToggleAsync(string id)
+    {
+        await State.ToggleShoppingItemAsync(id);
+        _ = Sync.PushPendingChangesAsync();
+    }
+
+    private async Task RemoveAsync(string id)
+    {
+        await State.RemoveShoppingItemAsync(id);
+        _ = Sync.PushPendingChangesAsync();
+    }
+
+    private async Task ClearCheckedAsync()
+    {
+        await State.ClearCheckedShoppingItemsAsync();
+        _ = Sync.PushPendingChangesAsync();
+    }
+
+    private async Task ClearAllAsync()
+    {
+        await State.ClearAllShoppingItemsAsync();
+        _ = Sync.PushPendingChangesAsync();
+    }
+
+    private void HandleChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        State.OnChange -= HandleChanged;
+    }
+}

@@ -1,0 +1,176 @@
+@implements IDisposable
+@inject BrowserBridgeService Bridge
+@inject DialogService Dialogs
+
+<RadzenStack Gap="1rem">
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="0.5rem">
+        <span style="font-weight: 600; color: var(--tk-text-secondary);">
+            Étape @(_stepIndex + 1) / @Steps.Count
+        </span>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.45rem">
+            <RadzenLabel Text="Garder l'écran allumé" Component="swWake" Style="font-size: 0.85rem;" />
+            <RadzenSwitch Name="swWake" Value="@_wakeLockOn" ValueChanged="ToggleWakeLockAsync" />
+        </RadzenStack>
+    </RadzenStack>
+
+    <RadzenProgressBar Value="@ProgressPercent" ShowValue="false" Style="height: 8px;" />
+
+    @if (CurrentStep is not null)
+    {
+        <div class="tk-step-card" style="padding: 1.35rem;">
+            <p style="font-size: 1.18rem; line-height: 1.55; margin: 0;">
+                @CurrentStep.Instruction
+            </p>
+
+            @if (HasTm6Settings(CurrentStep))
+            {
+                <div class="tk-tm6-pills" style="margin-top: 0.9rem;">
+                    @if (CurrentStep.TimeSec > 0)
+                    {
+                        <span class="tk-badge tk-badge-accent">⏱ @ServingsScaler.FormatDuration(CurrentStep.TimeSec)</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(CurrentStep.Temp))
+                    {
+                        <span class="tk-badge tk-badge-varoma">🌡 @CurrentStep.Temp</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(CurrentStep.Speed))
+                    {
+                        <span class="tk-badge tk-badge-keto">⚙️ Vit. @CurrentStep.Speed</span>
+                    }
+                    @if (CurrentStep.Reverse)
+                    {
+                        <span class="tk-badge tk-badge-accent">↺ Sens inverse</span>
+                    }
+                </div>
+            }
+        </div>
+
+        @if (_timer.TotalSeconds > 0 || CurrentStep.TimeSec > 0)
+        {
+            <div style="text-align: center; padding: 1rem; background: var(--tk-grouped); border-radius: 14px;">
+                <div class="tk-timer-display">
+                    @ServingsScaler.FormatDuration(_timer.RemainingSeconds)
+                </div>
+
+                @if (_timer.IsCompleted)
+                {
+                    <div style="color: var(--tk-keto); font-weight: 600; margin-bottom: 0.5rem;">
+                        Minuteur terminé !
+                    </div>
+                }
+
+                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Center" Wrap="FlexWrap.Wrap" Gap="0.5rem" Style="margin-top: 0.65rem;">
+                    @if (_timer.IsRunning)
+                    {
+                        <RadzenButton Text="Pause" Icon="pause" ButtonStyle="ButtonStyle.Warning" Click="@(() => _timer.Pause())" />
+                    }
+                    else
+                    {
+                        <RadzenButton Text="Démarrer" Icon="play_arrow" ButtonStyle="ButtonStyle.Primary" Click="StartTimerAsync" />
+                    }
+                    <RadzenButton Text="+30 s" Icon="more_time" ButtonStyle="ButtonStyle.Light" Click="@(() => _timer.AddSeconds(30))" />
+                    <RadzenButton Text="Réinitialiser" Icon="replay" ButtonStyle="ButtonStyle.Light" Click="@(() => _timer.Reset())" />
+                </RadzenStack>
+            </div>
+        }
+    }
+
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Style="margin-top: 0.5rem;">
+        <RadzenButton Text="Précédente"
+                      Icon="chevron_left"
+                      ButtonStyle="ButtonStyle.Light"
+                      Disabled="@(_stepIndex <= 0)"
+                      Click="PreviousStep" />
+
+        @if (_stepIndex < Steps.Count - 1)
+        {
+            <RadzenButton Text="Étape suivante"
+                          Icon="chevron_right"
+                          ButtonStyle="ButtonStyle.Primary"
+                          Click="NextStep" />
+        }
+        else
+        {
+            <RadzenButton Text="Terminer la cuisson"
+                          Icon="check"
+                          ButtonStyle="ButtonStyle.Success"
+                          Click="@(() => Dialogs.Close())" />
+        }
+    </RadzenStack>
+</RadzenStack>
+
+@code {
+    [Parameter, EditorRequired] public Recipe Recipe { get; set; } = default!;
+
+    private readonly CookingTimerService _timer = new(useBackgroundLoop: true);
+    private int _stepIndex;
+    private bool _wakeLockOn = true;
+
+    private IReadOnlyList<RecipeStep> Steps => Recipe.Steps;
+    private RecipeStep? CurrentStep => _stepIndex >= 0 && _stepIndex < Steps.Count ? Steps[_stepIndex] : null;
+    private double ProgressPercent => Steps.Count == 0 ? 100 : (_stepIndex + 1) * 100.0 / Steps.Count;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _timer.OnTick += HandleTimerTick;
+        _timer.OnCompleted += HandleTimerCompleted;
+        LoadCurrentStepTimer();
+        _wakeLockOn = await Bridge.SetWakeLockAsync(true);
+    }
+
+    private void LoadCurrentStepTimer()
+    {
+        _timer.Load(CurrentStep?.TimeSec ?? 0);
+    }
+
+    private async Task StartTimerAsync()
+    {
+        await Bridge.UnlockAudioAsync();
+        _timer.Start();
+    }
+
+    private void PreviousStep()
+    {
+        if (_stepIndex > 0)
+        {
+            _stepIndex--;
+            LoadCurrentStepTimer();
+        }
+    }
+
+    private void NextStep()
+    {
+        if (_stepIndex < Steps.Count - 1)
+        {
+            _stepIndex++;
+            LoadCurrentStepTimer();
+        }
+    }
+
+    private async Task ToggleWakeLockAsync(bool enabled)
+    {
+        _wakeLockOn = await Bridge.SetWakeLockAsync(enabled);
+    }
+
+    private void HandleTimerTick() => InvokeAsync(StateHasChanged);
+
+    private void HandleTimerCompleted() => InvokeAsync(async () =>
+    {
+        await Bridge.PlayTimerChimeAsync();
+        StateHasChanged();
+    });
+
+    private static bool HasTm6Settings(RecipeStep step) =>
+        step.TimeSec > 0
+        || !string.IsNullOrWhiteSpace(step.Temp)
+        || !string.IsNullOrWhiteSpace(step.Speed)
+        || step.Reverse;
+
+    public void Dispose()
+    {
+        _timer.OnTick -= HandleTimerTick;
+        _timer.OnCompleted -= HandleTimerCompleted;
+        _timer.Dispose();
+        _ = Bridge.SetWakeLockAsync(false);
+    }
+}

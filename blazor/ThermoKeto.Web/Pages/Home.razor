@@ -4,6 +4,8 @@
 @inject PhotoCacheService PhotoCache
 @inject GoogleDriveSyncService Sync
 @inject IGoogleAuthService Auth
+@inject DialogService Dialogs
+@inject NotificationService Notifications
 @inject NavigationManager Navigation
 
 <PageTitle>ThermoKeto — Catalogue</PageTitle>
@@ -155,7 +157,21 @@
 
     private void OpenRecipe(string id) => Navigation.NavigateTo($"recette/{Uri.EscapeDataString(id)}");
 
-    private void HandleNewRecipe() => Navigation.NavigateTo("recette/nouvelle");
+    private async Task HandleNewRecipe()
+    {
+        var result = await Dialogs.OpenAsync<RecipeEditorDialog>(
+            "Nouvelle recette",
+            new Dictionary<string, object?>(),
+            new DialogOptions { Width = "min(96vw, 760px)", Resizable = true });
+
+        if (result is RecipeEditorResult created)
+        {
+            var saved = await State.UpsertRecipeAsync(created.Recipe, created.NewPhoto);
+            Notifications.Notify(NotificationSeverity.Success, "Recette créée", $"« {saved.Title} » a été ajoutée.");
+            _ = Sync.PushPendingChangesAsync();
+            Navigation.NavigateTo($"recette/{Uri.EscapeDataString(saved.Id)}");
+        }
+    }
 
     private async Task ToggleFavoriteAsync(string id)
     {

@@ -1,0 +1,263 @@
+@page "/parametres"
+@implements IDisposable
+@inject IGoogleAuthService Auth
+@inject GoogleDriveSyncService Sync
+@inject PhotoCacheService PhotoCache
+@inject RecipeStateService State
+@inject BrowserBridgeService Bridge
+@inject DialogService Dialogs
+@inject NotificationService Notifications
+
+<PageTitle>Paramètres &amp; Google Drive — ThermoKeto</PageTitle>
+
+<div style="max-width: 820px; margin: 0 auto;">
+    <h1 style="margin: 0 0 1.15rem; font-size: 1.55rem;">Paramètres &amp; Synchronisation</h1>
+
+    <RadzenStack Gap="1.15rem">
+        <!-- 1. Google Drive -->
+        <div class="tk-step-card">
+            <h2 style="margin: 0 0 0.6rem; font-size: 1.15rem;">Synchronisation Google Drive</h2>
+            <p style="margin: 0 0 0.85rem; font-size: 0.9rem; color: var(--tk-text-secondary);">
+                Vos recettes, photos, favoris et liste de courses vivent dans votre dossier privé <code>ThermoKeto/</code> sur Google Drive, avec copie locale complète dans IndexedDB pour le hors-ligne.
+            </p>
+
+            <RadzenStack Gap="0.65rem">
+                <div data-testid="google-client-id">
+                    <RadzenLabel Text="Client ID OAuth 2.0 (Application Web — Google Cloud Console)" Style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;" />
+                    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Wrap="FlexWrap.Wrap">
+                        <RadzenTextBox @bind-Value="_clientId" Placeholder="1234567890-xxxx.apps.googleusercontent.com" Style="flex: 1; min-width: 240px;" />
+                        <RadzenButton Text="Enregistrer" Icon="save" ButtonStyle="ButtonStyle.Light" data-testid="save-client-id" Click="SaveClientIdAsync" />
+                    </RadzenStack>
+                </div>
+
+                <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" Gap="0.5rem" AlignItems="AlignItems.Center">
+                    <RadzenButton Text="Connecter & Synchroniser"
+                                  Icon="cloud_sync"
+                                  ButtonStyle="ButtonStyle.Primary"
+                                  Disabled="@(!Auth.IsConfigured)"
+                                  IsBusy="@(Sync.Status.State == SyncState.Syncing)"
+                                  Click="SyncNowAsync" />
+                    @if (Auth.IsSignedIn)
+                    {
+                        <RadzenButton Text="Déconnecter" Icon="logout" ButtonStyle="ButtonStyle.Light" Click="SignOutAsync" />
+                    }
+                    @if (Sync.Status.LastSyncUtc.HasValue)
+                    {
+                        <span style="font-size: 0.84rem; color: var(--tk-text-secondary);">
+                            Dernière synchro : @Sync.Status.LastSyncUtc.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                        </span>
+                    }
+                </RadzenStack>
+
+                @if (!string.IsNullOrWhiteSpace(Sync.Status.Message))
+                {
+                    <div style="font-size: 0.86rem; color: var(--tk-text-secondary);">
+                        @Sync.Status.Message
+                    </div>
+                }
+
+                <details style="margin-top: 0.35rem; font-size: 0.86rem; color: var(--tk-text-secondary);">
+                    <summary style="cursor: pointer; font-weight: 600; color: var(--tk-accent);">
+                        Guide rapide Google Cloud Console (gratuit, sans CB)
+                    </summary>
+                    <ol style="margin: 0.5rem 0 0; padding-left: 1.25rem; line-height: 1.55;">
+                        <li>Créez un projet gratuit sur <strong>console.cloud.google.com</strong> et activez <strong>Google Drive API</strong>.</li>
+                        <li>Dans <em>Écran de consentement OAuth</em> (mode Test), ajoutez votre adresse Gmail comme utilisateur test.</li>
+                        <li>Créez un identifiant OAuth <strong>Application Web</strong> avec <em>Origines JavaScript autorisées</em> ET <em>URI de redirection autorisés</em> (requis pour le mode PWA « Écran d'accueil » sur iPhone) pointant vers l'URL de l'app (ex. <code>https://ARB1204.github.io/ThermoKeto/</code> et <code>http://localhost:5088</code>).</li>
+                        <li>Créez un second identifiant OAuth <strong>Application de bureau</strong> dans le <strong>même projet Google Cloud</strong> pour le script Mac <code>sync_google_drive.py</code>.</li>
+                    </ol>
+                </details>
+            </RadzenStack>
+        </div>
+
+        <!-- 2. Photos hors-ligne -->
+        <div class="tk-step-card">
+            <h2 style="margin: 0 0 0.5rem; font-size: 1.15rem;">Photos hors-ligne (IndexedDB)</h2>
+            <p style="margin: 0 0 0.75rem; font-size: 0.9rem; color: var(--tk-text-secondary);">
+                Par défaut, chaque photo est téléchargée à la demande puis mémorisée. Vous pouvez aussi précharger les <strong>@PhotoCache.GetAllRecipeIdsWithPhoto().Count</strong> photos pour un usage 100 % hors-ligne.
+            </p>
+            <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" Gap="0.5rem" AlignItems="AlignItems.Center">
+                <RadzenButton Text="Télécharger toutes les photos"
+                              Icon="download_for_offline"
+                              ButtonStyle="ButtonStyle.Secondary"
+                              Disabled="@(_isPrefetching || !Auth.IsSignedIn)"
+                              Click="PrefetchPhotosAsync" />
+                @if (_isPrefetching)
+                {
+                    <RadzenButton Text="Annuler" Icon="stop" ButtonStyle="ButtonStyle.Light" Click="CancelPrefetch" />
+                }
+            </RadzenStack>
+            @if (_prefetchProgress is not null)
+            {
+                <div style="margin-top: 0.75rem;">
+                    <RadzenProgressBar Value="@(_prefetchProgress.Total > 0 ? _prefetchProgress.Completed * 100.0 / _prefetchProgress.Total : 100)" />
+                    <div style="font-size: 0.82rem; color: var(--tk-text-secondary); margin-top: 0.3rem;">
+                        @_prefetchProgress.Completed / @_prefetchProgress.Total vérifiées (@_prefetchProgress.Downloaded téléchargée(s))
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- 3. Import / Export JSON local -->
+        <div class="tk-step-card">
+            <h2 style="margin: 0 0 0.5rem; font-size: 1.15rem;">Import / Export local (<code>thermoketo_recipes.json</code>)</h2>
+            <p style="margin: 0 0 0.75rem; font-size: 0.9rem; color: var(--tk-text-secondary);">
+                Compatible à 100 % avec le schéma strict à 16 clés généré sur votre Mac. Actuellement <strong>@State.Recipes.Count</strong> recette(s) en base locale.
+            </p>
+            <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" AlignItems="AlignItems.Center" Gap="0.75rem">
+                <InputFile OnChange="HandleJsonImportAsync" accept=".json,application/json" />
+                <RadzenButton Text="Exporter en JSON"
+                              Icon="download"
+                              ButtonStyle="ButtonStyle.Light"
+                              Disabled="@(State.Recipes.Count == 0)"
+                              Click="ExportJsonAsync" />
+            </RadzenStack>
+            @if (!string.IsNullOrWhiteSpace(_importMessage))
+            {
+                <div style="font-size: 0.85rem; margin-top: 0.5rem; color: var(--tk-accent);">@_importMessage</div>
+            }
+        </div>
+
+        <!-- 4. Apparence & Maintenance -->
+        <div class="tk-step-card">
+            <h2 style="margin: 0 0 0.65rem; font-size: 1.15rem;">Apparence &amp; Cache local</h2>
+            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="0.75rem">
+                <RadzenSelectBar TValue="string" Value="@_theme" ValueChanged="ChangeThemeAsync">
+                    <Items>
+                        <RadzenSelectBarItem Text="Auto" Value="@("auto")" />
+                        <RadzenSelectBarItem Text="Clair" Value="@("light")" />
+                        <RadzenSelectBarItem Text="Sombre" Value="@("dark")" />
+                    </Items>
+                </RadzenSelectBar>
+
+                <RadzenButton Text="Vider le cache local"
+                              Icon="delete_forever"
+                              ButtonStyle="ButtonStyle.Danger"
+                              Variant="Variant.Flat"
+                              Click="ResetCacheAsync" />
+            </RadzenStack>
+        </div>
+    </RadzenStack>
+</div>
+
+@code {
+    private string _clientId = string.Empty;
+    private string _theme = "auto";
+    private string? _importMessage;
+    private bool _isPrefetching;
+    private PhotoPrefetchProgress? _prefetchProgress;
+    private CancellationTokenSource? _prefetchCts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Sync.OnStatusChanged += HandleChanged;
+        await State.InitializeAsync();
+        _clientId = await Auth.GetClientIdAsync() ?? string.Empty;
+        _theme = await Bridge.GetThemeAsync();
+    }
+
+    private async Task SaveClientIdAsync()
+    {
+        await Auth.SetClientIdAsync(_clientId);
+        Notifications.Notify(NotificationSeverity.Success, "Google Drive", "Client ID enregistré dans ce navigateur.");
+    }
+
+    private async Task SyncNowAsync()
+    {
+        await Sync.SyncAsync(interactive: true);
+    }
+
+    private async Task SignOutAsync()
+    {
+        await Auth.SignOutAsync();
+        Notifications.Notify(NotificationSeverity.Info, "Google Drive", "Session déconnectée.");
+    }
+
+    private async Task PrefetchPhotosAsync()
+    {
+        _isPrefetching = true;
+        _prefetchCts = new CancellationTokenSource();
+        var progress = new Progress<PhotoPrefetchProgress>(p =>
+        {
+            _prefetchProgress = p;
+            InvokeAsync(StateHasChanged);
+        });
+
+        try
+        {
+            var downloaded = await PhotoCache.PrefetchAllMissingPhotosAsync(progress, _prefetchCts.Token);
+            Notifications.Notify(NotificationSeverity.Success, "Photos hors-ligne", $"{downloaded} nouvelle(s) photo(s) mémorisée(s).");
+        }
+        catch (OperationCanceledException)
+        {
+            Notifications.Notify(NotificationSeverity.Info, "Photos hors-ligne", "Préchargement interrompu.");
+        }
+        finally
+        {
+            _isPrefetching = false;
+            _prefetchCts?.Dispose();
+            _prefetchCts = null;
+        }
+    }
+
+    private void CancelPrefetch() => _prefetchCts?.Cancel();
+
+    private async Task HandleJsonImportAsync(InputFileChangeEventArgs args)
+    {
+        try
+        {
+            const long maxBytes = 50 * 1024 * 1024;
+            using var reader = new StreamReader(args.File.OpenReadStream(maxBytes));
+            var json = await reader.ReadToEndAsync();
+            var parsed = RecipeJsonExchangeService.DeserializeRecipes(json);
+            if (parsed.Error is not null)
+            {
+                _importMessage = parsed.Error;
+                return;
+            }
+
+            await State.ReplaceBaseRecipesAsync(parsed.Recipes);
+            _importMessage = $"{parsed.Recipes.Count} recette(s) importée(s) dans IndexedDB.";
+            Notifications.Notify(NotificationSeverity.Success, "Import JSON", _importMessage);
+        }
+        catch (Exception ex)
+        {
+            _importMessage = $"Erreur lors de l'import : {ex.Message}";
+        }
+    }
+
+    private async Task ExportJsonAsync()
+    {
+        var json = RecipeJsonExchangeService.SerializeRecipes(State.Recipes);
+        await Bridge.DownloadTextFileAsync("thermoketo_recipes.json", json);
+    }
+
+    private async Task ChangeThemeAsync(string theme)
+    {
+        _theme = theme;
+        await Bridge.SetThemeAsync(theme);
+    }
+
+    private async Task ResetCacheAsync()
+    {
+        var ok = await Dialogs.Confirm(
+            "Effacer toutes les recettes, photos et réglages mis en cache dans ce navigateur ?",
+            "Vider le cache local",
+            new ConfirmOptions { OkButtonText = "Vider", CancelButtonText = "Annuler" });
+
+        if (ok == true)
+        {
+            await State.ResetLocalCacheAsync();
+            Notifications.Notify(NotificationSeverity.Info, "Cache local", "IndexedDB réinitialisé.");
+        }
+    }
+
+    private void HandleChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Sync.OnStatusChanged -= HandleChanged;
+        _prefetchCts?.Cancel();
+        _prefetchCts?.Dispose();
+    }
+}

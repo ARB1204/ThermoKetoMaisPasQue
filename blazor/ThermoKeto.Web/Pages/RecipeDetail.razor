@@ -1,0 +1,294 @@
+@page "/recette/{Id}"
+@implements IDisposable
+@inject RecipeStateService State
+@inject PhotoCacheService PhotoCache
+@inject GoogleDriveSyncService Sync
+@inject DialogService Dialogs
+@inject NotificationService Notifications
+@inject NavigationManager Navigation
+
+<PageTitle>@(_recipe?.Title ?? "Recette") — ThermoKeto</PageTitle>
+
+@if (_recipe is null)
+{
+    <div class="tk-empty-state">
+        <RadzenIcon Icon="search_off" Style="font-size: 2.5rem; color: var(--tk-text-secondary);" />
+        <h2>Recette introuvable</h2>
+        <RadzenButton Text="Retour au catalogue" Icon="arrow_back" ButtonStyle="ButtonStyle.Primary" Click="@(() => Navigation.NavigateTo("./"))" />
+    </div>
+}
+else
+{
+    <div style="max-width: 960px; margin: 0 auto;">
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="0.5rem" Style="margin-bottom: 1rem;">
+            <RadzenButton Text="Catalogue" Icon="arrow_back" ButtonStyle="ButtonStyle.Light" Click="@(() => Navigation.NavigateTo("./"))" />
+
+            <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" Gap="0.45rem">
+                <RadzenButton Icon="@(IsFavorite ? "star" : "star_border")"
+                              Text="@(IsFavorite ? "Favori" : "Ajouter aux favoris")"
+                              ButtonStyle="@(IsFavorite ? ButtonStyle.Warning : ButtonStyle.Light)"
+                              Size="ButtonSize.Small"
+                              Click="ToggleFavoriteAsync" />
+
+                <RadzenButton Text="Cuisine guidée TM6"
+                              Icon="play_circle"
+                              ButtonStyle="ButtonStyle.Primary"
+                              Size="ButtonSize.Small"
+                              Disabled="@(_recipe.Steps.Count == 0)"
+                              Click="OpenCookingModeAsync" />
+
+                <RadzenButton Text="Modifier"
+                              Icon="edit"
+                              ButtonStyle="ButtonStyle.Light"
+                              Size="ButtonSize.Small"
+                              Click="OpenEditorAsync" />
+
+                <RadzenButton Text="Supprimer"
+                              Icon="delete"
+                              ButtonStyle="ButtonStyle.Danger"
+                              Variant="Variant.Flat"
+                              Size="ButtonSize.Small"
+                              Click="ConfirmDeleteAsync" />
+            </RadzenStack>
+        </RadzenStack>
+
+        <RecipePhotoBanner Recipe="@_recipe" Compact="false" />
+
+        <div style="margin-top: 1.25rem;">
+            <h1 style="margin: 0 0 0.5rem; font-size: 1.85rem;">@_recipe.Title</h1>
+
+            <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" Gap="0.45rem" Style="margin-bottom: 0.75rem;">
+                @if (_recipe.IsKeto)
+                {
+                    <span class="tk-badge tk-badge-keto">Cétogène</span>
+                }
+                @if (_recipe.IsVaroma)
+                {
+                    <span class="tk-badge tk-badge-varoma">Varoma</span>
+                }
+                <span class="tk-badge tk-badge-accent">@_recipe.Category</span>
+                <span class="tk-badge" style="background: var(--tk-grouped);">@_recipe.Difficulty</span>
+                @if (!string.IsNullOrWhiteSpace(_recipe.Source))
+                {
+                    <span class="tk-badge" style="background: var(--tk-grouped);">📖 @_recipe.Source</span>
+                }
+            </RadzenStack>
+
+            <RadzenRow Gap="0.75rem" Style="margin: 1rem 0;">
+                <RadzenColumn Size="6" SizeMD="3">
+                    <div class="tk-step-card" style="text-align: center;">
+                        <div style="font-size: 0.78rem; color: var(--tk-text-secondary);">Préparation</div>
+                        <strong>@_recipe.PrepTimeMin min</strong>
+                    </div>
+                </RadzenColumn>
+                <RadzenColumn Size="6" SizeMD="3">
+                    <div class="tk-step-card" style="text-align: center;">
+                        <div style="font-size: 0.78rem; color: var(--tk-text-secondary);">Cuisson</div>
+                        <strong>@_recipe.CookTimeMin min</strong>
+                    </div>
+                </RadzenColumn>
+                <RadzenColumn Size="6" SizeMD="3">
+                    <div class="tk-step-card" style="text-align: center;">
+                        <div style="font-size: 0.78rem; color: var(--tk-text-secondary);">Glucides nets</div>
+                        <strong style="color: var(--tk-keto);">@_recipe.Nutrition.NetCarbsG.ToString("0.#") g</strong>
+                    </div>
+                </RadzenColumn>
+                <RadzenColumn Size="6" SizeMD="3">
+                    <div class="tk-step-card" style="text-align: center;">
+                        <div style="font-size: 0.78rem; color: var(--tk-text-secondary);">Calories</div>
+                        <strong>@_recipe.Nutrition.Calories.ToString("0") kcal</strong>
+                    </div>
+                </RadzenColumn>
+            </RadzenRow>
+
+            <RadzenRow Gap="1.25rem">
+                <RadzenColumn Size="12" SizeMD="5">
+                    <div class="tk-step-card">
+                        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Style="margin-bottom: 0.75rem;">
+                            <h2 style="margin: 0; font-size: 1.15rem;">Ingrédients</h2>
+                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.35rem">
+                                <button type="button" data-testid="servings-minus" class="rz-button rz-button-xs rz-light" @onclick="DecrementServings">−</button>
+                                <strong style="min-width: 68px; text-align: center;">@_servings pers.</strong>
+                                <button type="button" data-testid="servings-plus" class="rz-button rz-button-xs rz-light" @onclick="IncrementServings">+</button>
+                            </RadzenStack>
+                        </RadzenStack>
+
+                        @foreach (var group in _recipe.Ingredients.GroupBy(i => string.IsNullOrWhiteSpace(i.Section) ? "Principal" : i.Section))
+                        {
+                            @if (_recipe.Ingredients.Select(i => i.Section).Distinct().Count() > 1)
+                            {
+                                <div style="font-weight: 650; font-size: 0.85rem; color: var(--tk-accent); margin: 0.65rem 0 0.35rem;">@group.Key</div>
+                            }
+                            <ul style="list-style: none; padding: 0; margin: 0 0 0.75rem;">
+                                @foreach (var ing in group)
+                                {
+                                    var scaled = ServingsScaler.ScaleQuantity(ing.Qty, _recipe.Servings, _servings);
+                                    var qtyText = ServingsScaler.FormatQuantity(scaled);
+                                    <li style="padding: 0.32rem 0; border-bottom: 1px solid var(--tk-border); display: flex; justify-content: space-between; gap: 0.5rem;">
+                                        <span>@ing.Name</span>
+                                        <strong style="white-space: nowrap;">
+                                            @qtyText @ing.Unit
+                                        </strong>
+                                    </li>
+                                }
+                            </ul>
+                        }
+
+                        <RadzenButton Text="Ajouter aux courses"
+                                      Icon="add_shopping_cart"
+                                      ButtonStyle="ButtonStyle.Secondary"
+                                      Style="width: 100%;"
+                                      data-testid="add-shopping"
+                                      Click="AddToShoppingListAsync" />
+                    </div>
+                </RadzenColumn>
+
+                <RadzenColumn Size="12" SizeMD="7">
+                    <h2 style="margin: 0 0 0.75rem; font-size: 1.15rem;">Étapes Thermomix TM6</h2>
+                    <RadzenStack Gap="0.75rem">
+                        @for (var i = 0; i < _recipe.Steps.Count; i++)
+                        {
+                            var step = _recipe.Steps[i];
+                            <div class="tk-step-card">
+                                <div style="font-size: 0.78rem; font-weight: 700; color: var(--tk-accent); margin-bottom: 0.3rem;">
+                                    ÉTAPE @(i + 1)
+                                </div>
+                                <p style="margin: 0; line-height: 1.5;">@step.Instruction</p>
+                                @if (step.TimeSec > 0 || !string.IsNullOrWhiteSpace(step.Temp) || !string.IsNullOrWhiteSpace(step.Speed) || step.Reverse)
+                                {
+                                    <div class="tk-tm6-pills">
+                                        @if (step.TimeSec > 0)
+                                        {
+                                            <span class="tk-badge tk-badge-accent">⏱ @ServingsScaler.FormatDuration(step.TimeSec)</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(step.Temp))
+                                        {
+                                            <span class="tk-badge tk-badge-varoma">🌡 @step.Temp</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(step.Speed))
+                                        {
+                                            <span class="tk-badge tk-badge-keto">⚙️ Vit. @step.Speed</span>
+                                        }
+                                        @if (step.Reverse)
+                                        {
+                                            <span class="tk-badge tk-badge-accent">↺ Sens inverse</span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </RadzenStack>
+                </RadzenColumn>
+            </RadzenRow>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = string.Empty;
+
+    private Recipe? _recipe;
+    private int _servings = 4;
+
+    private bool IsFavorite => _recipe is not null && State.FavoriteIds.Contains(_recipe.Id);
+
+    protected override async Task OnInitializedAsync()
+    {
+        State.OnChange += HandleStateChanged;
+        await State.InitializeAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        LoadRecipe();
+    }
+
+    private void LoadRecipe()
+    {
+        _recipe = State.FindById(Uri.UnescapeDataString(Id));
+        if (_recipe is not null)
+        {
+            _servings = _recipe.Servings > 0 ? _recipe.Servings : 4;
+        }
+    }
+
+    private void IncrementServings() => _servings = Math.Min(50, _servings + 1);
+    private void DecrementServings() => _servings = Math.Max(1, _servings - 1);
+
+    private async Task ToggleFavoriteAsync()
+    {
+        if (_recipe is null) return;
+        await State.ToggleFavoriteAsync(_recipe.Id);
+        _ = Sync.PushPendingChangesAsync();
+    }
+
+    private async Task AddToShoppingListAsync()
+    {
+        if (_recipe is null) return;
+        var count = await State.AddRecipeToShoppingListAsync(_recipe, _servings);
+        Notifications.Notify(NotificationSeverity.Success, "Liste de courses", $"{count} ingrédient(s) ajouté(s) pour {_servings} pers.");
+        _ = Sync.PushPendingChangesAsync();
+    }
+
+    private async Task OpenCookingModeAsync()
+    {
+        if (_recipe is null) return;
+        await Dialogs.OpenAsync<CookingModeDialog>(
+            $"Cuisine guidée TM6 — {_recipe.Title}",
+            new Dictionary<string, object?> { [nameof(CookingModeDialog.Recipe)] = _recipe },
+            new DialogOptions { Width = "min(96vw, 680px)", CloseDialogOnOverlayClick = false });
+    }
+
+    private async Task OpenEditorAsync()
+    {
+        if (_recipe is null) return;
+        var hasPhoto = PhotoCache.GetAllRecipeIdsWithPhoto().Contains(_recipe.Id);
+        var result = await Dialogs.OpenAsync<RecipeEditorDialog>(
+            $"Modifier — {_recipe.Title}",
+            new Dictionary<string, object?>
+            {
+                [nameof(RecipeEditorDialog.InitialRecipe)] = _recipe,
+                [nameof(RecipeEditorDialog.HasExistingPhoto)] = hasPhoto
+            },
+            new DialogOptions { Width = "min(96vw, 760px)", Resizable = true });
+
+        if (result is RecipeEditorResult edited)
+        {
+            await State.UpsertRecipeAsync(edited.Recipe, edited.NewPhoto);
+            if (edited.RemoveCustomPhoto)
+            {
+                await State.RemoveCustomPhotoAsync(edited.Recipe.Id);
+            }
+            LoadRecipe();
+            Notifications.Notify(NotificationSeverity.Success, "Recette enregistrée", "Vos modifications sont sauvegardées.");
+            _ = Sync.PushPendingChangesAsync();
+        }
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (_recipe is null) return;
+        var confirmed = await Dialogs.Confirm(
+            $"Supprimer définitivement « {_recipe.Title} » ?",
+            "Confirmer la suppression",
+            new ConfirmOptions { OkButtonText = "Supprimer", CancelButtonText = "Annuler" });
+
+        if (confirmed == true)
+        {
+            await State.DeleteRecipeAsync(_recipe.Id);
+            _ = Sync.PushPendingChangesAsync();
+            Navigation.NavigateTo("./");
+        }
+    }
+
+    private void HandleStateChanged()
+    {
+        LoadRecipe();
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= HandleStateChanged;
+    }
+}
