@@ -473,6 +473,11 @@ html, body {
     align-items: start;
 }
 
+.tk-home-layout > * {
+    min-width: 0;
+    max-width: 100%;
+}
+
 .tk-home-layout.filters-open {
     grid-template-columns: 270px 1fr;
 }
