@@ -143,6 +143,76 @@ html, body {
     font-size: 1.5rem;
 }
 
+.tk-boot-diag {
+    margin-top: 1rem;
+    max-width: 560px;
+    width: 100%;
+    text-align: left;
+    background: var(--tk-surface);
+    border: 1px solid var(--tk-border);
+    border-radius: var(--tk-radius);
+    padding: 1rem 1.15rem;
+    box-shadow: var(--tk-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.tk-boot-diag[hidden] {
+    display: none;
+}
+
+.tk-boot-diag strong {
+    color: var(--tk-accent);
+    font-size: 0.98rem;
+}
+
+.tk-boot-diag p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--tk-text-secondary);
+}
+
+.tk-boot-diag pre {
+    margin: 0;
+    padding: 0.7rem;
+    border-radius: 8px;
+    background: var(--tk-bg);
+    border: 1px solid var(--tk-border);
+    font-size: 0.76rem;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 220px;
+    overflow: auto;
+    color: var(--tk-text);
+}
+
+.tk-boot-diag-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.2rem;
+}
+
+.tk-boot-btn {
+    appearance: none;
+    border: 1px solid var(--tk-border);
+    background: var(--tk-bg);
+    color: var(--tk-text);
+    border-radius: 8px;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tk-boot-btn-primary {
+    background: var(--tk-accent);
+    border-color: var(--tk-accent);
+    color: #fff;
+}
+
 .tk-header {
     padding-top: var(--safe-top);
     border-bottom: 1px solid var(--tk-border);

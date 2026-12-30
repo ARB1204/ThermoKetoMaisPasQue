@@ -19,10 +19,12 @@
     <script>
         (function () {
             /* 1. Appliquer le thème mémorisé avant le premier rendu */
-            var savedTheme = localStorage.getItem("tk_theme");
-            if (savedTheme === "light" || savedTheme === "dark") {
-                document.documentElement.setAttribute("data-theme", savedTheme);
-            }
+            try {
+                var savedTheme = localStorage.getItem("tk_theme");
+                if (savedTheme === "light" || savedTheme === "dark") {
+                    document.documentElement.setAttribute("data-theme", savedTheme);
+                }
+            } catch (e) { /* ignore */ }
 
             /* 2. Restaurer les routes profondes redirigées par 404.html sur GitHub Pages */
             var l = window.location;
@@ -34,26 +36,28 @@
             }
 
             /* 3. Capturer le retour OAuth 2.0 par redirection (iOS PWA standalone) avant démarrage Blazor */
-            if (window.location.hash && window.location.hash.indexOf("access_token=") !== -1) {
-                var params = new URLSearchParams(window.location.hash.slice(1));
-                var token = params.get("access_token");
-                var state = params.get("state");
-                var expectedState = sessionStorage.getItem("tk_oauth_state");
-                if (token && expectedState && state === expectedState) {
-                    sessionStorage.removeItem("tk_oauth_state");
-                    sessionStorage.setItem("tk_oauth_redirect_token", JSON.stringify({
-                        accessToken: token,
-                        expiresInSec: parseInt(params.get("expires_in"), 10) || 3500
-                    }));
+            try {
+                if (window.location.hash && window.location.hash.indexOf("access_token=") !== -1) {
+                    var params = new URLSearchParams(window.location.hash.slice(1));
+                    var token = params.get("access_token");
+                    var state = params.get("state");
+                    var expectedState = sessionStorage.getItem("tk_oauth_state");
+                    if (token && expectedState && state === expectedState) {
+                        sessionStorage.removeItem("tk_oauth_state");
+                        sessionStorage.setItem("tk_oauth_redirect_token", JSON.stringify({
+                            accessToken: token,
+                            expiresInSec: parseInt(params.get("expires_in"), 10) || 3500
+                        }));
+                    }
+                    var returnUrl = sessionStorage.getItem("tk_oauth_return_url");
+                    if (returnUrl) {
+                        sessionStorage.removeItem("tk_oauth_return_url");
+                        window.history.replaceState(null, null, returnUrl);
+                    } else {
+                        window.history.replaceState(null, null, window.location.pathname + window.location.search);
+                    }
                 }
-                var returnUrl = sessionStorage.getItem("tk_oauth_return_url");
-                if (returnUrl) {
-                    sessionStorage.removeItem("tk_oauth_return_url");
-                    window.history.replaceState(null, null, returnUrl);
-                } else {
-                    window.history.replaceState(null, null, window.location.pathname + window.location.search);
-                }
-            }
+            } catch (e) { /* ignore */ }
         })();
     </script>
 </head>
@@ -63,6 +67,15 @@
             <div class="tk-boot-badge">TK</div>
             <h1>ThermoKetoMaisPasQue</h1>
             <p>Chargement de votre bibliothèque hors-ligne…</p>
+            <div id="tk-boot-diag" class="tk-boot-diag" hidden>
+                <strong id="tk-boot-diag-title"></strong>
+                <p id="tk-boot-diag-hint"></p>
+                <pre id="tk-boot-diag-log"></pre>
+                <div class="tk-boot-diag-actions">
+                    <button type="button" id="tk-boot-retry" class="tk-boot-btn tk-boot-btn-primary">Réessayer</button>
+                    <button type="button" id="tk-boot-clear-cache" class="tk-boot-btn">Vider le cache et recharger</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -71,6 +84,7 @@
         <a href="." class="reload">Recharger</a>
     </div>
 
+    <script src="js/bootGuard.js"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="js/indexedDb.js"></script>
     <script src="js/browserBridge.js"></script>
