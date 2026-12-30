@@ -201,11 +201,20 @@ function Resolve-DriveAccessToken {
             return $ClientState.AccessToken
         }
         if ($saved.Contains('refresh_token') -and $saved['refresh_token']) {
-            $refreshed = Invoke-OAuthTokenExchange -FormFields @{
+            $form = @{
                 client_id     = $cfg.ClientId
                 client_secret = $cfg.ClientSecret
                 refresh_token = [string]$saved['refresh_token']
                 grant_type    = 'refresh_token'
+            }
+            try {
+                $refreshed = if ($null -ne $ClientState.TokenExchanger) {
+                    & $ClientState.TokenExchanger $form
+                } else {
+                    Invoke-OAuthTokenExchange -FormFields $form
+                }
+            } catch {
+                throw "Impossible de rafraîchir le token Google Drive (révoqué ou expiré : $($_.Exception.Message)). Lancez le pipeline avec -AuthDrive pour reconnecter Google Drive."
             }
             $expiresIn = if ($refreshed.PSObject.Properties['expires_in']) { [int]$refreshed.expires_in } else { 3500 }
             $saved['access_token'] = [string]$refreshed.access_token
@@ -265,12 +274,14 @@ function New-GoogleDriveClient {
     param(
         [Parameter(Mandatory)][string]$CredentialsPath,
         [Parameter(Mandatory)][string]$TokenPath,
-        [switch]$InteractiveAuth
+        [switch]$InteractiveAuth,
+        [scriptblock]$TokenExchanger = $null
     )
     $state = @{
         CredentialsPath = $CredentialsPath
         TokenPath       = $TokenPath
         InteractiveAuth = [bool]$InteractiveAuth
+        TokenExchanger  = $TokenExchanger
         AccessToken     = ''
         ExpiresAt       = 0.0
     }

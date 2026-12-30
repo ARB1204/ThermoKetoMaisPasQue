@@ -83,6 +83,43 @@ Describe 'PdfHelper' {
             Assert-True ($parsed.Contains('errors')) 'Expected errors key'
             Assert-Equal @($parsed.candidates).Count 0
         }
+
+        It 'extracts embedded DeviceGray PDF image respecting /ColorSpace (Important #5)' {
+            $grayPdf = Join-Path $tmp 'gray_photo.pdf'
+            $w = 120; $h = 100
+            $rawPixels = [byte[]]::new($w * $h)
+            for ($i = 0; $i -lt $rawPixels.Length; $i++) { $rawPixels[$i] = [byte](($i % 200) + 20) }
+            $pageText = "BT /F1 14 Tf 50 720 Td (Veloute de champignons Thermomix) Tj 0 -24 Td (Ingredients: 500 g champignons, 400 ml eau, 30 g beurre) Tj ET`nq 200 0 0 160 50 400 cm /Im1 Do Q"
+
+            $ms = [System.IO.MemoryStream]::new()
+            $writeAscii = { param([string]$s) $b = [System.Text.Encoding]::ASCII.GetBytes($s); $ms.Write($b, 0, $b.Length) }
+            & $writeAscii "%PDF-1.4`n"
+            $offs = [System.Collections.Generic.List[int]]::new()
+            $addObj = { param([string]$body) $offs.Add([int]$ms.Position); & $writeAscii $body }
+            & $addObj "1 0 obj`n<< /Type /Catalog /Pages 2 0 R >>`nendobj`n"
+            & $addObj "2 0 obj`n<< /Type /Pages /Kids [3 0 R] /Count 1 >>`nendobj`n"
+            & $addObj "3 0 obj`n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> /XObject << /Im1 6 0 R >> >> /Contents 5 0 R >>`nendobj`n"
+            & $addObj "4 0 obj`n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>`nendobj`n"
+            & $addObj "5 0 obj`n<< /Length $($pageText.Length) >>`nstream`n$pageText`nendstream`nendobj`n"
+            $offs.Add([int]$ms.Position)
+            & $writeAscii "6 0 obj`n<< /Type /XObject /Subtype /Image /Width $w /Height $h /ColorSpace /DeviceGray /BitsPerComponent 8 /Length $($rawPixels.Length) >>`nstream`n"
+            $ms.Write($rawPixels, 0, $rawPixels.Length)
+            & $writeAscii "`nendstream`nendobj`n"
+            $xrefPos = [int]$ms.Position
+            & $writeAscii "xref`n0 $($offs.Count + 1)`n0000000000 65535 f `n"
+            foreach ($o in $offs) { & $writeAscii ("{0:D10} 00000 n `n" -f $o) }
+            & $writeAscii "trailer`n<< /Size $($offs.Count + 1) /Root 1 0 R >>`nstartxref`n$xrefPos`n%%EOF`n"
+            [System.IO.File]::WriteAllBytes($grayPdf, $ms.ToArray())
+            $ms.Dispose()
+
+            $photosOut2 = Join-Path $tmp 'photos_gray_out'
+            $json2 = (& $binPath extract-photos $grayPdf $photosOut2) -join "`n"
+            Assert-Equal $LASTEXITCODE 0
+            $parsed2 = ConvertFrom-Json -InputObject $json2 -AsHashtable
+            Assert-Equal @($parsed2.candidates).Count 1
+            Assert-Equal $parsed2.candidates[0].w 120
+            Assert-Equal $parsed2.candidates[0].h 100
+        }
     } finally {
         if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
     }

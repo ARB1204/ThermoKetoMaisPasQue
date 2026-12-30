@@ -284,6 +284,37 @@ func encodeJPEG(_ cgImage: CGImage) -> Data? {
     return data as Data
 }
 
+func resolveColorSpaceName(from dict: CGPDFDictionaryRef) -> String? {
+    var namePtr: UnsafePointer<Int8>?
+    if CGPDFDictionaryGetName(dict, "ColorSpace", &namePtr), let ptr = namePtr {
+        return String(cString: ptr)
+    }
+    var arr: CGPDFArrayRef?
+    if CGPDFDictionaryGetArray(dict, "ColorSpace", &arr), let csArr = arr {
+        var firstPtr: UnsafePointer<Int8>?
+        if CGPDFArrayGetName(csArr, 0, &firstPtr), let ptr = firstPtr {
+            return String(cString: ptr)
+        }
+    }
+    return nil
+}
+
+func renderToSRGB(_ image: CGImage) -> CGImage? {
+    guard let srgb = CGColorSpace(name: CGColorSpace.sRGB),
+          let ctx = CGContext(
+              data: nil,
+              width: image.width,
+              height: image.height,
+              bitsPerComponent: 8,
+              bytesPerRow: 0,
+              space: srgb,
+              bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+          )
+    else { return nil }
+    ctx.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    return ctx.makeImage()
+}
+
 func decodeCGPDFImageStream(_ stream: CGPDFStreamRef) -> (Data, String, Int, Int)? {
     guard let dict = CGPDFStreamGetDictionary(stream) else { return nil }
     var wVal: CGPDFInteger = 0
@@ -307,30 +338,43 @@ func decodeCGPDFImageStream(_ stream: CGPDFStreamRef) -> (Data, String, Int, Int
         return (data, "jpg", w, h)
     }
 
-    // Attempt CGImage reconstruction from raw RGB/Gray pixel streams (FlateDecode etc.)
+    if format == .JPEG2000 {
+        if let src = CGImageSourceCreateWithData(data as CFData, nil),
+           let cgImg = CGImageSourceCreateImageAtIndex(src, 0, nil),
+           let srgbImg = renderToSRGB(cgImg),
+           let jpegData = encodeJPEG(srgbImg) {
+            return (jpegData, "jpg", srgbImg.width, srgbImg.height)
+        }
+        return nil
+    }
+
+    // Reconstruct raw 8-bpc pixel stream strictly according to declared PDF /ColorSpace
     var bpcVal: CGPDFInteger = 8
     _ = CGPDFDictionaryGetInteger(dict, "BitsPerComponent", &bpcVal)
     guard bpcVal == 8 else { return nil }
 
+    let csName = resolveColorSpaceName(from: dict) ?? "DeviceRGB"
     let bytesPerPixel: Int
     let colorSpace: CGColorSpace
-    let expectedRGB = w * h * 3
-    let expectedRGBA = w * h * 4
-    if data.count >= expectedRGB && data.count < expectedRGBA {
+    let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue)
+
+    switch csName {
+    case "DeviceRGB", "CalRGB":
         bytesPerPixel = 3
-        guard let cs = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        guard data.count >= w * h * 3, let cs = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         colorSpace = cs
-    } else if data.count >= expectedRGBA {
+    case "DeviceGray", "CalGray":
+        bytesPerPixel = 1
+        guard data.count >= w * h, let cs = CGColorSpace(name: CGColorSpace.genericGrayGamma2_2) else { return nil }
+        colorSpace = cs
+    case "DeviceCMYK":
         bytesPerPixel = 4
-        guard let cs = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        guard data.count >= w * h * 4, let cs = CGColorSpace(name: CGColorSpace.genericCMYK) else { return nil }
         colorSpace = cs
-    } else {
+    default:
+        // Skip Indexed / ICCBased / Separation raw streams rather than producing corrupted colors
         return nil
     }
-
-    let bitmapInfo = bytesPerPixel == 4
-        ? CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue)
-        : CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue)
 
     guard let provider = CGDataProvider(data: data as CFData),
           let cgImg = CGImage(
@@ -346,7 +390,8 @@ func decodeCGPDFImageStream(_ stream: CGPDFStreamRef) -> (Data, String, Int, Int
               shouldInterpolate: true,
               intent: .defaultIntent
           ),
-          let jpegData = encodeJPEG(cgImg)
+          let srgbImg = renderToSRGB(cgImg),
+          let jpegData = encodeJPEG(srgbImg)
     else {
         return nil
     }

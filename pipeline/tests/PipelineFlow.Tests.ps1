@@ -213,6 +213,131 @@ Describe 'PipelineFlow' {
             Assert-True (Test-Path -LiteralPath (Join-Path $archiveDir 'keto/Unpacked.epub') -PathType Container)
             $cpEnd = Read-PipelineCheckpoint -CheckpointPath $cpPath
             Assert-True $cpEnd.drivePendingSync 'drivePendingSync must be persisted when Drive fails'
+
+            # Pending Drive sync retries via Invoke-PendingDriveSyncIfDue even when import/ is non-empty (Important #7)
+            $script:retryDriveHits = 0
+            $ctx.Checkpoint = $cpEnd
+            $ctx.DriveInvoker = { $script:retryDriveHits++; return [pscustomobject]@{ RecipesCount = 2; RecipesUploaded = $true; PhotosTotal = 0; PhotosUploaded = 0; ManifestUploaded = $true; DryRun = $false } }
+            $retried = Invoke-PendingDriveSyncIfDue -Context $ctx -NextRetryUtc ([DateTime]::UtcNow.AddSeconds(-1))
+            Assert-True $retried.Attempted 'Expected pending Drive sync to be attempted'
+            Assert-Equal $script:retryDriveHits 1
+            Assert-False (Read-PipelineCheckpoint -CheckpointPath $cpPath).drivePendingSync 'drivePendingSync should clear on success'
+        } finally {
+            if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+    }
+
+    It 'resumes migrated legacy <size>:<mtime> checkpoint and pairs PDF pages across 8-page batch boundary (Critical #2 & Important #10)' {
+        $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("tk-flow3-" + [guid]::NewGuid())
+        $importDir = Join-Path $tmp 'import'
+        $archiveDir = Join-Path $tmp 'archive'
+        $recipesPath = Join-Path $tmp 'thermoketo_recipes.json'
+        $photosDir = Join-Path $tmp 'photos'
+        $cpPath = Join-Path $tmp 'pipeline_checkpoint.json'
+        $statusPath = Join-Path $tmp 'pipeline_status.json'
+        New-Item -ItemType Directory -Path (Join-Path $importDir 'tmx'), $archiveDir, $photosDir -Force | Out-Null
+
+        try {
+            $bookPath = Join-Path $importDir 'tmx/LegacyBook.epub'
+            New-TestEpub -TargetPath $bookPath
+            $fi = Get-Item -LiteralPath $bookPath
+            $mtimeUnix = [int64][DateTimeOffset]::new($fi.LastWriteTimeUtc).ToUnixTimeSeconds()
+            $legacyFp = "$($fi.Length):$mtimeUnix"
+
+            # Simulate migrated legacy checkpoint at lastUnitIndex=0 (so unit 0 must be skipped!)
+            $legacyPath = Join-Path $tmp 'extraction_checkpoint.json'
+            @{
+                'tmx/LegacyBook.epub' = @{ status = 'in_progress'; fingerprint = $legacyFp; total_units = 2; last_unit_index = 0; ocr_pages = @(); recipes_extracted = 1 }
+            } | ConvertTo-Json -Depth 5 | Set-Content -Path $legacyPath -Encoding UTF8
+            $migratedCp = Import-LegacyCheckpoint -LegacyPath $legacyPath -TargetCheckpointPath $cpPath
+
+            $script:legacyExtractedTexts = [System.Collections.Generic.List[string]]::new()
+            $ctx = @{
+                ImportDir       = $importDir
+                ArchiveDir      = $archiveDir
+                RecipesPath     = $recipesPath
+                PhotosDir       = $photosDir
+                CheckpointPath  = $cpPath
+                StatusPath      = $statusPath
+                PdfHelperPath   = ''
+                Model           = 'qwen2.5:7b'
+                OllamaUrl       = 'http://127.0.0.1:11434'
+                TimeoutSec      = 30
+                WatchMode       = $false
+                NoDrive         = $true
+                NoPhotos        = $true
+                ForceReprocess  = $false
+                DryRun          = $false
+                StabilityWaitMs = 50
+                Status          = New-PipelineStatusState -WatchMode $false -OllamaModel 'qwen2.5:7b'
+                Checkpoint      = $migratedCp
+                ExtractInvoker  = {
+                    param($Text, $SourceName, $NotebookTag, $Model)
+                    $script:legacyExtractedTexts.Add($Text)
+                    return ,[object[]]@((ConvertTo-NormalizedRecipe -RawRecipe @{
+                        title = 'Saumon vapeur reprise'; isKeto = $true; servings = 4; prepTimeMin = 5; cookTimeMin = 18
+                        ingredients = @(@{ name = 'Saumon'; qty = 600; unit = 'g' })
+                        steps = @(@{ instruction = 'Cuire'; timeSec = 1080; temp = 'Varoma'; speed = '1'; reverse = $false })
+                    } -Source $SourceName -NotebookTag $NotebookTag))
+                }
+            }
+
+            $q = Get-ImportQueue -ImportDir $importDir
+            $res = Invoke-PipelineSingleFile -Item $q[0] -Context $ctx
+            Assert-Equal $res.Outcome 'archived'
+            Assert-Equal $script:legacyExtractedTexts.Count 1 'Legacy checkpoint should resume at unit 1, skipping unit 0'
+            Assert-True ($script:legacyExtractedTexts[0] -match 'Saumon')
+
+            # Verify PDF cross-batch pairing (pages 8 & 9 across an 8-page batch boundary)
+            $fakePdf = Join-Path $importDir 'tmx/TenPages.pdf'
+            [System.IO.File]::WriteAllText($fakePdf, '%PDF-1.4')
+            $script:pairedTexts = [System.Collections.Generic.List[string]]::new()
+            $ctxPdf = @{
+                ImportDir       = $importDir
+                ArchiveDir      = $archiveDir
+                RecipesPath     = $recipesPath
+                PhotosDir       = $photosDir
+                CheckpointPath  = $cpPath
+                StatusPath      = $statusPath
+                PdfHelperPath   = ''
+                Model           = 'qwen2.5:7b'
+                OllamaUrl       = 'http://127.0.0.1:11434'
+                TimeoutSec      = 30
+                WatchMode       = $false
+                NoDrive         = $true
+                NoPhotos        = $true
+                ForceReprocess  = $false
+                DryRun          = $false
+                StabilityWaitMs = 50
+                Status          = New-PipelineStatusState -WatchMode $false -OllamaModel 'qwen2.5:7b'
+                Checkpoint      = Read-PipelineCheckpoint -CheckpointPath $cpPath
+                PdfInfoInvoker  = { param($p) return 9 }
+                PdfBatchInvoker = {
+                    param($p, $sIdx, $eIdx, $tot)
+                    $out = [System.Collections.Generic.List[object]]::new()
+                    for ($i = $sIdx; $i -le $eIdx; $i++) {
+                        $txt = if ($i -eq 7) {
+                            "Gratin céto courgettes`nIngrédients :`n500 g courgettes`n200 ml crème`n100 g fromage`nPréparation : couper les courgettes en rondelles et placer dans le bol."
+                        } elseif ($i -eq 8) {
+                            "Ajouter la crème et le fromage râpé, puis cuire 20 min à 100°C vitesse 1 et servir bien chaud."
+                        } else {
+                            "Page blanche $i"
+                        }
+                        $out.Add([pscustomobject]@{ Index = $i; Total = $tot; Label = "page $($i + 1)"; Text = $txt; UsedOcr = $false })
+                    }
+                    return ,[object[]]$out.ToArray()
+                }
+                ExtractInvoker  = {
+                    param($Text, $SourceName, $NotebookTag, $Model)
+                    $script:pairedTexts.Add($Text)
+                    return ,[object[]]@()
+                }
+            }
+            $pdfItem = (Get-ImportQueue -ImportDir $importDir)[0]
+            $rPdf = Invoke-PipelineSingleFile -Item $pdfItem -Context $ctxPdf
+            Assert-Equal $rPdf.Outcome 'archived'
+            Assert-Equal $script:pairedTexts.Count 1 'Page 8 and page 9 across batch boundary must pair into 1 combined Ollama call'
+            Assert-True ($script:pairedTexts[0] -match 'courgettes' -and $script:pairedTexts[0] -match 'fromage râpé')
         } finally {
             if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
         }

@@ -273,13 +273,20 @@ function Read-PhotoManifest {
     param([Parameter(Mandatory)][string]$PhotosDir)
     $manifestPath = Join-Path $PhotosDir 'manifest.json'
     if (-not (Test-Path -LiteralPath $manifestPath)) { return @{} }
+    $raw = [System.IO.File]::ReadAllText($manifestPath, [System.Text.Encoding]::UTF8).Trim()
+    if (-not $raw) { return @{} }
+
+    $loaded = $null
     try {
-        $raw = [System.IO.File]::ReadAllText($manifestPath, [System.Text.Encoding]::UTF8).Trim()
-        if (-not $raw) { return @{} }
         $loaded = ConvertFrom-Json -InputObject $raw -AsHashtable -Depth 8
-        if (-not ($loaded -is [System.Collections.IDictionary])) { return @{} }
     } catch {
-        return @{}
+        $loaded = $null
+    }
+    if (-not ($loaded -is [System.Collections.IDictionary])) {
+        $ts = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ')
+        $backup = "$manifestPath.corrupt.$ts"
+        Copy-Item -LiteralPath $manifestPath -Destination $backup -Force
+        throw "Manifeste photos corrompu ($manifestPath) — copie de secours créée : $backup"
     }
 
     $clean = @{}
@@ -352,9 +359,12 @@ function Invoke-BookPhotoExtraction {
         } elseif ($ext -eq '.pdf' -and $PdfHelperPath -and (Test-Path -LiteralPath $PdfHelperPath)) {
             $tmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ("tk-pdfph-" + [guid]::NewGuid())
             New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
-            $jsonOut = (& $PdfHelperPath extract-photos $BookPath $tmpDir) -join "`n"
-            if ($LASTEXITCODE -eq 0 -and $jsonOut) {
-                $parsed = ConvertFrom-Json -InputObject $jsonOut -AsHashtable -Depth 8
+            $helperOut = (& $PdfHelperPath extract-photos $BookPath $tmpDir 2>&1) -join "`n"
+            if ($LASTEXITCODE -ne 0) {
+                throw "pdf_helper extract-photos a échoué (code $LASTEXITCODE) : $helperOut"
+            }
+            if ($helperOut) {
+                $parsed = ConvertFrom-Json -InputObject $helperOut -AsHashtable -Depth 8
                 foreach ($item in @($parsed['candidates'])) {
                     if ($null -eq $item) { continue }
                     $imgPath = Join-Path $tmpDir ([string]$item['file'])

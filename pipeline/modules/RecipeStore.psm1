@@ -483,7 +483,7 @@ function Read-RecipeDatabase {
     if (-not (Test-Path -LiteralPath $RecipesPath)) { return ,[object[]]@() }
     $raw = [System.IO.File]::ReadAllText($RecipesPath, [System.Text.Encoding]::UTF8).Trim()
     if (-not $raw) { return ,[object[]]@() }
-    $parsed = ConvertFrom-Json -InputObject $raw -AsHashtable -Depth 20
+    $parsed = ConvertFrom-Json -InputObject $raw -AsHashtable -Depth 20 -NoEnumerate
     if ($parsed -is [System.Collections.IDictionary]) {
         return ,[object[]]@($parsed)
     }
@@ -537,7 +537,7 @@ function Add-RecipesAtomic {
         }
 
         if ($added -gt 0 -or -not (Test-Path -LiteralPath $RecipesPath)) {
-            $json = ConvertTo-Json -InputObject @($existing) -Depth 12 -AsArray
+            $json = if ($existing.Count -eq 0) { '[]' } else { @($existing) | ConvertTo-Json -Depth 12 -AsArray }
             Write-Utf8Atomic -Path $RecipesPath -Content ($json + "`n")
         }
 
@@ -549,15 +549,54 @@ function Add-RecipesAtomic {
     }
 }
 
+function Get-LegacyFileFingerprint {
+    param([Parameter(Mandatory)][string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) { return '' }
+    $item = Get-Item -LiteralPath $Path
+    if ($item.PSIsContainer) {
+        $nested = @(Get-ChildItem -LiteralPath $Path -File -Filter '*.epub' -ErrorAction SilentlyContinue | Sort-Object Name)
+        if ($nested.Count -gt 0) {
+            $item = $nested[0]
+        }
+    }
+    $unixMtime = [int64][DateTimeOffset]::new($item.LastWriteTimeUtc).ToUnixTimeSeconds()
+    $len = if ($item.PSIsContainer) { 0 } else { $item.Length }
+    return "${len}:${unixMtime}"
+}
+
 function Get-FileFingerprint {
     param([Parameter(Mandatory)][string]$Path)
     if (-not (Test-Path -LiteralPath $Path)) { return 'missing' }
     $item = Get-Item -LiteralPath $Path
     if ($item.PSIsContainer) {
-        $files = @(Get-ChildItem -LiteralPath $Path -Recurse -File -ErrorAction SilentlyContinue)
+        $rootFull = $item.FullName.TrimEnd('/\')
+        $files = @(Get-ChildItem -LiteralPath $Path -Recurse -File -ErrorAction SilentlyContinue | Sort-Object FullName)
         $totalBytes = 0L
-        foreach ($f in $files) { $totalBytes += $f.Length }
-        return "dir:$($files.Count):$totalBytes"
+        $inc = [System.Security.Cryptography.IncrementalHash]::CreateHash([System.Security.Cryptography.HashAlgorithmName]::SHA256)
+        try {
+            foreach ($f in $files) {
+                $totalBytes += $f.Length
+                $rel = $f.FullName.Substring($rootFull.Length + 1).Replace('\', '/')
+                $metaBytes = [System.Text.Encoding]::UTF8.GetBytes("${rel}:$($f.Length)`n")
+                $inc.AppendData($metaBytes)
+                $sampleLen = [int][math]::Min($f.Length, 4096L)
+                if ($sampleLen -gt 0) {
+                    $buf = [byte[]]::new($sampleLen)
+                    $fs = [System.IO.File]::OpenRead($f.FullName)
+                    try {
+                        $r = $fs.Read($buf, 0, $sampleLen)
+                        if ($r -gt 0) { $inc.AppendData($buf, 0, $r) }
+                    } finally {
+                        $fs.Dispose()
+                    }
+                }
+            }
+            $digest = $inc.GetHashAndReset()
+        } finally {
+            $inc.Dispose()
+        }
+        $hex = ([System.BitConverter]::ToString($digest).Replace('-', '').ToLowerInvariant()).Substring(0, 16)
+        return "dir:$($files.Count):${totalBytes}:${hex}"
     }
     $len = $item.Length
     $sampleLen = [int][math]::Min($len, 65536L)
@@ -619,7 +658,8 @@ function Save-PipelineCheckpointAtomic {
 function Import-LegacyCheckpoint {
     param(
         [Parameter(Mandatory)][string]$LegacyPath,
-        [Parameter(Mandatory)][string]$TargetCheckpointPath
+        [Parameter(Mandatory)][string]$TargetCheckpointPath,
+        [string]$SourceRoot = ''
     )
     $cp = Read-PipelineCheckpoint -CheckpointPath $TargetCheckpointPath
     if (-not (Test-Path -LiteralPath $LegacyPath)) {
@@ -636,14 +676,31 @@ function Import-LegacyCheckpoint {
                 if (-not ($entry -is [System.Collections.IDictionary])) { continue }
                 $legacyStatus = [string](Get-PropValue $entry 'status' 'in_progress')
                 $stage = if ($legacyStatus -eq 'completed') { 'completed' } else { 'extracting' }
-                $cp.files[$relKey] = [ordered]@{
-                    stage            = $stage
-                    fingerprint      = [string](Get-PropValue $entry 'fingerprint' '')
-                    totalUnits       = [int](Get-PropValue $entry 'total_units' 0)
-                    lastUnitIndex    = [int](Get-PropValue $entry 'last_unit_index' -1)
-                    ocrPages         = @(Get-PropValue $entry 'ocr_pages' @())
-                    recipesExtracted = [int](Get-PropValue $entry 'recipes_extracted' 0)
-                    updatedAtUtc     = [string](Get-PropValue $entry 'updated_at' ([DateTime]::UtcNow.ToString('o')))
+                $legacyFp = [string](Get-PropValue $entry 'fingerprint' '')
+
+                # Normalize Apple Books wrapper key 'keto/Outer.epub/Inner.epub' -> 'keto/Outer.epub'
+                $normKey = [string]$relKey
+                if ($normKey -match '^(.+?\.epub)/[^/]+\.epub$') {
+                    $normKey = $Matches[1]
+                }
+
+                $computedFp = $legacyFp
+                if ($SourceRoot) {
+                    $candPath = Join-Path $SourceRoot $normKey
+                    if (Test-Path -LiteralPath $candPath) {
+                        $computedFp = Get-FileFingerprint -Path $candPath
+                    }
+                }
+
+                $cp.files[$normKey] = [ordered]@{
+                    stage             = $stage
+                    fingerprint       = $computedFp
+                    legacyFingerprint = $legacyFp
+                    totalUnits        = [int](Get-PropValue $entry 'total_units' 0)
+                    lastUnitIndex     = [int](Get-PropValue $entry 'last_unit_index' -1)
+                    ocrPages          = @(Get-PropValue $entry 'ocr_pages' @())
+                    recipesExtracted  = [int](Get-PropValue $entry 'recipes_extracted' 0)
+                    updatedAtUtc      = [string](Get-PropValue $entry 'updated_at' ([DateTime]::UtcNow.ToString('o')))
                 }
             }
         }
@@ -668,6 +725,7 @@ Export-ModuleMember -Variable @(
     'Invoke-WithRecipesLock',
     'Read-RecipeDatabase',
     'Add-RecipesAtomic',
+    'Get-LegacyFileFingerprint',
     'Get-FileFingerprint',
     'Read-PipelineCheckpoint',
     'Save-PipelineCheckpointAtomic',

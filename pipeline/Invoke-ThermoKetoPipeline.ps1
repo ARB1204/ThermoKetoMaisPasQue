@@ -214,7 +214,12 @@ function Update-PipelineTotals {
         $cat = [string]$r['category']
         if ($byCat.Contains($cat)) { $byCat[$cat] = $byCat[$cat] + 1 }
     }
-    $photoManifest = Read-PhotoManifest -PhotosDir $Context.PhotosDir
+    $photoTotal = 0
+    try {
+        $photoTotal = (Read-PhotoManifest -PhotosDir $Context.PhotosDir).Count
+    } catch {
+        $photoTotal = 0
+    }
     $archivedCount = 0
     $errorCount = 0
     if (Test-Path -LiteralPath $Context.ArchiveDir) {
@@ -236,7 +241,7 @@ function Update-PipelineTotals {
     $status['totals'] = [ordered]@{
         recipesTotal      = $recipes.Count
         recipesByCategory = $byCat
-        photosTotal       = $photoManifest.Count
+        photosTotal       = $photoTotal
         archivedCount     = $archivedCount
         errorCount        = $errorCount
     }
@@ -279,6 +284,57 @@ function Get-PdfBatchUnits {
     return ,[object[]]$units.ToArray()
 }
 
+function Test-CheckpointFingerprintMatch {
+    param($Entry, [string]$ShaFingerprint, [string]$LegacyFingerprint)
+    if (-not ($Entry -is [System.Collections.IDictionary])) { return $false }
+    $storedFp = if ($Entry.Contains('fingerprint')) { [string]$Entry['fingerprint'] } else { '' }
+    $storedLegacy = if ($Entry.Contains('legacyFingerprint')) { [string]$Entry['legacyFingerprint'] } else { '' }
+    if ($storedFp -and $storedFp -eq $ShaFingerprint) { return $true }
+    if ($LegacyFingerprint) {
+        if ($storedFp -eq $LegacyFingerprint -or $storedLegacy -eq $LegacyFingerprint) { return $true }
+    }
+    return $false
+}
+
+function Invoke-PendingDriveSyncIfDue {
+    param(
+        [Parameter(Mandatory)][hashtable]$Context,
+        [DateTime]$NextRetryUtc = [DateTime]::MinValue
+    )
+    $cp = $Context.Checkpoint
+    if (-not $cp['drivePendingSync'] -or $Context.NoDrive -or $Context.DryRun) {
+        return [pscustomobject]@{ Attempted = $false; Succeeded = $false; NextRetryUtc = $NextRetryUtc }
+    }
+    if ([DateTime]::UtcNow -lt $NextRetryUtc) {
+        return [pscustomobject]@{ Attempted = $false; Succeeded = $false; NextRetryUtc = $NextRetryUtc }
+    }
+    $hasInvoker = ($Context.ContainsKey('DriveInvoker') -and $null -ne $Context.DriveInvoker)
+    $hasCreds = ($Context.ContainsKey('CredentialsPath') -and $Context.CredentialsPath -and (Test-Path -LiteralPath $Context.CredentialsPath))
+    if (-not $hasInvoker -and -not $hasCreds) {
+        return [pscustomobject]@{ Attempted = $false; Succeeded = $false; NextRetryUtc = $NextRetryUtc }
+    }
+
+    $nextUtc = [DateTime]::UtcNow.AddSeconds(60)
+    $status = $Context.Status
+    try {
+        $dRes = if ($hasInvoker) {
+            & $Context.DriveInvoker
+        } else {
+            $client = New-GoogleDriveClient -CredentialsPath $Context.CredentialsPath -TokenPath $Context.TokenPath -InteractiveAuth:$false
+            Sync-ThermoKetoToDrive -RecipesPath $Context.RecipesPath -PhotosDir $Context.PhotosDir -DriveClient $client
+        }
+        $cp['drivePendingSync'] = $false
+        Save-PipelineCheckpointAtomic -CheckpointPath $Context.CheckpointPath -Checkpoint $cp
+        Add-PipelineStatusLog -Status $status -Level 'success' -Message "Rattrapage Google Drive réussi ($($dRes.RecipesCount) recettes, +$($dRes.PhotosUploaded) photo(s))."
+        Update-PipelineTotals -Context $Context
+        return [pscustomobject]@{ Attempted = $true; Succeeded = $true; NextRetryUtc = $nextUtc }
+    } catch {
+        Add-PipelineStatusLog -Status $status -Level 'warn' -Message "Rattrapage Google Drive différé : $($_.Exception.Message)"
+        Save-PipelineStatusAtomic -StatusPath $Context.StatusPath -Status $status
+        return [pscustomobject]@{ Attempted = $true; Succeeded = $false; NextRetryUtc = $nextUtc }
+    }
+}
+
 function Invoke-PipelineSingleFile {
     param(
         [Parameter(Mandatory)]$Item,
@@ -292,13 +348,15 @@ function Invoke-PipelineSingleFile {
     $cp = $Context.Checkpoint
     $status = $Context.Status
     $fingerprint = Get-FileFingerprint -Path $Item.FullPath
+    $legacyFp = Get-LegacyFileFingerprint -Path $Item.FullPath
 
-    # Idempotent re-drop check (Review Focus #5)
+    # Idempotent re-drop check (Review Focus #5 & Critical #2)
     if (-not $Context.ForceReprocess) {
         $alreadyCompleted = $false
         foreach ($ckKey in $cp.files.Keys) {
             $entry = $cp.files[$ckKey]
-            if ($entry -is [System.Collections.IDictionary] -and $entry['stage'] -eq 'completed' -and $entry['fingerprint'] -eq $fingerprint) {
+            if ($entry -is [System.Collections.IDictionary] -and $entry['stage'] -eq 'completed' -and (Test-CheckpointFingerprintMatch -Entry $entry -ShaFingerprint $fingerprint -LegacyFingerprint $legacyFp)) {
+                $entry['fingerprint'] = $fingerprint
                 $alreadyCompleted = $true
                 break
             }
@@ -306,6 +364,7 @@ function Invoke-PipelineSingleFile {
         if ($alreadyCompleted) {
             Add-PipelineStatusLog -Status $status -Level 'info' -Message "Déjà traité (empreinte identique) : $($Item.RelPath) → archivé directement."
             if (-not $Context.DryRun) {
+                Save-PipelineCheckpointAtomic -CheckpointPath $Context.CheckpointPath -Checkpoint $cp
                 [void](Move-ToArchive -SourcePath $Item.FullPath -ImportDir $Context.ImportDir -ArchiveDir $Context.ArchiveDir)
                 Add-PipelineHistoryEntry -Status $status -Entry ([ordered]@{
                     file             = $Item.RelPath
@@ -321,7 +380,8 @@ function Invoke-PipelineSingleFile {
     }
 
     $existingEntry = if ($cp.files.Contains($Item.RelPath)) { $cp.files[$Item.RelPath] } else { $null }
-    $entry = if (-not $Context.ForceReprocess -and $null -ne $existingEntry -and $existingEntry['fingerprint'] -eq $fingerprint) {
+    $entry = if (-not $Context.ForceReprocess -and $null -ne $existingEntry -and (Test-CheckpointFingerprintMatch -Entry $existingEntry -ShaFingerprint $fingerprint -LegacyFingerprint $legacyFp)) {
+        $existingEntry['fingerprint'] = $fingerprint
         $existingEntry
     } else {
         [ordered]@{
@@ -355,14 +415,19 @@ function Invoke-PipelineSingleFile {
         $totalUnits = 0
         $epubUnits = $null
         if ($Item.Kind -eq 'pdf') {
-            if (-not $Context.PdfHelperPath -or -not (Test-Path -LiteralPath $Context.PdfHelperPath)) {
+            $hasPdfInfoInvoker = ($Context.ContainsKey('PdfInfoInvoker') -and $null -ne $Context.PdfInfoInvoker)
+            if (-not $hasPdfInfoInvoker -and (-not $Context.PdfHelperPath -or -not (Test-Path -LiteralPath $Context.PdfHelperPath))) {
                 throw "Binaire pdf_helper introuvable : $($Context.PdfHelperPath)"
             }
             try {
-                $infoJson = (& $Context.PdfHelperPath info $Item.FullPath) -join "`n"
-                if ($LASTEXITCODE -ne 0 -or -not $infoJson) { throw 'Impossible de lire les métadonnées PDF.' }
-                $infoObj = ConvertFrom-Json -InputObject $infoJson -AsHashtable
-                $totalUnits = [int]$infoObj['pageCount']
+                if ($hasPdfInfoInvoker) {
+                    $totalUnits = [int](& $Context.PdfInfoInvoker $Item.FullPath)
+                } else {
+                    $infoJson = (& $Context.PdfHelperPath info $Item.FullPath) -join "`n"
+                    if ($LASTEXITCODE -ne 0 -or -not $infoJson) { throw 'Impossible de lire les métadonnées PDF.' }
+                    $infoObj = ConvertFrom-Json -InputObject $infoJson -AsHashtable
+                    $totalUnits = [int]$infoObj['pageCount']
+                }
                 if ($totalUnits -le 0) { throw 'PDF vide (0 page).' }
             } catch {
                 $errMsg = $_.Exception.Message
@@ -398,6 +463,7 @@ function Invoke-PipelineSingleFile {
         $unitsDoneSession = 0
         $pdfChunkSize = 8
         $idx = $startIdx
+        $lastTotalsUtc = [DateTime]::UtcNow
 
         while ($idx -lt $totalUnits) {
             if (& $shouldStop) {
@@ -406,8 +472,8 @@ function Invoke-PipelineSingleFile {
                 return [pscustomobject]@{ Outcome = 'interrupted'; File = $Item.RelPath; RecipesExtracted = [int]$entry['recipesExtracted']; PhotosMatched = 0 }
             }
 
+            $endBatch = [math]::Min($totalUnits - 1, $idx + $pdfChunkSize - 1)
             $batchUnits = if ($Item.Kind -eq 'pdf') {
-                $endBatch = [math]::Min($totalUnits - 1, $idx + $pdfChunkSize - 1)
                 $status['currentJob'] = [ordered]@{
                     file             = $Item.RelPath
                     stage            = 'ocr'
@@ -420,10 +486,13 @@ function Invoke-PipelineSingleFile {
                     unitsPerHour     = 0
                 }
                 Save-PipelineStatusAtomic -StatusPath $Context.StatusPath -Status $status
-                Get-PdfBatchUnits -PdfHelperPath $Context.PdfHelperPath -PdfPath $Item.FullPath -StartIndex $idx -EndIndex $endBatch -TotalPages $totalUnits
+                if ($Context.ContainsKey('PdfBatchInvoker') -and $null -ne $Context.PdfBatchInvoker) {
+                    & $Context.PdfBatchInvoker $Item.FullPath $idx $endBatch $totalUnits
+                } else {
+                    Get-PdfBatchUnits -PdfHelperPath $Context.PdfHelperPath -PdfPath $Item.FullPath -StartIndex $idx -EndIndex $endBatch -TotalPages $totalUnits
+                }
             } else {
                 $slice = [System.Collections.Generic.List[object]]::new()
-                $endBatch = [math]::Min($totalUnits - 1, $idx + 7)
                 for ($k = $idx; $k -le $endBatch; $k++) { $slice.Add($epubUnits[$k]) }
                 ,[object[]]$slice.ToArray()
             }
@@ -434,6 +503,11 @@ function Invoke-PipelineSingleFile {
                     $status['state'] = 'stopped'
                     Save-PipelineStatusAtomic -StatusPath $Context.StatusPath -Status $status
                     return [pscustomobject]@{ Outcome = 'interrupted'; File = $Item.RelPath; RecipesExtracted = [int]$entry['recipesExtracted']; PhotosMatched = 0 }
+                }
+
+                # Cross-batch lookahead: leave the final page of a non-final PDF batch to start the next batch so smart pairing works across 8-page boundaries (Important #10)
+                if ($Item.Kind -eq 'pdf' -and $bi -gt 0 -and $bi -eq ($batchUnits.Count - 1) -and $endBatch -lt ($totalUnits - 1)) {
+                    break
                 }
 
                 $unit = $batchUnits[$bi]
@@ -453,6 +527,7 @@ function Invoke-PipelineSingleFile {
                     }
                 }
 
+                $addedThisUnit = 0
                 if (-not $Context.DryRun -and (Test-LikelyRecipeText $textToExtract)) {
                     try {
                         $extracted = if ($Context.ContainsKey('ExtractInvoker') -and $null -ne $Context.ExtractInvoker) {
@@ -462,6 +537,7 @@ function Invoke-PipelineSingleFile {
                         }
                         if ($null -ne $extracted -and @($extracted).Count -gt 0) {
                             $addRes = Add-RecipesAtomic -RecipesPath $Context.RecipesPath -NewRecipes @($extracted)
+                            $addedThisUnit = $addRes.Added
                             $entry['recipesExtracted'] = [int]$entry['recipesExtracted'] + $addRes.Added
                         }
                     } catch [System.FormatException] {
@@ -498,7 +574,12 @@ function Invoke-PipelineSingleFile {
                     startedAtUtc     = $jobStart.ToString('o')
                     unitsPerHour     = $rate
                 }
-                Update-PipelineTotals -Context $Context
+                if ($addedThisUnit -gt 0 -or ([DateTime]::UtcNow - $lastTotalsUtc).TotalSeconds -ge 15) {
+                    $lastTotalsUtc = [DateTime]::UtcNow
+                    Update-PipelineTotals -Context $Context
+                } else {
+                    Save-PipelineStatusAtomic -StatusPath $Context.StatusPath -Status $status
+                }
 
                 $bi++
             }
@@ -715,6 +796,10 @@ function Invoke-PipelineMain {
         $nextDriveRetryUtc = [DateTime]::UtcNow
 
         while (-not $stopFlag.Stop) {
+            # Retry pending Google Drive sync every 60s regardless of queue length (Important #7)
+            $driveRetryRes = Invoke-PendingDriveSyncIfDue -Context $ctx -NextRetryUtc $nextDriveRetryUtc
+            $nextDriveRetryUtc = $driveRetryRes.NextRetryUtc
+
             $queue = Get-ImportQueue -ImportDir $resolvedImport
             if ($queue.Count -gt 0) {
                 if (-not $ctx.Model) {
@@ -750,22 +835,6 @@ function Invoke-PipelineMain {
                     $ollamaBackoffSec = 15
                 }
             } else {
-                # Retry pending Google Drive sync every 60s when idle
-                if ($cp['drivePendingSync'] -and -not $NoDrive -and (Test-Path -LiteralPath $resolvedCreds) -and [DateTime]::UtcNow -ge $nextDriveRetryUtc) {
-                    $nextDriveRetryUtc = [DateTime]::UtcNow.AddSeconds(60)
-                    try {
-                        $client = New-GoogleDriveClient -CredentialsPath $resolvedCreds -TokenPath $resolvedToken -InteractiveAuth:$false
-                        $dRes = Sync-ThermoKetoToDrive -RecipesPath $resolvedRecipes -PhotosDir $resolvedPhotos -DriveClient $client
-                        $cp['drivePendingSync'] = $false
-                        Save-PipelineCheckpointAtomic -CheckpointPath $resolvedCp -Checkpoint $cp
-                        Add-PipelineStatusLog -Status $status -Level 'success' -Message "Rattrapage Google Drive réussi ($($dRes.RecipesCount) recettes, +$($dRes.PhotosUploaded) photo(s))."
-                        Update-PipelineTotals -Context $ctx
-                    } catch {
-                        Add-PipelineStatusLog -Status $status -Level 'warn' -Message "Rattrapage Google Drive différé : $($_.Exception.Message)"
-                        Save-PipelineStatusAtomic -StatusPath $resolvedStatus -Status $status
-                    }
-                }
-
                 $status['state'] = 'idle'
                 $status['currentJob'] = $null
                 Update-PipelineTotals -Context $ctx

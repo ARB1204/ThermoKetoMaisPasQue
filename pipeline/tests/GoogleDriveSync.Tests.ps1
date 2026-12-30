@@ -138,6 +138,17 @@ Describe 'GoogleDriveSync' {
             $client = New-GoogleDriveClient -CredentialsPath $credsPath -TokenPath $missingToken -InteractiveAuth:$false
             Assert-Throws { $client.EnsureFolder('ThermoKeto', '') } '-AuthDrive'
         }
+
+        It 'mentions -AuthDrive when refresh_token exchange fails with revoked/invalid_grant (Important #8)' {
+            $credsPath = Join-Path $tmp 'creds_revoked.json'
+            @{ installed = @{ client_id = 'test-id'; client_secret = 'test-secret' } } | ConvertTo-Json -Depth 4 | Set-Content -Path $credsPath -Encoding UTF8
+            $expiredToken = Join-Path $tmp 'expired_token.json'
+            @{ access_token = 'old'; refresh_token = 'revoked-rt'; expires_at = 1 } | ConvertTo-Json -Depth 4 | Set-Content -Path $expiredToken -Encoding UTF8
+
+            $failingExchange = { param($FormFields) throw '400 Bad Request: invalid_grant' }
+            $client = New-GoogleDriveClient -CredentialsPath $credsPath -TokenPath $expiredToken -InteractiveAuth:$false -TokenExchanger $failingExchange
+            Assert-Throws { $client.EnsureFolder('ThermoKeto', '') } '-AuthDrive'
+        }
     } finally {
         if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
     }

@@ -105,4 +105,43 @@ Describe 'PhotoExtractor' {
             if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
         }
     }
+
+    It 'backs up corrupt photos/manifest.json and throws instead of silently wiping it (Important #3)' {
+        $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("tk-phcorrupt-" + [guid]::NewGuid())
+        New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+        try {
+            $manPath = Join-Path $tmp 'manifest.json'
+            [System.IO.File]::WriteAllText($manPath, '{corrupt manifest')
+            Assert-Throws { Read-PhotoManifest -PhotosDir $tmp } 'corrompu|corrupt'
+            Assert-True (@(Get-ChildItem -Path $tmp -Filter 'manifest.json.corrupt.*').Count -eq 1)
+        } finally {
+            if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+    }
+
+    It 'throws on non-zero pdf_helper exit instead of silently reporting 0 photos (Important #6)' {
+        $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("tk-phfail-" + [guid]::NewGuid())
+        New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+        try {
+            $recipesPath = Join-Path $tmp 'recipes.json'
+            $rec = ConvertTo-NormalizedRecipe -RawRecipe @{
+                title = 'Soupe test'; isKeto = $true; servings = 2; prepTimeMin = 5; cookTimeMin = 15
+                ingredients = @(@{ name = 'Eau'; qty = 200; unit = 'ml' })
+                steps = @(@{ instruction = 'Cuire'; timeSec = 60; temp = '100°C'; speed = '1'; reverse = $false })
+            } -Source 'FailBook' -NotebookTag 'Notebook TMX'
+            [void](Add-RecipesAtomic -RecipesPath $recipesPath -NewRecipes @($rec))
+
+            $fakePdf = Join-Path $tmp 'FailBook.pdf'
+            [System.IO.File]::WriteAllText($fakePdf, '%PDF-1.4')
+            $failHelper = Join-Path $tmp 'fake_pdf_helper.sh'
+            [System.IO.File]::WriteAllText($failHelper, "#!/bin/sh`necho 'boom' >&2`nexit 2`n")
+            & /bin/chmod +x $failHelper
+
+            Assert-Throws {
+                Invoke-BookPhotoExtraction -BookPath $fakePdf -SourceName 'FailBook' -RecipesPath $recipesPath -PhotosDir (Join-Path $tmp 'photos') -PdfHelperPath $failHelper
+            } 'pdf_helper|boom'
+        } finally {
+            if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+    }
 }
