@@ -41,7 +41,7 @@ Describe 'DashboardServer' {
             Assert-True (Test-Path -LiteralPath $htmlPath) "Missing $htmlPath"
             $html = [System.IO.File]::ReadAllText($htmlPath, [System.Text.Encoding]::UTF8)
             Assert-False ($html -match '<(?:script|link)\b[^>]*(?:src|href)\s*=\s*["'']https?://') 'Dashboard must not load external CDNs'
-            Assert-True ($html.Contains('ThermoKeto — Pipeline local')) 'Expected minimal footer'
+            Assert-True ($html.Contains('ThermoKetoMaisPasQue — Pipeline local')) 'Expected minimal footer'
             Assert-False ($html -match 'Arnaud B\.|GPL-3\.0') 'Must not mention author or license in dashboard UI'
             Assert-True ($html.Contains('#822F50') -or $html.Contains('#F8F5F1')) 'Expected Verriere Botanique palette'
 

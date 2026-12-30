@@ -171,12 +171,14 @@ html, body {
     align-items: center;
     gap: 0.45rem;
     font-weight: 700;
-    font-size: 1.12rem;
+    font-size: 1.08rem;
     color: var(--tk-accent);
     text-decoration: none;
     cursor: pointer;
     white-space: nowrap;
-    flex-shrink: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .tk-footer {
@@ -577,21 +579,15 @@ html, body {
     }
 
     .tk-brand {
-        font-size: 1rem;
+        font-size: 0.9rem;
     }
 
     .tk-header-actions .rz-button {
-        padding-left: 0.48rem !important;
-        padding-right: 0.48rem !important;
-        min-width: 34px;
+        padding-left: 0.42rem !important;
+        padding-right: 0.42rem !important;
+        min-width: 32px;
     }
 
-    .tk-header-actions .rz-button-text {
-        font-size: 0.78rem;
-    }
-}
-
-@media (max-width: 390px) {
     .tk-header-actions .rz-button-text {
         display: none;
     }

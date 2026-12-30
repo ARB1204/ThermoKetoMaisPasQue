@@ -1,6 +1,6 @@
 {
-  "name": "ThermoKeto — Recettes Thermomix & Cétogènes",
-  "short_name": "ThermoKeto",
+  "name": "ThermoKetoMaisPasQue — Recettes Thermomix & Cétogènes",
+  "short_name": "ThermoKetoMaisPasQue",
   "description": "Bibliothèque personnelle de recettes Thermomix & cétogènes, 100 % hors-ligne et synchronisée via Google Drive.",
   "lang": "fr",
   "start_url": "./",
