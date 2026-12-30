@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ThermoKeto.Web/ThermoKeto.Web.csproj" />
+  <Project Path="ThermoKeto.Web.Tests/ThermoKeto.Web.Tests.csproj" />
+</Solution>
