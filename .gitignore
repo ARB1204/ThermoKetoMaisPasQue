@@ -26,3 +26,10 @@ blazor/**/bin/
 blazor/**/obj/
 .gdrive_token.json
 gdrive_credentials.json
+
+# PowerShell unified pipeline local runtime files
+import/
+archive/
+pipeline_checkpoint.json
+pipeline_status.json
+pdf_helper
