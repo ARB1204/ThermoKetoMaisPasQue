@@ -1,0 +1,48 @@
+<article class="tk-recipe-card" @onclick="HandleOpen">
+    <RecipePhotoBanner Recipe="@Recipe" Compact="true" />
+
+    <div class="tk-card-body">
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Start" Gap="0.35rem">
+            <h3 class="tk-card-title">@Recipe.Title</h3>
+            <button type="button"
+                    class="rz-button rz-button-sm rz-variant-text"
+                    style="padding: 2px; min-width: 28px; color: @(IsFavorite ? "var(--tk-amber)" : "var(--tk-text-secondary)");"
+                    title="@(IsFavorite ? "Retirer des favoris" : "Ajouter aux favoris")"
+                    @onclick:stopPropagation="true"
+                    @onclick="HandleFavorite">
+                <RadzenIcon Icon="@(IsFavorite ? "star" : "star_border")" />
+            </button>
+        </RadzenStack>
+
+        <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" Gap="0.35rem">
+            @if (Recipe.IsKeto)
+            {
+                <span class="tk-badge tk-badge-keto">Keto</span>
+            }
+            @if (Recipe.IsVaroma)
+            {
+                <span class="tk-badge tk-badge-varoma">Varoma</span>
+            }
+            <span class="tk-badge tk-badge-accent">@Recipe.Category</span>
+        </RadzenStack>
+
+        <div class="tk-card-meta">
+            <span>⏱ @(Recipe.PrepTimeMin + Recipe.CookTimeMin) min</span>
+            @if (Recipe.Nutrition.NetCarbsG > 0 || Recipe.IsKeto)
+            {
+                <span>• @Recipe.Nutrition.NetCarbsG.ToString("0.#") g glucides</span>
+            }
+            <span>• @Recipe.Servings pers.</span>
+        </div>
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public Recipe Recipe { get; set; } = default!;
+    [Parameter] public bool IsFavorite { get; set; }
+    [Parameter] public EventCallback<string> OnOpen { get; set; }
+    [Parameter] public EventCallback<string> OnToggleFavorite { get; set; }
+
+    private Task HandleOpen() => OnOpen.InvokeAsync(Recipe.Id);
+    private Task HandleFavorite() => OnToggleFavorite.InvokeAsync(Recipe.Id);
+}

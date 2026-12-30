@@ -1,0 +1,62 @@
+@inject PhotoCacheService PhotoCache
+
+<div class="tk-photo-banner @BackgroundClass @(Compact ? "" : "tk-banner-detail")">
+    @if (_photo is not null && !_imageFailed)
+    {
+        if (string.Equals(_photo.Kind, "thumb", StringComparison.OrdinalIgnoreCase))
+        {
+            <div class="tk-photo-thumb-split">
+                <div class="tk-thumb-left-deco">
+                    <DishIllustration Illustration="@Recipe.Illustration" />
+                </div>
+                <div class="tk-thumb-right-wrap">
+                    <img class="tk-thumb-right-img"
+                         src="@_photo.Url"
+                         alt="@Recipe.Title"
+                         loading="lazy"
+                         @onerror="HandleImageError" />
+                </div>
+            </div>
+        }
+        else
+        {
+            <img class="tk-photo-full"
+                 src="@_photo.Url"
+                 alt="@Recipe.Title"
+                 loading="lazy"
+                 @onerror="HandleImageError" />
+        }
+    }
+    else
+    {
+        <DishIllustration Illustration="@Recipe.Illustration" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Recipe Recipe { get; set; } = default!;
+    [Parameter] public bool Compact { get; set; } = true;
+
+    private ResolvedPhoto? _photo;
+    private string? _loadedId;
+    private bool _imageFailed;
+
+    private string BackgroundClass => $"tk-bg-{(string.IsNullOrWhiteSpace(Recipe.Illustration) ? "plat" : Recipe.Illustration.ToLowerInvariant())}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedId == Recipe.Id)
+        {
+            return;
+        }
+
+        _loadedId = Recipe.Id;
+        _imageFailed = false;
+        _photo = await PhotoCache.GetDisplayPhotoAsync(Recipe.Id);
+    }
+
+    private void HandleImageError()
+    {
+        _imageFailed = true;
+    }
+}

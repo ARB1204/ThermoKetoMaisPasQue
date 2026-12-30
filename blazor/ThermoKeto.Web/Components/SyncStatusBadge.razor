@@ -1,0 +1,68 @@
+@implements IDisposable
+@inject IGoogleAuthService Auth
+@inject GoogleDriveSyncService Sync
+@inject NavigationManager Navigation
+
+<RadzenButton Variant="Variant.Flat"
+              Size="ButtonSize.Small"
+              ButtonStyle="@ButtonStyleForState"
+              Icon="@IconForState"
+              Text="@LabelForState"
+              IsBusy="@(Sync.Status.State == SyncState.Syncing)"
+              Click="HandleClickAsync"
+              title="@(Sync.Status.Message ?? "Synchroniser avec Google Drive")" />
+
+@code {
+    protected override void OnInitialized()
+    {
+        Sync.OnStatusChanged += HandleChanged;
+        Auth.OnAuthStateChanged += HandleChanged;
+    }
+
+    private ButtonStyle ButtonStyleForState => Sync.Status.State switch
+    {
+        SyncState.Synced => ButtonStyle.Success,
+        SyncState.NeedsReconnect => ButtonStyle.Warning,
+        SyncState.Error => ButtonStyle.Danger,
+        _ => ButtonStyle.Light
+    };
+
+    private string IconForState => Sync.Status.State switch
+    {
+        SyncState.Synced => "cloud_done",
+        SyncState.Syncing => "sync",
+        SyncState.NeedsReconnect => "cloud_off",
+        SyncState.Offline => "cloud_off",
+        SyncState.Error => "error_outline",
+        _ => Auth.IsConfigured ? "cloud_sync" : "cloud_queue"
+    };
+
+    private string LabelForState => Sync.Status.State switch
+    {
+        SyncState.Synced => "Drive OK",
+        SyncState.Syncing => "Synchro…",
+        SyncState.NeedsReconnect => "Reconnecter",
+        SyncState.Offline => "Hors-ligne",
+        SyncState.Error => "Erreur Drive",
+        _ => Auth.IsConfigured ? "Synchro Drive" : "Drive"
+    };
+
+    private async Task HandleClickAsync()
+    {
+        if (!Auth.IsConfigured)
+        {
+            Navigation.NavigateTo("parametres");
+            return;
+        }
+
+        await Sync.SyncAsync(interactive: true);
+    }
+
+    private void HandleChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Sync.OnStatusChanged -= HandleChanged;
+        Auth.OnAuthStateChanged -= HandleChanged;
+    }
+}

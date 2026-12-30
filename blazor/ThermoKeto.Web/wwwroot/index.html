@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>ThermoKeto — Recettes Thermomix &amp; Cétogènes</title>
+    <base href="/" />
+    <meta name="description" content="Bibliothèque personnelle de recettes Thermomix & cétogènes, hors-ligne et synchronisée via Google Drive." />
+    <meta name="theme-color" content="#822F50" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#131013" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ThermoKeto" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+    <link rel="stylesheet" href="_content/Radzen.Blazor/css/standard-base.css" />
+    <link rel="stylesheet" href="css/theme-verriere.css" />
+    <script>
+        (function () {
+            /* 1. Appliquer le thème mémorisé avant le premier rendu */
+            var savedTheme = localStorage.getItem("tk_theme");
+            if (savedTheme === "light" || savedTheme === "dark") {
+                document.documentElement.setAttribute("data-theme", savedTheme);
+            }
+
+            /* 2. Restaurer les routes profondes redirigées par 404.html sur GitHub Pages */
+            var l = window.location;
+            if (l.search && l.search.indexOf("?/") === 0) {
+                var decoded = l.search.slice(2).split("&").map(function (s) {
+                    return s.replace(/~and~/g, "&");
+                }).join("?");
+                window.history.replaceState(null, null, l.pathname.replace(/\/$/, "") + "/" + decoded + l.hash);
+            }
+
+            /* 3. Capturer le retour OAuth 2.0 par redirection (iOS PWA standalone) avant démarrage Blazor */
+            if (window.location.hash && window.location.hash.indexOf("access_token=") !== -1) {
+                var params = new URLSearchParams(window.location.hash.slice(1));
+                var token = params.get("access_token");
+                var state = params.get("state");
+                var expectedState = sessionStorage.getItem("tk_oauth_state");
+                if (token && expectedState && state === expectedState) {
+                    sessionStorage.removeItem("tk_oauth_state");
+                    sessionStorage.setItem("tk_oauth_redirect_token", JSON.stringify({
+                        accessToken: token,
+                        expiresInSec: parseInt(params.get("expires_in"), 10) || 3500
+                    }));
+                }
+                window.history.replaceState(null, null, window.location.pathname + window.location.search);
+            }
+        })();
+    </script>
+</head>
+<body>
+    <div id="app">
+        <div class="tk-boot-screen">
+            <div class="tk-boot-badge">TK</div>
+            <h1>ThermoKeto</h1>
+            <p>Chargement de votre bibliothèque hors-ligne…</p>
+        </div>
+    </div>
+
+    <div id="blazor-error-ui" style="display:none;">
+        Une erreur inattendue est survenue.
+        <a href="." class="reload">Recharger</a>
+    </div>
+
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="js/indexedDb.js"></script>
+    <script src="js/browserBridge.js"></script>
+    <script src="_content/Radzen.Blazor/Radzen.Blazor.js"></script>
+    <script src="_framework/blazor.webassembly.js"></script>
+    <script>
+        if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("service-worker.js").catch(function () { });
+        }
+    </script>
+</body>
+</html>

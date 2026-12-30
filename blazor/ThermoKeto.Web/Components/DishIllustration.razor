@@ -1,0 +1,77 @@
+@switch (NormalizedKey)
+{
+    case "soupe":
+        <svg class="tk-dish-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <path d="M22 60 H98 A38 34 0 0 1 22 60 Z" fill="#822F50" opacity="0.88" />
+            <ellipse cx="60" cy="60" rx="38" ry="10" fill="#E9B872" />
+            <path d="M44 36 C44 26, 50 26, 50 18 M60 34 C60 24, 66 24, 66 16 M74 36 C74 26, 80 26, 80 18" stroke="#6E6068" stroke-width="3" fill="none" stroke-linecap="round" />
+            <circle cx="52" cy="59" r="4" fill="#4C7434" />
+            <circle cx="67" cy="61" r="3" fill="#4C7434" />
+        </svg>
+        break;
+    case "poisson":
+        <svg class="tk-dish-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <ellipse cx="60" cy="64" rx="44" ry="26" fill="#FFFFFF" opacity="0.7" />
+            <path d="M28 62 C44 40, 76 42, 90 62 C76 82, 44 84, 28 62 Z" fill="#2F6F94" />
+            <polygon points="88,62 104,48 104,76" fill="#2F6F94" />
+            <circle cx="44" cy="58" r="3" fill="#FFFFFF" />
+            <circle cx="68" cy="74" r="7" fill="#E9C46A" />
+        </svg>
+        break;
+    case "cake":
+        <svg class="tk-dish-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <rect x="24" y="54" width="72" height="36" rx="10" fill="#BA7216" opacity="0.88" />
+            <path d="M24 58 Q36 44 48 54 T72 54 T96 58" fill="#FFF7EB" />
+            <circle cx="60" cy="40" r="7" fill="#822F50" />
+            <path d="M60 33 Q66 24 72 28" stroke="#4C7434" stroke-width="3" fill="none" stroke-linecap="round" />
+        </svg>
+        break;
+    case "chocolat":
+        <svg class="tk-dish-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <rect x="26" y="44" width="68" height="46" rx="12" fill="#4A2C2A" />
+            <path d="M26 54 Q44 68 60 54 T94 54 L94 44 L26 44 Z" fill="#2E1918" />
+            <circle cx="48" cy="40" r="5" fill="#822F50" />
+            <circle cx="62" cy="38" r="6" fill="#A24A6D" />
+        </svg>
+        break;
+    case "millefeuille":
+        <svg class="tk-dish-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <rect x="24" y="40" width="72" height="10" rx="4" fill="#D49A6A" />
+            <rect x="28" y="50" width="64" height="10" rx="3" fill="#FFF7EB" />
+            <rect x="24" y="60" width="72" height="10" rx="4" fill="#D49A6A" />
+            <rect x="28" y="70" width="64" height="10" rx="3" fill="#FFF7EB" />
+            <rect x="24" y="80" width="72" height="10" rx="4" fill="#C4834F" />
+            <path d="M30 45 Q45 41 60 45 T90 45" stroke="#822F50" stroke-width="2.5" fill="none" />
+        </svg>
+        break;
+    case "pain":
+        <svg class="tk-dish-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <path d="M22 76 C22 46, 98 46, 98 76 C98 86, 88 90, 60 90 C32 90, 22 86, 22 76 Z" fill="#C48B4C" />
+            <path d="M44 56 L54 68 M60 53 L70 66 M75 57 L84 68" stroke="#FFF4E0" stroke-width="3" stroke-linecap="round" />
+        </svg>
+        break;
+    case "beurre":
+        <svg class="tk-dish-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <ellipse cx="60" cy="76" rx="40" ry="14" fill="#FFFFFF" opacity="0.85" />
+            <path d="M32 72 Q60 36 88 72 Z" fill="#E8C962" />
+            <path d="M56 44 Q64 32 72 40" stroke="#4C7434" stroke-width="3.5" fill="none" stroke-linecap="round" />
+        </svg>
+        break;
+    default:
+        <svg class="tk-dish-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="62" r="40" fill="#FFFFFF" opacity="0.82" />
+            <circle cx="60" cy="62" r="28" fill="#822F50" opacity="0.22" />
+            <ellipse cx="52" cy="60" rx="16" ry="11" fill="#822F50" opacity="0.85" />
+            <circle cx="74" cy="54" r="9" fill="#4C7434" />
+            <circle cx="72" cy="72" r="7" fill="#BA7216" />
+        </svg>
+        break;
+}
+
+@code {
+    [Parameter] public string? Illustration { get; set; }
+
+    private string NormalizedKey => string.IsNullOrWhiteSpace(Illustration)
+        ? "plat"
+        : Illustration.Trim().ToLowerInvariant();
+}

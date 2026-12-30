@@ -1,0 +1,132 @@
+<RadzenStack Gap="1rem" Style="padding: 0.75rem;">
+    <div>
+        <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--tk-text-secondary); margin-bottom: 0.45rem;">
+            Catégories
+        </div>
+        <RadzenStack Gap="0.2rem">
+            <button type="button"
+                    class="tk-cat-btn @(string.IsNullOrEmpty(Filter.Category) ? "active" : "")"
+                    @onclick="@(() => SelectCategory(null))">
+                <span>Toutes les recettes</span>
+                <span class="tk-cat-count">@TotalCount</span>
+            </button>
+            @foreach (var cat in RecipeCategories.All)
+            {
+                var count = CategoryCounts.TryGetValue(cat, out var c) ? c : 0;
+                <button type="button"
+                        class="tk-cat-btn @(Filter.Category == cat ? "active" : "")"
+                        @onclick="@(() => SelectCategory(cat))">
+                    <span>@cat</span>
+                    <span class="tk-cat-count">@count</span>
+                </button>
+            }
+        </RadzenStack>
+    </div>
+
+    <hr style="border: 0; border-top: 1px solid var(--tk-border); margin: 0;" />
+
+    <RadzenStack Gap="0.6rem">
+        <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--tk-text-secondary);">
+            Filtres rapides
+        </div>
+
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center">
+            <RadzenLabel Text="Cétogène" Component="swKeto" />
+            <RadzenSwitch Name="swKeto" Value="@Filter.KetoOnly" ValueChanged="@(async (bool v) => { Filter.KetoOnly = v; await NotifyAsync(); })" />
+        </RadzenStack>
+
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center">
+            <RadzenLabel Text="Varoma" Component="swVaroma" />
+            <RadzenSwitch Name="swVaroma" Value="@Filter.VaromaOnly" ValueChanged="@(async (bool v) => { Filter.VaromaOnly = v; await NotifyAsync(); })" />
+        </RadzenStack>
+
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center">
+            <RadzenLabel Text="@($"Avec photo ({PhotoCount})")" Component="swPhoto" />
+            <RadzenSwitch Name="swPhoto" Value="@Filter.WithPhotoOnly" ValueChanged="@(async (bool v) => { Filter.WithPhotoOnly = v; await NotifyAsync(); })" />
+        </RadzenStack>
+
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center">
+            <RadzenLabel Text="Favoris" Component="swFav" />
+            <RadzenSwitch Name="swFav" Value="@Filter.FavoritesOnly" ValueChanged="@(async (bool v) => { Filter.FavoritesOnly = v; await NotifyAsync(); })" />
+        </RadzenStack>
+    </RadzenStack>
+
+    <hr style="border: 0; border-top: 1px solid var(--tk-border); margin: 0;" />
+
+    <RadzenStack Gap="0.65rem">
+        <div>
+            <RadzenLabel Text="Glucides nets max (g)" Style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;" />
+            <RadzenNumeric TValue="double?"
+                           Value="@Filter.MaxNetCarbsG"
+                           ValueChanged="@(async (double? v) => { Filter.MaxNetCarbsG = v; await NotifyAsync(); })"
+                           Min="0"
+                           Max="200"
+                           Placeholder="Aucune limite"
+                           Style="width: 100%;" />
+        </div>
+
+        <div>
+            <RadzenLabel Text="Livre source" Style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;" />
+            <RadzenDropDown TValue="string"
+                            Data="@Sources"
+                            Value="@Filter.SourceBook"
+                            ValueChanged="@(async (string? v) => { Filter.SourceBook = v; await NotifyAsync(); })"
+                            AllowClear="true"
+                            AllowFiltering="true"
+                            Placeholder="Tous les livres"
+                            Style="width: 100%;" />
+        </div>
+
+        <div>
+            <RadzenLabel Text="Trier par" Style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;" />
+            <RadzenDropDown TValue="RecipeSortOption"
+                            Data="@SortOptions"
+                            TextProperty="Label"
+                            ValueProperty="Value"
+                            Value="@Filter.SortBy"
+                            ValueChanged="@(async (RecipeSortOption v) => { Filter.SortBy = v; await NotifyAsync(); })"
+                            Style="width: 100%;" />
+        </div>
+
+        @if (Filter.HasActiveFilters)
+        {
+            <RadzenButton Text="Réinitialiser les filtres"
+                          Icon="filter_alt_off"
+                          ButtonStyle="ButtonStyle.Light"
+                          Size="ButtonSize.Small"
+                          Click="ResetFiltersAsync" />
+        }
+    </RadzenStack>
+</RadzenStack>
+
+@code {
+    [Parameter, EditorRequired] public RecipeFilter Filter { get; set; } = new();
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, int> CategoryCounts { get; set; } = new Dictionary<string, int>();
+    [Parameter] public IReadOnlyList<string> Sources { get; set; } = [];
+    [Parameter] public int TotalCount { get; set; }
+    [Parameter] public int PhotoCount { get; set; }
+    [Parameter] public EventCallback OnFilterChanged { get; set; }
+
+    private sealed record SortChoice(RecipeSortOption Value, string Label);
+
+    private static readonly IReadOnlyList<SortChoice> SortOptions =
+    [
+        new(RecipeSortOption.TitleAsc, "Titre (A → Z)"),
+        new(RecipeSortOption.TotalTimeAsc, "Temps total croissant"),
+        new(RecipeSortOption.NetCarbsAsc, "Glucides nets croissants")
+    ];
+
+    private async Task SelectCategory(string? category)
+    {
+        Filter.Category = category;
+        await NotifyAsync();
+    }
+
+    private async Task ResetFiltersAsync()
+    {
+        Filter.Reset();
+        await NotifyAsync();
+    }
+
+    private Task NotifyAsync() => OnFilterChanged.InvokeAsync();
+}

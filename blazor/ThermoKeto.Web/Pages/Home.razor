@@ -1,0 +1,170 @@
+@page "/"
+@implements IDisposable
+@inject RecipeStateService State
+@inject PhotoCacheService PhotoCache
+@inject GoogleDriveSyncService Sync
+@inject IGoogleAuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>ThermoKeto — Catalogue</PageTitle>
+
+<div style="display: grid; grid-template-columns: @(_showFilters ? "270px 1fr" : "1fr"); gap: 1.25rem; align-items: start;">
+    @if (_showFilters)
+    {
+        <aside style="background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: var(--tk-radius);">
+            <FilterSidebar Filter="@_filter"
+                           CategoryCounts="@_categoryCounts"
+                           Sources="@_sources"
+                           TotalCount="@State.Recipes.Count"
+                           PhotoCount="@_photoIds.Count"
+                           OnFilterChanged="RefreshFiltered" />
+        </aside>
+    }
+
+    <section>
+        <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Gap="0.65rem" Style="margin-bottom: 1rem;">
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem" Style="flex: 1; min-width: 220px;">
+                <RadzenButton Icon="@(_showFilters ? "menu_open" : "tune")"
+                              ButtonStyle="ButtonStyle.Light"
+                              Click="@(() => _showFilters = !_showFilters)"
+                              title="Afficher ou masquer les filtres" />
+                <RadzenTextBox Placeholder="Rechercher une recette, un ingrédient, un livre…"
+                               Value="@_filter.SearchQuery"
+                               @oninput="HandleSearchInput"
+                               Style="width: 100%; max-width: 440px;" />
+            </RadzenStack>
+
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                <span style="font-size: 0.88rem; color: var(--tk-text-secondary);">
+                    <strong>@_filtered.Count</strong> / @State.Recipes.Count recettes
+                </span>
+                <RadzenButton Text="Nouvelle recette"
+                              Icon="add"
+                              ButtonStyle="ButtonStyle.Primary"
+                              Size="ButtonSize.Small"
+                              Click="HandleNewRecipe" />
+            </RadzenStack>
+        </RadzenStack>
+
+        @if (State.Recipes.Count == 0)
+        {
+            <div class="tk-empty-state">
+                <RadzenIcon Icon="menu_book" Style="font-size: 3rem; color: var(--tk-accent);" />
+                <h2 style="margin: 0;">Bienvenue dans ThermoKeto</h2>
+                <p style="margin: 0; color: var(--tk-text-secondary);">
+                    Votre base locale IndexedDB est encore vide. Connectez Google Drive pour synchroniser automatiquement vos recettes Mac, ou importez un fichier <code>thermoketo_recipes.json</code>.
+                </p>
+                <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" JustifyContent="JustifyContent.Center" Gap="0.6rem">
+                    <RadzenButton Text="Configurer Google Drive" Icon="cloud_sync" ButtonStyle="ButtonStyle.Primary" Click="@(() => Navigation.NavigateTo("parametres"))" />
+                    <RadzenButton Text="Importer un JSON" Icon="upload_file" ButtonStyle="ButtonStyle.Light" Click="@(() => Navigation.NavigateTo("parametres"))" />
+                </RadzenStack>
+            </div>
+        }
+        else if (_filtered.Count == 0)
+        {
+            <div class="tk-empty-state">
+                <RadzenIcon Icon="search_off" Style="font-size: 2.5rem; color: var(--tk-text-secondary);" />
+                <p style="margin: 0;">Aucune recette ne correspond à vos filtres actuels.</p>
+                <RadzenButton Text="Réinitialiser les filtres" Icon="filter_alt_off" ButtonStyle="ButtonStyle.Light" Click="ResetAndRefresh" />
+            </div>
+        }
+        else
+        {
+            <div class="tk-catalog-grid">
+                @foreach (var recipe in PagedRecipes)
+                {
+                    <RecipeCard @key="recipe.Id"
+                                Recipe="@recipe"
+                                IsFavorite="@State.FavoriteIds.Contains(recipe.Id)"
+                                OnOpen="OpenRecipe"
+                                OnToggleFavorite="ToggleFavoriteAsync" />
+                }
+            </div>
+
+            @if (_filtered.Count > PageSize)
+            {
+                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Center" Gap="0.75rem" Style="margin-top: 1.5rem;">
+                    <RadzenButton Text="Précédent" Icon="chevron_left" ButtonStyle="ButtonStyle.Light" Disabled="@(_pageIndex <= 0)" Click="@(() => _pageIndex--)" />
+                    <span style="font-size: 0.9rem; color: var(--tk-text-secondary);">
+                        Page @(_pageIndex + 1) / @TotalPages
+                    </span>
+                    <RadzenButton Text="Suivant" Icon="chevron_right" ButtonStyle="ButtonStyle.Light" Disabled="@(_pageIndex >= TotalPages - 1)" Click="@(() => _pageIndex++)" />
+                </RadzenStack>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    private const int PageSize = 24;
+
+    private readonly RecipeFilter _filter = new();
+    private IReadOnlyList<Recipe> _filtered = [];
+    private IReadOnlyDictionary<string, int> _categoryCounts = new Dictionary<string, int>();
+    private IReadOnlyList<string> _sources = [];
+    private HashSet<string> _photoIds = new(StringComparer.Ordinal);
+    private bool _showFilters = true;
+    private int _pageIndex;
+
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling(_filtered.Count / (double)PageSize));
+    private IEnumerable<Recipe> PagedRecipes => _filtered.Skip(_pageIndex * PageSize).Take(PageSize);
+
+    protected override async Task OnInitializedAsync()
+    {
+        State.OnChange += HandleStateChanged;
+        await State.InitializeAsync();
+        RefreshAll();
+    }
+
+    private void HandleStateChanged()
+    {
+        RefreshAll();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void RefreshAll()
+    {
+        _categoryCounts = RecipeFilterService.CountByCategory(State.Recipes);
+        _sources = RecipeFilterService.GetDistinctSources(State.Recipes);
+        _photoIds = PhotoCache.GetAllRecipeIdsWithPhoto();
+        RefreshFiltered();
+    }
+
+    private void RefreshFiltered()
+    {
+        _filtered = RecipeFilterService.Apply(State.Recipes, _filter, _photoIds, State.FavoriteIds);
+        if (_pageIndex >= TotalPages)
+        {
+            _pageIndex = 0;
+        }
+    }
+
+    private void HandleSearchInput(ChangeEventArgs args)
+    {
+        _filter.SearchQuery = args.Value?.ToString() ?? string.Empty;
+        _pageIndex = 0;
+        RefreshFiltered();
+    }
+
+    private void ResetAndRefresh()
+    {
+        _filter.Reset();
+        _pageIndex = 0;
+        RefreshFiltered();
+    }
+
+    private void OpenRecipe(string id) => Navigation.NavigateTo($"recette/{Uri.EscapeDataString(id)}");
+
+    private void HandleNewRecipe() => Navigation.NavigateTo("recette/nouvelle");
+
+    private async Task ToggleFavoriteAsync(string id)
+    {
+        await State.ToggleFavoriteAsync(id);
+        _ = Sync.PushPendingChangesAsync();
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= HandleStateChanged;
+    }
+}

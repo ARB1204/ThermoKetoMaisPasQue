@@ -1,0 +1,384 @@
+/* Palette Verrière Botanique — Surcharge Radzen Blazor (Clair & Sombre) */
+:root {
+    --tk-bg: #F8F5F1;
+    --tk-surface: #FFFFFF;
+    --tk-grouped: #EFE9E3;
+    --tk-text: #221A1F;
+    --tk-text-secondary: #6E6068;
+    --tk-border: rgba(54, 34, 44, 0.12);
+    --tk-accent: #822F50;
+    --tk-accent-soft: rgba(130, 47, 80, 0.12);
+    --tk-accent-hover: #6A2440;
+    --tk-keto: #4C7434;
+    --tk-keto-soft: rgba(76, 116, 52, 0.14);
+    --tk-varoma: #2F6F94;
+    --tk-varoma-soft: rgba(47, 111, 148, 0.14);
+    --tk-amber: #BA7216;
+    --tk-danger: #C5283D;
+    --tk-radius: 16px;
+    --tk-shadow: 0 6px 20px rgba(42, 24, 34, 0.08);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+    /* Variables Radzen */
+    --rz-primary: #822F50;
+    --rz-primary-light: #A24A6D;
+    --rz-primary-dark: #6A2440;
+    --rz-secondary: #4C7434;
+    --rz-info: #2F6F94;
+    --rz-body-background-color: #F8F5F1;
+    --rz-base-background-color: #FFFFFF;
+    --rz-text-color: #221A1F;
+    --rz-text-secondary-color: #6E6068;
+    --rz-header-background-color: rgba(248, 245, 241, 0.94);
+    --rz-header-color: #221A1F;
+    --rz-sidebar-background-color: #F3EEE8;
+    --rz-sidebar-color: #221A1F;
+    --rz-border-radius: 12px;
+    --rz-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --tk-bg: #131013;
+        --tk-surface: #1E191E;
+        --tk-grouped: #2A232A;
+        --tk-text: #F6EFF3;
+        --tk-text-secondary: #B1A2AB;
+        --tk-border: rgba(255, 238, 246, 0.12);
+        --tk-accent: #D66C95;
+        --tk-accent-soft: rgba(214, 108, 149, 0.18);
+        --tk-accent-hover: #E384A9;
+        --tk-keto: #83B85D;
+        --tk-keto-soft: rgba(131, 184, 93, 0.18);
+        --tk-varoma: #63ACD6;
+        --tk-varoma-soft: rgba(99, 172, 214, 0.18);
+        --tk-amber: #F0A948;
+        --tk-danger: #FF5C72;
+        --tk-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+
+        --rz-primary: #D66C95;
+        --rz-primary-light: #E384A9;
+        --rz-primary-dark: #A6476C;
+        --rz-secondary: #83B85D;
+        --rz-info: #63ACD6;
+        --rz-body-background-color: #131013;
+        --rz-base-background-color: #1E191E;
+        --rz-base-100: #1E191E;
+        --rz-base-200: #2A232A;
+        --rz-text-color: #F6EFF3;
+        --rz-text-secondary-color: #B1A2AB;
+        --rz-header-background-color: rgba(24, 19, 24, 0.94);
+        --rz-header-color: #F6EFF3;
+        --rz-sidebar-background-color: #1A151A;
+        --rz-sidebar-color: #F6EFF3;
+    }
+}
+
+:root[data-theme="dark"] {
+    --tk-bg: #131013;
+    --tk-surface: #1E191E;
+    --tk-grouped: #2A232A;
+    --tk-text: #F6EFF3;
+    --tk-text-secondary: #B1A2AB;
+    --tk-border: rgba(255, 238, 246, 0.12);
+    --tk-accent: #D66C95;
+    --tk-accent-soft: rgba(214, 108, 149, 0.18);
+    --tk-accent-hover: #E384A9;
+    --tk-keto: #83B85D;
+    --tk-keto-soft: rgba(131, 184, 93, 0.18);
+    --tk-varoma: #63ACD6;
+    --tk-varoma-soft: rgba(99, 172, 214, 0.18);
+    --tk-amber: #F0A948;
+    --tk-danger: #FF5C72;
+    --tk-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+
+    --rz-primary: #D66C95;
+    --rz-primary-light: #E384A9;
+    --rz-primary-dark: #A6476C;
+    --rz-secondary: #83B85D;
+    --rz-info: #63ACD6;
+    --rz-body-background-color: #131013;
+    --rz-base-background-color: #1E191E;
+    --rz-base-100: #1E191E;
+    --rz-base-200: #2A232A;
+    --rz-text-color: #F6EFF3;
+    --rz-text-secondary-color: #B1A2AB;
+    --rz-header-background-color: rgba(24, 19, 24, 0.94);
+    --rz-header-color: #F6EFF3;
+    --rz-sidebar-background-color: #1A151A;
+    --rz-sidebar-color: #F6EFF3;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--tk-bg);
+    color: var(--tk-text);
+    font-family: var(--rz-font-family);
+    -webkit-font-smoothing: antialiased;
+}
+
+.tk-boot-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    text-align: center;
+    padding: 2rem;
+}
+
+.tk-boot-badge {
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    background: var(--tk-accent);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.5rem;
+}
+
+.tk-header {
+    padding-top: var(--safe-top);
+    border-bottom: 1px solid var(--tk-border);
+    backdrop-filter: blur(14px);
+}
+
+.tk-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-weight: 700;
+    font-size: 1.15rem;
+    color: var(--tk-accent);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.tk-footer {
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--tk-text-secondary);
+    padding: 1rem 1rem calc(1rem + var(--safe-bottom));
+    border-top: 1px solid var(--tk-border);
+    margin-top: 2rem;
+}
+
+/* Grille catalogue */
+.tk-catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+    gap: 1.15rem;
+}
+
+.tk-recipe-card {
+    background: var(--tk-surface);
+    border: 1px solid var(--tk-border);
+    border-radius: var(--tk-radius);
+    overflow: hidden;
+    box-shadow: var(--tk-shadow);
+    cursor: pointer;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+.tk-recipe-card:hover {
+    transform: translateY(-2px);
+}
+
+.tk-card-body {
+    padding: 0.9rem 1rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    flex: 1;
+}
+
+.tk-card-title {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 650;
+    line-height: 1.3;
+    color: var(--tk-text);
+}
+
+.tk-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    font-size: 0.8rem;
+    color: var(--tk-text-secondary);
+}
+
+/* Bannière photo : HD plein cadre, Vignette droite sur fond plat, ou SVG stylisé */
+.tk-photo-banner {
+    position: relative;
+    width: 100%;
+    height: 170px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tk-photo-banner.tk-banner-detail {
+    height: 280px;
+    border-radius: var(--tk-radius);
+}
+
+.tk-bg-plat { background: linear-gradient(135deg, #F1E3DC, #E4C9C1); }
+.tk-bg-soupe { background: linear-gradient(135deg, #EFE7D4, #DECBA2); }
+.tk-bg-poisson { background: linear-gradient(135deg, #DCEBF2, #B7D6E6); }
+.tk-bg-cake { background: linear-gradient(135deg, #F5E5D6, #E5C4A6); }
+.tk-bg-chocolat { background: linear-gradient(135deg, #E4D7D3, #C5ADA7); }
+.tk-bg-millefeuille { background: linear-gradient(135deg, #F3E2E8, #DFB9C8); }
+.tk-bg-pain { background: linear-gradient(135deg, #EFE2CE, #DAC09C); }
+.tk-bg-beurre { background: linear-gradient(135deg, #EFF0D6, #D8DAA8); }
+
+.tk-photo-full {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.tk-photo-thumb-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+}
+
+.tk-thumb-left-deco {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.75rem;
+    opacity: 0.85;
+}
+
+.tk-thumb-right-wrap {
+    width: 100%;
+    height: 100%;
+    padding: 0.65rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tk-thumb-right-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: cover;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+.tk-dish-svg {
+    width: 96px;
+    height: 96px;
+}
+
+.tk-banner-detail .tk-dish-svg {
+    width: 140px;
+    height: 140px;
+}
+
+/* Badges */
+.tk-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.tk-badge-keto { background: var(--tk-keto-soft); color: var(--tk-keto); }
+.tk-badge-varoma { background: var(--tk-varoma-soft); color: var(--tk-varoma); }
+.tk-badge-accent { background: var(--tk-accent-soft); color: var(--tk-accent); }
+
+/* Sidebar catégories */
+.tk-cat-btn {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--tk-text);
+    font-size: 0.9rem;
+    cursor: pointer;
+    text-align: left;
+}
+
+.tk-cat-btn:hover {
+    background: var(--tk-accent-soft);
+}
+
+.tk-cat-btn.active {
+    background: var(--tk-accent);
+    color: #fff;
+    font-weight: 600;
+}
+
+.tk-cat-count {
+    font-size: 0.78rem;
+    opacity: 0.85;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: rgba(128, 128, 128, 0.16);
+}
+
+/* Fiche recette & Cuisson TM6 */
+.tk-step-card {
+    background: var(--tk-surface);
+    border: 1px solid var(--tk-border);
+    border-radius: 14px;
+    padding: 1rem;
+}
+
+.tk-tm6-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.5rem;
+}
+
+.tk-empty-state {
+    max-width: 520px;
+    margin: 3rem auto;
+    padding: 2rem;
+    text-align: center;
+    background: var(--tk-surface);
+    border: 1px solid var(--tk-border);
+    border-radius: var(--tk-radius);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.tk-timer-display {
+    font-size: 3.1rem;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    color: var(--tk-accent);
+}
+
+@media (max-width: 768px) {
+    .tk-photo-banner.tk-banner-detail {
+        height: 220px;
+    }
+}
