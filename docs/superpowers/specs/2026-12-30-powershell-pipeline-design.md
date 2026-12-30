@@ -1,7 +1,7 @@
 # ThermoKeto — Pipeline PowerShell 7.6 unifié (Import → Archive, OCR, Extraction, Photos, Google Drive & Dashboard)
 
 **Date** : 2026-12-30  
-**Statut** : Prêt pour validation utilisateur  
+**Statut** : Approuvé  
 **Cible** : Pipeline local macOS 100 % sans Python (PowerShell 7.6 + helper natif Swift PDFKit/Apple Vision + `cwebp`), alimentant `thermoketo_recipes.json`, `photos/` et Google Drive pour la PWA Blazor ThermoKeto.
 
 ---
