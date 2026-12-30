@@ -4,6 +4,7 @@ using Radzen;
 using ThermoKeto.Web.Components;
 using ThermoKeto.Web.Layout;
 using ThermoKeto.Web.Models;
+using ThermoKeto.Web.Pages;
 using ThermoKeto.Web.Services;
 using Xunit;
 
@@ -124,5 +125,34 @@ public sealed class CatalogComponentsTests : BunitContext
         Assert.Contains("ThermoKeto — 100 % local &amp; hors-ligne", cut.Markup);
         Assert.DoesNotContain("GPL", cut.Markup);
         Assert.DoesNotContain("Arnaud", cut.Markup);
+    }
+
+    [Fact]
+    public async Task Home_UsesIncrementalLoadMoreWithoutPageButtons()
+    {
+        var many = Enumerable.Range(1, 60)
+            .Select(i => new Recipe
+            {
+                Id = $"recette-{i:D3}",
+                Title = $"Recette test {i:D3}",
+                Category = RecipeCategories.PlatsCetogenes,
+                IsKeto = true
+            })
+            .ToList();
+        await _repo.SaveBaseRecipesAsync(many);
+        await _state.InitializeAsync();
+
+        var cut = Render<Home>();
+
+        Assert.Equal(48, cut.FindAll(".tk-recipe-card").Count);
+        Assert.DoesNotContain("Précédent", cut.Markup);
+        Assert.DoesNotContain("Suivant", cut.Markup);
+        Assert.Contains("Affichage de 48 sur 60 recettes", cut.Markup);
+        Assert.Contains("Afficher 12 recettes de plus", cut.Markup);
+
+        await cut.InvokeAsync(() => cut.Find(".tk-load-more-btn").Click());
+
+        Assert.Equal(60, cut.FindAll(".tk-recipe-card").Count);
+        Assert.Empty(cut.FindAll(".tk-load-more"));
     }
 }

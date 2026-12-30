@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
 namespace ThermoKeto.Web.Services;
@@ -76,6 +77,12 @@ public class BrowserBridgeService(IJSRuntime js)
 
     public virtual Task SetLocalSettingAsync(string key, string value) =>
         InvokeVoidSafeAsync("ThermoKetoBridge.setLocalSetting", key, value);
+
+    public virtual Task ObserveLoadMoreAsync<T>(ElementReference element, DotNetObjectReference<T> dotNetRef) where T : class =>
+        InvokeVoidSafeAsync("ThermoKetoBridge.observeLoadMore", element, dotNetRef);
+
+    public virtual Task UnobserveLoadMoreAsync() =>
+        InvokeVoidSafeAsync("ThermoKetoBridge.unobserveLoadMore");
 
     private async Task<T> InvokeOrDefaultAsync<T>(string identifier, T fallback, params object?[] args)
     {

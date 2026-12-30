@@ -1,5 +1,5 @@
 @page "/"
-@implements IDisposable
+@implements IAsyncDisposable
 @inject RecipeStateService State
 @inject PhotoCacheService PhotoCache
 @inject GoogleDriveSyncService Sync
@@ -104,7 +104,7 @@
         else
         {
             <div class="tk-catalog-grid">
-                @foreach (var recipe in PagedRecipes)
+                @foreach (var recipe in VisibleRecipes)
                 {
                     <RecipeCard @key="recipe.Id"
                                 Recipe="@recipe"
@@ -114,32 +114,35 @@
                 }
             </div>
 
-            @if (_filtered.Count > PageSize)
+            @if (HasMore)
             {
-                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Center" Gap="0.75rem" Style="margin-top: 1.5rem;">
-                    <RadzenButton Text="Précédent" Icon="chevron_left" ButtonStyle="ButtonStyle.Light" Disabled="@(_pageIndex <= 0)" Click="@(() => _pageIndex--)" />
-                    <span style="font-size: 0.9rem; color: var(--tk-text-secondary);">
-                        Page @(_pageIndex + 1) / @TotalPages
-                    </span>
-                    <RadzenButton Text="Suivant" Icon="chevron_right" ButtonStyle="ButtonStyle.Light" Disabled="@(_pageIndex >= TotalPages - 1)" Click="@(() => _pageIndex++)" />
-                </RadzenStack>
+                var nextStep = Math.Min(BatchSize, _filtered.Count - _renderedCount);
+                <div class="tk-load-more" @ref="_loadMoreElement">
+                    <span class="tk-load-more-meta">Affichage de @_renderedCount sur @_filtered.Count recettes</span>
+                    <button type="button" class="tk-load-more-btn" @onclick="LoadMore">
+                        Afficher @nextStep @(nextStep > 1 ? "recettes de plus" : "recette de plus")
+                    </button>
+                </div>
             }
         }
     </section>
 </div>
 
 @code {
-    private const int PageSize = 24;
+    private const int BatchSize = 48;
 
     private readonly RecipeFilter _filter = new();
     private IReadOnlyList<Recipe> _filtered = [];
     private RecipeFilterCounts _counts = RecipeFilterCounts.Empty;
     private HashSet<string> _photoIds = new(StringComparer.Ordinal);
     private bool _showFilters = true;
-    private int _pageIndex;
+    private int _renderedCount;
+    private ElementReference _loadMoreElement;
+    private DotNetObjectReference<Home>? _selfRef;
+    private bool _observerAttached;
 
-    private int TotalPages => Math.Max(1, (int)Math.Ceiling(_filtered.Count / (double)PageSize));
-    private IEnumerable<Recipe> PagedRecipes => _filtered.Skip(_pageIndex * PageSize).Take(PageSize);
+    private bool HasMore => _renderedCount < _filtered.Count;
+    private IEnumerable<Recipe> VisibleRecipes => _filtered.Take(_renderedCount);
 
     protected override async Task OnInitializedAsync()
     {
@@ -147,6 +150,41 @@
         await State.InitializeAsync();
         _showFilters = !await Bridge.IsCompactViewportAsync();
         RefreshAll();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (HasMore)
+        {
+            if (!_observerAttached)
+            {
+                _selfRef ??= DotNetObjectReference.Create(this);
+                await Bridge.ObserveLoadMoreAsync(_loadMoreElement, _selfRef);
+                _observerAttached = true;
+            }
+        }
+        else if (_observerAttached)
+        {
+            await Bridge.UnobserveLoadMoreAsync();
+            _observerAttached = false;
+        }
+    }
+
+    [JSInvokable]
+    public void OnLoadMoreIntersected()
+    {
+        if (!HasMore)
+        {
+            return;
+        }
+
+        LoadMore();
+        StateHasChanged();
+    }
+
+    private void LoadMore()
+    {
+        _renderedCount = Math.Min(_filtered.Count, _renderedCount + BatchSize);
     }
 
     private void HandleStateChanged()
@@ -159,37 +197,42 @@
     {
         _photoIds = PhotoCache.GetAllRecipeIdsWithPhoto();
         _counts = RecipeFilterService.ComputeCounts(State.Recipes, _photoIds, State.FavoriteIds);
-        RefreshFiltered();
+        RefreshFiltered(resetCount: _renderedCount == 0);
     }
 
-    private void RefreshFiltered()
+    private void RefreshFiltered() => RefreshFiltered(resetCount: true);
+
+    private void RefreshFiltered(bool resetCount)
     {
         _filtered = RecipeFilterService.Apply(State.Recipes, _filter, _photoIds, State.FavoriteIds);
-        if (_pageIndex >= TotalPages)
+        if (resetCount)
         {
-            _pageIndex = 0;
+            _renderedCount = Math.Min(BatchSize, _filtered.Count);
         }
+        else
+        {
+            _renderedCount = Math.Min(_filtered.Count, Math.Max(BatchSize, _renderedCount));
+        }
+
+        _observerAttached = false;
     }
 
     private void ToggleQuickFilter(Action<RecipeFilter> toggle)
     {
         toggle(_filter);
-        _pageIndex = 0;
-        RefreshFiltered();
+        RefreshFiltered(resetCount: true);
     }
 
     private void HandleSearchInput(ChangeEventArgs args)
     {
         _filter.SearchQuery = args.Value?.ToString() ?? string.Empty;
-        _pageIndex = 0;
-        RefreshFiltered();
+        RefreshFiltered(resetCount: true);
     }
 
     private void ResetAndRefresh()
     {
         _filter.Reset();
-        _pageIndex = 0;
-        RefreshFiltered();
+        RefreshFiltered(resetCount: true);
     }
 
     private void OpenRecipe(string id) => Navigation.NavigateTo($"recette/{Uri.EscapeDataString(id)}");
@@ -216,8 +259,14 @@
         _ = Sync.PushPendingChangesAsync();
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         State.OnChange -= HandleStateChanged;
+        if (_observerAttached)
+        {
+            await Bridge.UnobserveLoadMoreAsync();
+            _observerAttached = false;
+        }
+        _selfRef?.Dispose();
     }
 }

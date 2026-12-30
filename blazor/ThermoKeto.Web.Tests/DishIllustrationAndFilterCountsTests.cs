@@ -95,4 +95,17 @@ public sealed class DishIllustrationAndFilterCountsTests : BunitContext
         Assert.Contains("Avec photo (9)", cut.Markup);
         Assert.Contains("Favoris (3)", cut.Markup);
     }
+
+    [Fact]
+    public void GetBackgroundGradient_ReturnsDarkRichMultiStopGradient()
+    {
+        foreach (var key in new[] { "plat", "soupe", "poisson", "viande", "chocolat", "cake", "beurre" })
+        {
+            var bg = DishIllustrationResolver.GetBackgroundGradient(key);
+            Assert.StartsWith("linear-gradient(145deg,", bg);
+            Assert.Contains("100%", bg);
+            Assert.DoesNotContain("0.16)", bg);
+            Assert.DoesNotContain("0.18)", bg);
+        }
+    }
 }

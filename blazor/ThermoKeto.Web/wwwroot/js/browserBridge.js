@@ -3,6 +3,7 @@
   var AUDIO_CTX = null;
   var wakeLockSentinel = null;
   var wakeLockDesired = false;
+  var loadMoreObserver = null;
   var OAUTH_STATE_KEY = "tk_oauth_state";
   var OAUTH_TOKEN_KEY = "tk_oauth_redirect_token";
 
@@ -286,6 +287,34 @@
         localStorage.removeItem(key);
       } else {
         localStorage.setItem(key, String(value));
+      }
+    },
+
+    observeLoadMore: function (element, dotNetRef) {
+      if (loadMoreObserver) {
+        loadMoreObserver.disconnect();
+        loadMoreObserver = null;
+      }
+      if (!element || !dotNetRef || typeof IntersectionObserver === "undefined") {
+        return;
+      }
+      loadMoreObserver = new IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting) {
+            try {
+              dotNetRef.invokeMethodAsync("OnLoadMoreIntersected").catch(function () { });
+            } catch (e) { /* ignore */ }
+            break;
+          }
+        }
+      }, { rootMargin: "320px 0px" });
+      loadMoreObserver.observe(element);
+    },
+
+    unobserveLoadMore: function () {
+      if (loadMoreObserver) {
+        loadMoreObserver.disconnect();
+        loadMoreObserver = null;
       }
     }
   };

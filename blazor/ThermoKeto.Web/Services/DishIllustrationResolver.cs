@@ -32,25 +32,25 @@ public static class DishIllustrationResolver
 
     private static readonly IReadOnlyDictionary<string, string> Backgrounds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
-        ["plat"] = "linear-gradient(135deg, rgba(76,116,52,0.16), rgba(130,47,80,0.12))",
-        ["soupe"] = "linear-gradient(135deg, rgba(224,132,54,0.20), rgba(246,198,110,0.20))",
-        ["poisson"] = "linear-gradient(135deg, rgba(47,111,148,0.18), rgba(114,186,222,0.22))",
-        ["crevettes"] = "linear-gradient(135deg, rgba(218,104,84,0.18), rgba(114,186,222,0.18))",
-        ["viande"] = "linear-gradient(135deg, rgba(130,47,80,0.19), rgba(154,84,62,0.20))",
-        ["porc"] = "linear-gradient(135deg, rgba(182,96,68,0.18), rgba(222,158,102,0.20))",
-        ["volaille"] = "linear-gradient(135deg, rgba(206,144,58,0.20), rgba(131,184,93,0.16))",
-        ["oeufs"] = "linear-gradient(135deg, rgba(232,184,62,0.20), rgba(131,184,93,0.16))",
-        ["legumes"] = "linear-gradient(135deg, rgba(76,116,52,0.20), rgba(216,138,62,0.16))",
-        ["salade"] = "linear-gradient(135deg, rgba(76,136,68,0.18), rgba(164,208,112,0.22))",
-        ["fromage"] = "linear-gradient(135deg, rgba(228,176,58,0.20), rgba(186,128,72,0.16))",
-        ["burger"] = "linear-gradient(135deg, rgba(176,94,54,0.18), rgba(228,176,78,0.20))",
-        ["pizza"] = "linear-gradient(135deg, rgba(204,78,56,0.18), rgba(236,184,78,0.20))",
-        ["cake"] = "linear-gradient(135deg, rgba(196,120,48,0.16), rgba(214,108,149,0.18))",
-        ["chocolat"] = "linear-gradient(135deg, rgba(108,58,42,0.22), rgba(130,47,80,0.18))",
-        ["millefeuille"] = "linear-gradient(135deg, rgba(206,148,54,0.18), rgba(244,218,148,0.24))",
-        ["pain"] = "linear-gradient(135deg, rgba(182,110,48,0.19), rgba(232,184,116,0.22))",
-        ["beurre"] = "linear-gradient(135deg, rgba(214,174,64,0.20), rgba(244,230,152,0.26))",
-        ["boisson"] = "linear-gradient(135deg, rgba(130,47,80,0.18), rgba(214,108,149,0.20))"
+        ["plat"] = "linear-gradient(145deg, #2F422B 0%, #432837 56%, #1C151B 100%)",
+        ["soupe"] = "linear-gradient(145deg, #753D17 0%, #4E2618 58%, #25130D 100%)",
+        ["poisson"] = "linear-gradient(145deg, #17445E 0%, #1C3E58 55%, #0D2030 100%)",
+        ["crevettes"] = "linear-gradient(145deg, #682B2E 0%, #2C3D52 56%, #151E2A 100%)",
+        ["viande"] = "linear-gradient(145deg, #5F203A 0%, #411B2B 56%, #1E0E16 100%)",
+        ["porc"] = "linear-gradient(145deg, #6D3323 0%, #49221B 56%, #22110F 100%)",
+        ["volaille"] = "linear-gradient(145deg, #664319 0%, #394022 56%, #1A1F13 100%)",
+        ["oeufs"] = "linear-gradient(145deg, #705216 0%, #433E1C 56%, #1E1D11 100%)",
+        ["legumes"] = "linear-gradient(145deg, #254D23 0%, #3E3D1E 56%, #162114 100%)",
+        ["salade"] = "linear-gradient(145deg, #1F522F 0%, #295936 54%, #112819 100%)",
+        ["fromage"] = "linear-gradient(145deg, #6E4E1B 0%, #4E331B 56%, #23180F 100%)",
+        ["burger"] = "linear-gradient(145deg, #642E1B 0%, #4A2919 56%, #22130D 100%)",
+        ["pizza"] = "linear-gradient(145deg, #73251E 0%, #52281B 56%, #25130F 100%)",
+        ["cake"] = "linear-gradient(145deg, #6B2E47 0%, #502D2D 56%, #23141A 100%)",
+        ["chocolat"] = "linear-gradient(145deg, #4B241B 0%, #311716 56%, #170B0C 100%)",
+        ["millefeuille"] = "linear-gradient(145deg, #66431C 0%, #4E2938 56%, #22131B 100%)",
+        ["pain"] = "linear-gradient(145deg, #663D1B 0%, #452917 56%, #20130C 100%)",
+        ["beurre"] = "linear-gradient(145deg, #66511C 0%, #413A1C 56%, #1F1C10 100%)",
+        ["boisson"] = "linear-gradient(145deg, #6A2442 0%, #451F39 56%, #1E101B 100%)"
     };
 
     public static string GetBackgroundGradient(string? key)
