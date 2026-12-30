@@ -197672,5 +197672,4887 @@
         "reverse": false
       }
     ]
+  },
+  {
+    "id": "verre-au-chocolat-et-sabayon-au-rhum",
+    "title": "Verre au chocolat et sabayon au rhum",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "chocolat",
+    "servings": 4,
+    "prepTimeMin": 55,
+    "cookTimeMin": 15,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 450,
+      "netCarbsG": 20,
+      "fatG": 25,
+      "proteinG": 5
+    },
+    "ingredients": [
+      {
+        "section": "Crème fouettée",
+        "name": "Crème Fleurette",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Crème fouettée",
+        "name": "Rhum brun",
+        "qty": 2,
+        "unit": "c. à café"
+      },
+      {
+        "section": "Ganache",
+        "name": "Chocolat noir",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Ganache",
+        "name": "Beurre",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "section": "Ganache",
+        "name": "œufs",
+        "qty": 2,
+        "unit": "unité"
+      },
+      {
+        "section": "Ganache",
+        "name": "jaunes d’œufs",
+        "qty": 3,
+        "unit": "unité"
+      },
+      {
+        "section": "Ganache",
+        "name": "sucre semoule",
+        "qty": 60,
+        "unit": "g"
+      },
+      {
+        "section": "Sabayon",
+        "name": "jaunes d’œufs",
+        "qty": 2,
+        "unit": "unité"
+      },
+      {
+        "section": "Sabayon",
+        "name": "Rhum brun",
+        "qty": 2,
+        "unit": "c. à soupe"
+      },
+      {
+        "section": "Sabayon",
+        "name": "cassonade",
+        "qty": 1,
+        "unit": "c. à soupe"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "30mn avant de commencer, placer le bol, le fouet et la crème Fleurette au congélateur.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Placer le fouet, verser Fleurette, rhum et mixer 30secondes. vit. 2,5.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "2.5",
+        "reverse": false
+      },
+      {
+        "instruction": "Mettre les carrés de chocolat et mixer 20secondes à Turbo.",
+        "timeSec": 20,
+        "temp": "",
+        "speed": "Turbo",
+        "reverse": false
+      },
+      {
+        "instruction": "Dans la casserole fondre légèrement beurre, ajouter chocolat. Mélanger au fouet en incorporant œufs, jaunes et sucre et verser la ganache dans chaque verre.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Verser tous les ingrédients pour le sabayon dans le bol, ajouter 1CS eau. Régler 15mn à 70° vit.2.",
+        "timeSec": 900,
+        "temp": "70°C",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Verser une couche de crème fouettée sur la ganache puis, la couche de sabayon.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "crumble-aux-pommes",
+    "title": "Crumble aux pommes",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Cétogène",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": true,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 1,
+    "prepTimeMin": 10,
+    "cookTimeMin": 45,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 250,
+      "netCarbsG": 5,
+      "fatG": 15,
+      "proteinG": 3
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Weetabix",
+        "qty": 25,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Beurre",
+        "qty": 20,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Pomme",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Edulcorant",
+        "qty": 1,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Cannelle",
+        "qty": 1,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Allumer le four à 200°C.",
+        "timeSec": 60,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Mixer dans le bol du Thermomix le Weetabix à vitesse 5 pendant quelques secondes pour obtenir une sorte de chapelure.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "5",
+        "reverse": false
+      },
+      {
+        "instruction": "Dans un bol, rajouter le beurre et de l'édulcorant (en fonction du goût) et mixer vitesse 5 pendant 2 minutes à 100°C.",
+        "timeSec": 120,
+        "temp": "100°C",
+        "speed": "5",
+        "reverse": false
+      },
+      {
+        "instruction": "Conserver un peu au réfrigérateur.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Pendant ce temps, couper une pomme en cube et mettre dans un plat allant au four.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Saupoudrer de cannelle, puis émietter le mélange du frigo.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Enfourner et laisser cuire environ 45 minutes.",
+        "timeSec": 2700,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "crumble-aux-fraises",
+    "title": "Crumble aux fraises",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 5,
+    "cookTimeMin": 35,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "farine",
+        "qty": 125,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "sucre",
+        "qty": 75,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "cassonade",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "beurre",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "framboises",
+        "qty": 400,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Préchauffer le four à 180°C.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Dans le bol, mélanger la farine, le sucre et la cassonade avec les petits morceaux de beurre pendant 30 secondes à vitesse 2 (la pâte a la consistance de la chapelure).",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Disposer les fraises dans un plat allant au four, recouvrir de la pâte et enfourner pour 35 minutes.",
+        "timeSec": 2100,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Laisser refroidir avant de déguster.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Si les fraises sont surgelées, laisser décongeler dans le plat à four, saupoudrées de 3 cuillères à soupe de sucre, pendant environ 20 minutes.",
+        "timeSec": 1200,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Remplacer les fraises par des groseilles, des mûres ou des myrtilles, seules ou en mélange.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "delice-de-chocolat-blanc-et-sa-compotee-d-abricot",
+    "title": "Délice de chocolat blanc et sa compotée d'abricot",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "chocolat",
+    "servings": 4,
+    "prepTimeMin": 30,
+    "cookTimeMin": 9,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 350,
+      "netCarbsG": 15,
+      "fatG": 20,
+      "proteinG": 4
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "chocolat blanc",
+        "qty": 130,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "fleurette",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "lait",
+        "qty": 30,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "beurre",
+        "qty": 30,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "blancs d'œufs",
+        "qty": 4,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "sucre",
+        "qty": 20,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "abricots",
+        "qty": 6,
+        "unit": "unité"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Insérer le fouet dans le bol, ajouter blancs d'œufs, pincée de sel et mixer 4mn 37°vit.4  et réserver dans un saladier.",
+        "timeSec": 240,
+        "temp": "37°C",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Mettre le chocolat blanc dans le bol, mixer 10secondes vit 8, ajouter beurre, sucre, lait et mixer 3mn 37° vit3 .",
+        "timeSec": 180,
+        "temp": "37°C",
+        "speed": "3",
+        "reverse": false
+      },
+      {
+        "instruction": "Incorporer délicatement les blancs en neige à la préparation au chocolat dans le saladier.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Laver le bol, l'essuyer et y mixer quelques glaçons pendant quelques secondes. pour le refroidir.",
+        "timeSec": 10,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Insérer le fouet dans le bol sec, verser la fleurette et mixer environ 1 à 2mn vit.2,5.",
+        "timeSec": 60,
+        "temp": "",
+        "speed": "2.5",
+        "reverse": false
+      },
+      {
+        "instruction": "L'incorporer délicatement au mélange au chocolat et réserver la mousse au réfrigérateur pendant quelques heures.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Sauce aux abricots : éplucher les abricots et les dénoyauter. Mettre la pulpe dans le bol avec 50 g d'eau et mixer 20secondes vit5 .",
+        "timeSec": 20,
+        "temp": "",
+        "speed": "5",
+        "reverse": false
+      },
+      {
+        "instruction": "Servir le délice de chocolat blanc froid sur une petite assiette nappée de compotée et parsemer de copeaux de chocolat blanc.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "delice-de-noix-et-noisettes",
+    "title": "Délice de noix et noisettes",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 15,
+    "prepTimeMin": 30,
+    "cookTimeMin": 70,
+    "restTimeMin": 10,
+    "difficulty": "Moyen",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "noisettes",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "noix",
+        "qty": 75,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "farine",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "fécule",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "levure",
+        "qty": 1,
+        "unit": "c. à café"
+      },
+      {
+        "section": "Principal",
+        "name": "sucre",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "sucre vanillé",
+        "qty": 1,
+        "unit": "c. à soupe"
+      },
+      {
+        "section": "Principal",
+        "name": "œufs",
+        "qty": 4,
+        "unit": ""
+      },
+      {
+        "section": "Principal",
+        "name": "jus de citron",
+        "qty": 1,
+        "unit": "c. à soupe"
+      },
+      {
+        "section": "Principal",
+        "name": "beurre",
+        "qty": 175,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Préchauffer le four à 180°C.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Mixer noisettes, noix et 100g de sucre pour obtenir une poudre en 30 à 40 secondes à vitesse 6.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "6",
+        "reverse": false
+      },
+      {
+        "instruction": "Verser le beurre dans le bol et chauffer 2 minutes à 60°C à vitesse 1.",
+        "timeSec": 120,
+        "temp": "60°C",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter 150g de sucre en poudre, sucre vanillé, 2 jaunes d'œufs, 2 œufs entiers, farine, fécule et mélanger 10 secondes à vitesse 4.",
+        "timeSec": 10,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Verser la préparation dans un moule à cake beurré ou flexible, laver et sécher le bol.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Placer le fouet, verser 2 blancs d'œufs, battre 3 minutes à vitesse 3.",
+        "timeSec": 180,
+        "temp": "",
+        "speed": "3",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter noix, noisettes, sucre, la cuillère à soupe de jus de citron et mélanger 6 secondes à vitesse 1.",
+        "timeSec": 6,
+        "temp": "",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Creuser un sillon au milieu de la pâte à gâteau, y verser la neige de noix et noisettes et enfourner pour 1 heure et 10 minutes.",
+        "timeSec": 3900,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "A 45 minutes de cuisson, poser une feuille d'aluminium sur le gâteau.",
+        "timeSec": 2700,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Une fois cuit, laisser 10 minutes dans le four éteint, puis laisser refroidir sur une grille.",
+        "timeSec": 600,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "feuillantines-en-chocolat",
+    "title": "Feuillantines en chocolat",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "chocolat",
+    "servings": 4,
+    "prepTimeMin": 105,
+    "cookTimeMin": 13,
+    "restTimeMin": 60,
+    "difficulty": "Moyen",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Pâte brisée",
+        "name": "beurre",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Pâte brisée",
+        "name": "farine",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Pâte brisée",
+        "name": "eau",
+        "qty": 100,
+        "unit": "ml"
+      },
+      {
+        "section": "Pâte brisée",
+        "name": "sel",
+        "qty": 1,
+        "unit": "g"
+      },
+      {
+        "section": "Mousse chocolat",
+        "name": "chocolat noir",
+        "qty": 300,
+        "unit": "g"
+      },
+      {
+        "section": "Mousse chocolat",
+        "name": "beurre",
+        "qty": 85,
+        "unit": "g"
+      },
+      {
+        "section": "Mousse chocolat",
+        "name": "œufs",
+        "qty": 4,
+        "unit": "unité"
+      },
+      {
+        "section": "Mousse chocolat",
+        "name": "sucre vanillé",
+        "qty": 1,
+        "unit": "sachet"
+      },
+      {
+        "section": "Mousse chocolat",
+        "name": "rhum ambré",
+        "qty": 1,
+        "unit": "c. à soupe"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Faire fondre le chocolat en morceaux à 70°C pendant 30 secondes.",
+        "timeSec": 30,
+        "temp": "70°C",
+        "speed": "7",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter le sucre et programmer 3 minutes à 50°C à vitesse 4.",
+        "timeSec": 180,
+        "temp": "50°C",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Au signal, ajouter les jaunes d'œufs, le beurre et le rhum et mixer 30 secondes à vitesse 6.",
+        "timeSec": 30,
+        "temp": "100°C",
+        "speed": "6",
+        "reverse": false
+      },
+      {
+        "instruction": "Réserver 1 heure au réfrigérateur dans un saladier profond.",
+        "timeSec": 3600,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Mettre tous les ingrédients de la pâte brisée dans le bol et régler 40 secondes sur pétrin.",
+        "timeSec": 40,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Réserver au frais 45 minutes et nettoyer le bol.",
+        "timeSec": 2700,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Préchauffer le four à 210°C.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Placer le fouet et battre les 4 blancs d'œufs en neige 3 minutes à vitesse 3.",
+        "timeSec": 180,
+        "temp": "",
+        "speed": "3",
+        "reverse": false
+      },
+      {
+        "instruction": "Incorporer délicatement la préparation en la soulevant.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Mettre au frais.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Etaler la pâte brisée et découper 12 ronds de 6 cm de diamètre et d'épaisseur 3 mm.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Disposer les cercles sur la plaque du four beurrée et cuire 10 minutes.",
+        "timeSec": 600,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Alterner trois feuillantines et deux couches de mousse au chocolat.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Décorer-les de copeaux de chocolat, les 50 g restant.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "On peut utiliser une poche à douille pour étaler la mousse au chocolat, et accompagner les feuillantines d'une crème anglaise.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "flan-aux-oeufs",
+    "title": "Flan aux œufs",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 5,
+    "cookTimeMin": 35,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 220,
+      "netCarbsG": 12,
+      "fatG": 12,
+      "proteinG": 6
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Lait",
+        "qty": 500,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre en poudre",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre vanillé",
+        "qty": 1,
+        "unit": "sachet"
+      },
+      {
+        "section": "Principal",
+        "name": "Œufs entiers",
+        "qty": 3,
+        "unit": "unités"
+      },
+      {
+        "section": "Principal",
+        "name": "Jaunes d'œufs",
+        "qty": 3,
+        "unit": "unités"
+      },
+      {
+        "section": "Principal",
+        "name": "Sel",
+        "qty": 1,
+        "unit": "pincée"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Ajoutez le lait, le sucre en poudre, le sucre vanillé, les œufs entiers, les jaunes d'œufs et le sel dans le bol du Thermomix.",
+        "timeSec": 60,
+        "temp": "70°C",
+        "speed": "4",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "flan-aux-nectarines",
+    "title": "Flan aux nectarines",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 6,
+    "prepTimeMin": 30,
+    "cookTimeMin": 60,
+    "restTimeMin": 60,
+    "difficulty": "Moyen",
+    "nutrition": {
+      "calories": 350,
+      "netCarbsG": 20,
+      "fatG": 20,
+      "proteinG": 6
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Nectarines",
+        "qty": 300,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Farine",
+        "qty": 60,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Maïzena",
+        "qty": 60,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Sel",
+        "qty": 1,
+        "unit": "pincée"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre en poudre",
+        "qty": 120,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Oeufs",
+        "qty": 4,
+        "unit": ""
+      },
+      {
+        "section": "Principal",
+        "name": "Lait entier",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Crème fraîche",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Beurre",
+        "qty": 20,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre vanillé",
+        "qty": 2,
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Beurrer un moule à manqué (ne pas beurrer Flexipan).",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Laver les nectarines et les dénoyauter. Les couper en petits quartiers et les répartir dans le moule.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Dans un saladier, tamiser la farine, la maïzena et le sel. Mélanger au fouet.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Mettre dans le bol et mixer.",
+        "timeSec": 10,
+        "temp": "",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Continuer de mixer en ajoutant les œufs et le sucre.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Incorporer la crème fraîche.",
+        "timeSec": 10,
+        "temp": "",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Verser l'appareil sur les fruits et saupoudrer de sucre vanillé.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Enfourner à mi-hauteur et cuire environ 1 heure.",
+        "timeSec": 3600,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "La crème doit être prise mais encore tremblotante.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Laisser refroidir complètement avant de servir.",
+        "timeSec": 3600,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "flan-aux-poires-et-amandes",
+    "title": "Flan aux poires et amandes",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6",
+      "Cétogène",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": true,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 8,
+    "prepTimeMin": 15,
+    "cookTimeMin": 25,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 250,
+      "netCarbsG": 5,
+      "fatG": 15,
+      "proteinG": 5
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "lait concentré sucré",
+        "qty": 400,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "œufs",
+        "qty": 4,
+        "unit": ""
+      },
+      {
+        "section": "Principal",
+        "name": "poudre d'amandes",
+        "qty": 60,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "poires",
+        "qty": 460,
+        "unit": "g"
+      },
+      {
+        "section": "Accessoire",
+        "name": "amandes effilées",
+        "qty": 10,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Préchauffer le four à Th. 5 = 180°C.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Egoutter les poires. Réserver le jus pour boisson ou glaçons.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Mettre tous les ingrédients dans le bol et mixer 1 minute à vitesse 6.",
+        "timeSec": 60,
+        "temp": "",
+        "speed": "6",
+        "reverse": false
+      },
+      {
+        "instruction": "Verser dans les ramequins et enfourner.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Une fois cuits, laisser refroidir.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Au moment de servir, parsemer de quelques amandes effilées.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "fondant-anais-au-chocolat",
+    "title": "Fondant Anaïs au chocolat",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "chocolat",
+    "servings": 4,
+    "prepTimeMin": 15,
+    "cookTimeMin": 25,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 350,
+      "netCarbsG": 20,
+      "fatG": 20,
+      "proteinG": 6
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Chocolat pâtissier",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "œufs",
+        "qty": 4,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "sucre",
+        "qty": 140,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "farine",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "beurre",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "sel",
+        "qty": 1,
+        "unit": "pincée"
+      },
+      {
+        "section": "Principal",
+        "name": "sucre glace",
+        "qty": 50,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Préchauffer le four 20 minutes à 180°C.",
+        "timeSec": 1200,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Placer le fouet dans le bol, y mettre les blancs d'œufs et le sel. Régler 3 minutes à vitesse 3.",
+        "timeSec": 180,
+        "temp": "",
+        "speed": "3",
+        "reverse": false
+      },
+      {
+        "instruction": "Réserver.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Ôter le fouet, introduire le chocolat en morceaux, mixer 10 secondes à vitesse 6.",
+        "timeSec": 10,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter le beurre et régler 2 minutes à 60°C à vitesse 1.",
+        "timeSec": 120,
+        "temp": "60°C",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter jaunes d'œufs, sucre et farine, mixer 30 secondes à vitesse 4.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Replacer le fouet dans le bol avec les blancs en neige. Mixer 1 minute à vitesse 3.",
+        "timeSec": 60,
+        "temp": "",
+        "speed": "3",
+        "reverse": false
+      },
+      {
+        "instruction": "Beurre un moule carré, y verser la préparation, couvrir d'une feuille d'aluminium et enfourner 25 à 28 minutes.",
+        "timeSec": 1500,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "A sortie de four, saupoudrer de sucre glace.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "sauce-a-l-orange",
+    "title": "Sauce à l'orange",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "beurre",
+    "servings": 4,
+    "prepTimeMin": 4,
+    "cookTimeMin": 4,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 100,
+      "netCarbsG": 10,
+      "fatG": 10,
+      "proteinG": 1
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "jaunes d'œufs",
+        "qty": 2,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "sucre",
+        "qty": 60,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "jus d'orange",
+        "qty": 70,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "crème fraîche",
+        "qty": 70,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Dans le bol, verser 2 jaunes d'œufs, 60g de sucre, le jus d'une orange juteuse et 70g de crème fraîche.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Régler 4 minutes à 60°C à vitesse 6.",
+        "timeSec": 240,
+        "temp": "60°C",
+        "speed": "6",
+        "reverse": false
+      },
+      {
+        "instruction": "Laisser refroidir et napper.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "fondant-de-chataignes-au-chocolat",
+    "title": "Fondant de châtaignes au chocolat",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "chocolat",
+    "servings": 6,
+    "prepTimeMin": 15,
+    "cookTimeMin": 20,
+    "restTimeMin": 120,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Châtaignes cuites et sous vide",
+        "qty": 1000,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Beurre ramolli",
+        "qty": 130,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre en poudre",
+        "qty": 130,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Marrons glacés",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Chocolat noir",
+        "qty": 280,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Extrait de vanille",
+        "qty": 1,
+        "unit": "c. à café"
+      },
+      {
+        "section": "Principal",
+        "name": "Cognac",
+        "qty": 2,
+        "unit": "c. à soupe"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Réchauffer les châtaignes au cuit-vapeur et les passer au presse-purée.",
+        "timeSec": 60,
+        "temp": "100°C",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Blanchir le beurre ramolli avec le sucre en poudre.",
+        "timeSec": 30,
+        "temp": "100°C",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter le chocolat noir fondu, la purée de châtaignes, les marrons glacés brisés en morceaux, vanille et cognac.",
+        "timeSec": 30,
+        "temp": "100°C",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Verser cette préparation dans un moule carré flexible ou préalablement tapissé de papier film.",
+        "timeSec": 0,
+        "temp": "100°C",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Laisser durcir au frais minimum 12h avant dégustation.",
+        "timeSec": 0,
+        "temp": "100°C",
+        "speed": "2",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "galette-a-la-creme-de-noix",
+    "title": "Galette à la crème de noix",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "millefeuille",
+    "servings": 6,
+    "prepTimeMin": 55,
+    "cookTimeMin": 40,
+    "restTimeMin": 30,
+    "difficulty": "Moyen",
+    "nutrition": {
+      "calories": 350,
+      "netCarbsG": 15,
+      "fatG": 25,
+      "proteinG": 3
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "pâte feuilletée",
+        "qty": 600,
+        "unit": "g"
+      },
+      {
+        "section": "Crème",
+        "name": "beurre",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Crème",
+        "name": "noix hachées",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Crème",
+        "name": "sucre",
+        "qty": 180,
+        "unit": "g"
+      },
+      {
+        "section": "Crème",
+        "name": "œufs",
+        "qty": 2,
+        "unit": "unité"
+      },
+      {
+        "section": "Décoration",
+        "name": "jaune d'œuf",
+        "qty": 1,
+        "unit": "unité"
+      },
+      {
+        "section": "Décoration",
+        "name": "sucre glace",
+        "qty": 1,
+        "unit": "c. à soupe"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Mettre les noix dans le bol et mixer 10 secondes à vitesse 9, réserver.",
+        "timeSec": 10,
+        "temp": "",
+        "speed": "9",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter beurre, œufs et sucre, mixer 3 minutes à vitesse 3.",
+        "timeSec": 180,
+        "temp": "",
+        "speed": "3",
+        "reverse": false
+      },
+      {
+        "instruction": "Déposer la première abaisse de pâte feuilletée sur une plaque légèrement beurrée.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Y déposer la crème de noix au centre, glisser la fève et badigeonner les bords de jaune d'œuf battu.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Recouvrir de la deuxième abaisse de taille plus petite. Souder les bords avec le bout des doigts.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Décorer au couteau ou de motifs de feuilletée ou tailler les bords en pointes avec un couteau ou à l'emporte-pièce.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Laisser reposer au réfrigérateur pendant 30 minutes.",
+        "timeSec": 1800,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Préchauffer le four à 210°C.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Dorer la surface à l'œuf battu puis saupoudrer de sucre glace.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Avec la pointe du couteau, dessiner des formes sur la galette.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Enfourner 10 minutes à 210°C puis prolonger la cuisson 30 minutes à 180°C.",
+        "timeSec": 2100,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "galette-des-rois",
+    "title": "Galette des Rois",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "millefeuille",
+    "servings": 4,
+    "prepTimeMin": 40,
+    "cookTimeMin": 40,
+    "restTimeMin": 10,
+    "difficulty": "Moyen",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Farine",
+        "qty": 300,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Beurre congelé",
+        "qty": 300,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Sel",
+        "qty": 2,
+        "unit": "pincées"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre en poudre",
+        "qty": 160,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Beurre ramolli",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Jaunes d'œufs",
+        "qty": 4,
+        "unit": ""
+      },
+      {
+        "section": "Principal",
+        "name": "Amandes émondées ou en poudre",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Cognac",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "section": "Décoration",
+        "name": "Jaune d'œuf",
+        "qty": 1,
+        "unit": ""
+      },
+      {
+        "section": "Décoration",
+        "name": "Sucre glace",
+        "qty": 25,
+        "unit": "g"
+      },
+      {
+        "section": "Décoration",
+        "name": "Fève",
+        "qty": 1,
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Préchauffer le four à 210°C (th7).",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Préparer la pâte feuilletée: mettre tous les ingrédients et 150g d'eau dans le bol et mixer 30s, vit 6. Étaler la pâte sur le plan de travail bien fariné en un grand rectangle et la replier en 3 en ajoutant de la farine pour éviter qu'elle ne colle. Répéter cette opération 3 fois ou plus, en abaissant à chaque fois la pâte à l'aide du rouleau et d'un peu de farine. Réserver la pâte au réfrigérateur 10mn environ.",
+        "timeSec": 300,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Préparer la crème aux amandes: mettre le sucre en poudre et les amandes dans le bol et mixer 30 s, vit9. Insérer le fouet dans le bol, ajouter les autres ingrédients et mixer 15s, vit 4.",
+        "timeSec": 150,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Étaler la pâte feuilletée, en 2 disques inégaux. Garnir un plat à tarte avec le plus grand en laissant dépasser les bords. Verser la crème aux amandes dans le plat (disposer la fève). Couvrir avec le second disque de pâte et souder les bords en ourlant vers l'intérieur. Badigeonner le dessus avec un pinceau trempé dans le mélange de jaune d'œuf battu avec de l'eau et dessiner des croisillons à la pointe d'un couteau.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Cuire au four 30mn à 210°C. Saupoudrer de sucre glace puis cuire à nouveau environ 10mn. La galette doit être gonflée et dorée. Servir tiède.",
+        "timeSec": 1800,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "gateau-a-la-noisette",
+    "title": "Gâteau à la noisette",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 5,
+    "cookTimeMin": 45,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 320,
+      "netCarbsG": 25,
+      "fatG": 16,
+      "proteinG": 4
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Beurre",
+        "qty": 120,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Œufs",
+        "qty": 3,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "Lait",
+        "qty": 300,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "Rhum",
+        "qty": 30,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "Farine",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Poudre de noisettes",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre en poudre",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Levure chimique",
+        "qty": 1,
+        "unit": "sachet"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Mettre dans le bol du Thermomix le beurre et les œufs.",
+        "timeSec": 60,
+        "temp": "50°C",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Programmer 15 s à Vitesse 5.",
+        "timeSec": 15,
+        "temp": "",
+        "speed": "5",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "gateau-d-anniversaire-au-chocolat",
+    "title": "Gâteau d’anniversaire au chocolat",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "chocolat",
+    "servings": 6,
+    "prepTimeMin": 20,
+    "cookTimeMin": 50,
+    "restTimeMin": 0,
+    "difficulty": "Moyen",
+    "nutrition": {
+      "calories": 350,
+      "netCarbsG": 20,
+      "fatG": 20,
+      "proteinG": 4
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "beurre",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "œufs",
+        "qty": 5,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "sucre",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "chocolat amer",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "poudre d'amandes",
+        "qty": 120,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "chapelure",
+        "qty": 2,
+        "unit": "c. à soupe"
+      },
+      {
+        "section": "Principal",
+        "name": "crème fraîche",
+        "qty": 500,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "sachet sucre vanillé",
+        "qty": 1,
+        "unit": "unité"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Fouetter le beurre au fouet du Thermomix jusqu'à ce qu'il devienne mousseux.",
+        "timeSec": 60,
+        "temp": "100°C",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Casser les œufs en séparant les blancs des jaunes. Ajouter les jaunes d'œufs au beurre ainsi que le sucre. Mélanger l'ensemble pour obtenir une crème homogène.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Casser le chocolat en morceaux et laisser fondre à feu doux. Ajouter le chocolat fondu à la préparation précédente.",
+        "timeSec": 0,
+        "temp": "50°C",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter la poudre d'amandes : la pâte obtenue doit être compacte et se détacher aisément de la cuillère (si elle est trop fluide, incorporer 1 à 2 c. à soupe de chapelure).",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Monter les blancs d'œufs en neige ferme et incorporer peu à peu à la pâte en soulevant délicatement la masse.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Préchauffer le four à 200°C (th. 6/7). Beurrer un moule à pudding ou à charlotte et remplir avec la pâte en lissant la surface. Couvrir de papier alu et placer dans un bain-marie frémissant, de façon à ce que l'eau arrive aux deux tiers du moule et cuire 50mn.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Démouler le gâteau sur une assiette, servir tiède ou froid avec de la crème fraîche légèrement fouettée et aromatisée à la vanille ou de lamelles de beurre au chocolat.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "gateau-au-chocolat-americain",
+    "title": "Gâteau au chocolat américain",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "chocolat",
+    "servings": 8,
+    "prepTimeMin": 10,
+    "cookTimeMin": 60,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 450,
+      "netCarbsG": 50,
+      "fatG": 25,
+      "proteinG": 5
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Chocolat",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Beurre",
+        "qty": 185,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre",
+        "qty": 300,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Farine",
+        "qty": 105,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Œufs",
+        "qty": 3,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "Sirop de vanille",
+        "qty": 2,
+        "unit": "c. à soupe"
+      },
+      {
+        "section": "Principal",
+        "name": "Noix",
+        "qty": 185,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Sel",
+        "qty": 1,
+        "unit": "pincée"
+      },
+      {
+        "section": "Principal",
+        "name": "Vanille",
+        "qty": 1,
+        "unit": "paquet"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Mixer les noix 15 secondes, vitesse 6. Réserver.",
+        "timeSec": 15,
+        "temp": "",
+        "speed": "6",
+        "reverse": false
+      },
+      {
+        "instruction": "Mettre le chocolat dans le bol, mixer 15 secondes, vitesse 7, faire ensuite fondre 1 minute à 60°C vitesse 4.",
+        "timeSec": 75,
+        "temp": "60°C",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Rajouter le beurre, le sucre, la farine, les œufs, la vanille, le sel et le sucre vanillé et mixer 1 minute vitesse 6.",
+        "timeSec": 60,
+        "temp": "",
+        "speed": "6",
+        "reverse": false
+      },
+      {
+        "instruction": "Rajouter les noix et remettre le bol en marche 20 secondes, vitesse 1.",
+        "timeSec": 20,
+        "temp": "",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Mettre dans un moule et faire cuire à 175°C pendant 1 heure.",
+        "timeSec": 3600,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "gateau-aux-cerises",
+    "title": "Gâteau aux cerises",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "poisson",
+    "servings": 4,
+    "prepTimeMin": 15,
+    "cookTimeMin": 35,
+    "restTimeMin": 5,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 350,
+      "netCarbsG": 30,
+      "fatG": 15,
+      "proteinG": 4
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "farine fluide",
+        "qty": 125,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "sucre semoule",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "œufs entiers",
+        "qty": 3,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "lait",
+        "qty": 100,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "huile",
+        "qty": 100,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "beurre",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "sacchet de sucre vanillé",
+        "qty": 1,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "cerises non dénoyautées",
+        "qty": 500,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Préchauffez le four à Th 6 ou 180°C.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Dans le bol, versez les œufs, la farine, le sucre, l'huile et le lait.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Posez un moule à manqué en silicone sur la plaque du four, versez la pâte, disposez les cerises dessus.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Faites cuire 20 minutes à Th 6 ou 180°C.",
+        "timeSec": 1200,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Rajoutez le sucre vanillé et le beurre en petits morceaux sur le gâteau.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Remettez à cuire 15 minutes à Th 7 ou 210°C.",
+        "timeSec": 900,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Laissez en attente quelques minutes à la sortie du four avant de démouler.",
+        "timeSec": 300,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "gateau-breton",
+    "title": "Gâteau breton",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 5,
+    "cookTimeMin": 40,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 350,
+      "netCarbsG": 25,
+      "fatG": 15,
+      "proteinG": 5
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "œufs",
+        "qty": 3,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "sucre en poudre",
+        "qty": 4,
+        "unit": "c. à soupe"
+      },
+      {
+        "section": "Principal",
+        "name": "farine",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "lait",
+        "qty": 500,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "pommes",
+        "qty": 2,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "pruneaux",
+        "qty": 6,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "noix de coco râpée",
+        "qty": 4,
+        "unit": "c. à soupe"
+      },
+      {
+        "section": "Principal",
+        "name": "sac de sucre vanillé",
+        "qty": 1,
+        "unit": "unité"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Mettre tous les ingrédients (sauf le sucre vanillé) dans le bol et mixer 20 secondes, vitesse 8.",
+        "timeSec": 60,
+        "temp": "",
+        "speed": "8",
+        "reverse": false
+      },
+      {
+        "instruction": "Beurrer un moule de 32 centimètres.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Verser la pâte.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Saupoudrer de sucre vanillé.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Préchauffer le four thermostat 7 (210°C) pendant que lques minutes et enfourner pour 40 minutes environ.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "gateau-au-chocolat-express",
+    "title": "Gâteau au chocolat express",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "chocolat",
+    "servings": 4,
+    "prepTimeMin": 4,
+    "cookTimeMin": 10,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 350,
+      "netCarbsG": 25,
+      "fatG": 15,
+      "proteinG": 4
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Chocolat noir",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Crème fraîche",
+        "qty": 200,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "Œufs",
+        "qty": 2,
+        "unit": "unités"
+      },
+      {
+        "section": "Principal",
+        "name": "Farine",
+        "qty": 130,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Paquet de levure",
+        "qty": 1,
+        "unit": "unité"
+      },
+      {
+        "section": "Optionnel",
+        "name": "Poires au sirop",
+        "qty": 1,
+        "unit": "boîte 4/4"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Couper le chocolat en morceaux et mettre dans le bol avec 2 c. à soupe d'eau. Mixer 2 minutes, 60°C, vitesse 3.",
+        "timeSec": 120,
+        "temp": "60°C",
+        "speed": "3",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter la crème fraîche et mixer 20 secondes, vitesse 4.",
+        "timeSec": 20,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Battre les œufs en omelette et les ajouter dans le bol. Mixer 10 secondes, vitesse 4.",
+        "timeSec": 10,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Puis ajouter la farine, la levure et le sucre. Mixer 30 secondes, vitesse 4.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Verser la préparation dans un moule qui va au micro-ondes. Ajouter les poires égouttées et coupées en lamelles (on peut faire sans si on n'a pas ou veut pas de poires) et les enfoncer dans la pâte.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Mettre au four à micro-ondes pendant 10 minutes, position cuisson douce. A la fin de la cuisson, attendre 2 minutes avant de sortir du four.",
+        "timeSec": 600,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "gateau-au-coco",
+    "title": "Gâteau au coco",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 10,
+    "cookTimeMin": 20,
+    "restTimeMin": 30,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 350,
+      "netCarbsG": 15,
+      "fatG": 20,
+      "proteinG": 4
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Lait concentré",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Noix de coco râpée",
+        "qty": 125,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Lait entier",
+        "qty": 500,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "Œufs",
+        "qty": 4,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre en poudre",
+        "qty": 80,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Introduire tous les ingrédients dans le bol et mixer 1mm à vitesse 6.",
+        "timeSec": 60,
+        "temp": "",
+        "speed": "6",
+        "reverse": false
+      },
+      {
+        "instruction": "Verser la préparation dans un moule à cake beurré et mettre au four au bain marie 45mm à thermostat 5 (150°C).",
+        "timeSec": 1200,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Laisser refroidir et mettre au frais.",
+        "timeSec": 1800,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Démouler avant de servir.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "gateau-de-chataignes",
+    "title": "Gâteau de châtaignes",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 6,
+    "prepTimeMin": 20,
+    "cookTimeMin": 50,
+    "restTimeMin": 0,
+    "difficulty": "Moyen",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "purée de châtaignes",
+        "qty": 500,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "œufs",
+        "qty": 6,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "miel",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "levure chimique",
+        "qty": 1,
+        "unit": "sachet"
+      },
+      {
+        "section": "Principal",
+        "name": "gousse de vanille",
+        "qty": 1,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "beurre",
+        "qty": 1,
+        "unit": "noix"
+      },
+      {
+        "section": "Principal",
+        "name": "farine",
+        "qty": 1,
+        "unit": "c. à soupe"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Séparer les blancs des jaunes d'œufs.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Installer le fouet sur les couteaux thermomix, verser les blancs, monter 3 mn à vit. 3. Réserver dans un saladier.",
+        "timeSec": 180,
+        "temp": "",
+        "speed": "3",
+        "reverse": false
+      },
+      {
+        "instruction": "Travailler les châtaignes 3 mn sur 40°C à vit. 6.",
+        "timeSec": 180,
+        "temp": "40°C",
+        "speed": "6",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter ensuite le miel, les jaunes d'œufs, l'intérieur de la gousse de vanille (à gâter avec un couteau pointu) et la levure. Mélanger 7 min à vit. 1,5.",
+        "timeSec": 420,
+        "temp": "",
+        "speed": "1.5",
+        "reverse": false
+      },
+      {
+        "instruction": "Incorporer aux blancs en neige dans le saladier, en soulevant délicatement à la spatule.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Verser la préparation dans un plat à four préalablement beurré et fariné. Cuire 50 min.",
+        "timeSec": 3000,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "gateau-de-menage",
+    "title": "Gâteau de ménage",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 15,
+    "cookTimeMin": 30,
+    "restTimeMin": 180,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 450,
+      "netCarbsG": 30,
+      "fatG": 20,
+      "proteinG": 5
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "lait",
+        "qty": 200,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "farine",
+        "qty": 500,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "œufs",
+        "qty": 3,
+        "unit": ""
+      },
+      {
+        "section": "Principal",
+        "name": "sel",
+        "qty": 5,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "sucre",
+        "qty": 80,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "beurre",
+        "qty": 80,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "cube de levure de boulangerie",
+        "qty": 80,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Mettre le sucre et le lait dans le bol",
+        "timeSec": 60,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Mixer 1 minute / Vitesse 4",
+        "timeSec": 60,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter la levure émiettée",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Mixer 30 secondes / 40°C / Vitesse 4",
+        "timeSec": 30,
+        "temp": "40°C",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter le beurre et les œufs",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Mixer 10 secondes / Vitesse 4",
+        "timeSec": 10,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter la farine et le sel",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Mixer 2 minutes sur Epi",
+        "timeSec": 120,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Laisser lever la pâte au chaud 3 heures",
+        "timeSec": 10800,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Mettre la pâte dans un moule rond beurré et fariné",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Laisser lever encore 30 minutes",
+        "timeSec": 1800,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Aplatir le centre du gâteau avec la main de façon à marquer le tour",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Mettre la garniture au milieu",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Faire cuire environ 30 minutes / 200°C",
+        "timeSec": 1800,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "En sortant le gâteau, vous pouvez le saupoudrer de sucre",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "gateau-aux-nectarines",
+    "title": "Gâteau aux nectarines",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6",
+      "Desserts"
+    ],
+    "source": "1200 recettes pour thermomix",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 20,
+    "cookTimeMin": 45,
+    "restTimeMin": 0,
+    "difficulty": "Moyen",
+    "nutrition": {
+      "calories": 350,
+      "netCarbsG": 25,
+      "fatG": 15,
+      "proteinG": 4
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "nectarines",
+        "qty": 500,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "sucre poudre",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "œufs",
+        "qty": 2,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "beurre",
+        "qty": 70,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "farine",
+        "qty": 125,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "sel",
+        "qty": 1,
+        "unit": "pincée"
+      },
+      {
+        "section": "Principal",
+        "name": "levure chimique",
+        "qty": 1,
+        "unit": "pincée"
+      },
+      {
+        "section": "Principal",
+        "name": "Cognac",
+        "qty": 1,
+        "unit": "c. à soupe"
+      },
+      {
+        "section": "Principal",
+        "name": "crème fraîche",
+        "qty": 1,
+        "unit": "c. à soupe"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Préchauffer le four à Th.6 - 180°C.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Beurrer un moule à manqué et le saupoudrer de sucre.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Laver les nectarines et les dénoyauter. Garnir le moule des demi-nectarines, côté bombé vers le fond, et couper les demi-nectarines restantes en 3 morceaux.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Dans le bol, verser le beurre ramolli, le sucre poudre et mixer 2 secondes, vitesse 4.",
+        "timeSec": 2,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Toujours en mixant, ajouter les œufs un à un puis la farine tamisée, le sel et la levure. Enfin, incorporer la crème fraîche et le Cognac, puis les morceaux de nectarines en attente. Mixer 15 secondes, vitesse 2.",
+        "timeSec": 15,
+        "temp": "",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Enfourner à mi-hauteur et cuire 45 minutes en vérifiant la cuisson. Si besoin, recouvrir de papier alu à mi-cuisson.",
+        "timeSec": 2700,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Démouler, juste au sortir du four et laisser refroidir complètement.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "arroz-con-leche-ii",
+    "title": "Riz au lait II",
+    "category": "Plats Cétogènes",
+    "tags": [
+      "Notebook TMX"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "pain",
+    "servings": 4,
+    "prepTimeMin": 20,
+    "cookTimeMin": 42,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 450,
+      "netCarbsG": 25,
+      "fatG": 15,
+      "proteinG": 5
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Riz",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Lait",
+        "qty": 800,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre",
+        "qty": 60,
+        "unit": "g"
+      },
+      {
+        "section": "Accessoire",
+        "name": "Cannelle",
+        "qty": 1,
+        "unit": "c. à café"
+      },
+      {
+        "section": "Accessoire",
+        "name": "Citron",
+        "qty": 1,
+        "unit": "c. à soupe"
+      },
+      {
+        "section": "Accessoire",
+        "name": "Beurre",
+        "qty": 10,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Rincer le riz dans l'eau froide jusqu'à ce qu'il soit bien propre. Égoutter.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Porter l'eau à ébullition dans une casserole, ajouter le riz et laisser cuire jusqu'à ce qu'il soit cuit et l'eau soit absorbée. Égoutter et rafraîchir avec de l'eau froide.",
+        "timeSec": 20,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Placer la maréechère dans le bol et ajouter tous les ingrédients sauf le sucre et le beurre. Programmer 40 minutes à 90°C, vitesse 1. Lorsque la préparation est prête, elle sera crémeuse et ne sera pas trop épaisse.",
+        "timeSec": 2400,
+        "temp": "90°C",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter le sucre et le beurre, programmer 2 minutes à 90°C, vitesse 1.",
+        "timeSec": 120,
+        "temp": "90°C",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Servir dans un plat, séparer la cannelle et le citron, saupoudrer de sucre et griller avec un fer chauffé au rouge.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "bavarroise-de-melocoton",
+    "title": "Bavaroise de Meloncoton",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 10,
+    "cookTimeMin": 0,
+    "restTimeMin": 60,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 250,
+      "netCarbsG": 20,
+      "fatG": 15,
+      "proteinG": 3
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Meloncoton en almibar",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Azúcar",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Nata",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Gelatina de naranja",
+        "qty": 1,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Diluez la gelatine dans 100 g d'almibar de meloncoton en chauffant et en dissolvant la gelatine pour qu'il n'y ait aucun grumeau.",
+        "timeSec": 60,
+        "temp": "100°C",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajoutez 100 g d'almibar, 100 g de sucre et 200 g de meloncoton et mixez.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajoutez la gelatine froide et mélangez.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Montez la nata et l'incorporez délicatement à la préparation.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Versez la préparation dans un moule rond et laissez refroidir au réfrigérateur.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "bavarroise-de-turron",
+    "title": "Bavaroise de Turron",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": true,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 6,
+    "prepTimeMin": 20,
+    "cookTimeMin": 0,
+    "restTimeMin": 60,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Nata liquide",
+        "qty": 300,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "Turrón de Jijona",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Oeufs",
+        "qty": 2,
+        "unit": "unités"
+      },
+      {
+        "section": "Principal",
+        "name": "Yema d'oeuf",
+        "qty": 3,
+        "unit": "unités"
+      },
+      {
+        "section": "Principal",
+        "name": "Lait",
+        "qty": 50,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "Gelée de citron",
+        "qty": 1,
+        "unit": "sachet"
+      },
+      {
+        "section": "Principal",
+        "name": "Clair d'oeuf",
+        "qty": 3,
+        "unit": "unités"
+      },
+      {
+        "section": "Principal",
+        "name": "Zeste de citron",
+        "qty": 1,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "Sel",
+        "qty": 1,
+        "unit": "pincée"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Placez la maréchale sur les couteaux, avec l'appareil et le bol bien froids. Ajoutez la nata liquide et montez en vitesse 3. Versez dans un bol et réservez.",
+        "timeSec": 60,
+        "temp": "",
+        "speed": "3",
+        "reverse": false
+      },
+      {
+        "instruction": "Retirez la maréchale, ajoutez le turrón et pilotez pendant 20 secondes en vitesse 8, en aidant avec une spatule.",
+        "timeSec": 20,
+        "temp": "",
+        "speed": "8",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajoutez les œufs et les jaunes d'œufs et programmez 4 minutes, 70°C, vitesse 5. Incorporez le lait froid et la gélatine et mélangez pendant 10 secondes à vitesse 4, jusqu'à ce que cela soit homogène. Versez dans un bol et laissez refroidir.",
+        "timeSec": 240,
+        "temp": "70°C",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Nettoyez bien le bol, les couteaux et la maréchale et montez les blancs d'œufs avec le zeste de citron et le sel, en programme 3 minutes à vitesse 2 1/2 ou 3.",
+        "timeSec": 180,
+        "temp": "",
+        "speed": "2.5",
+        "reverse": false
+      },
+      {
+        "instruction": "Mélangez les blancs, la nata et la crème de turrón avec l'aide d'une spatule et versez dans un moule beurré. Mettez au réfrigérateur jusqu'au moment de servir. Démoulez et décorez selon votre goût.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "bienmesabe",
+    "title": "Bienmesabe",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": false,
+    "isVaroma": true,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 20,
+    "cookTimeMin": 20,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 350,
+      "netCarbsG": 25,
+      "fatG": 20,
+      "proteinG": 4
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Amandes torrées",
+        "qty": 300,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre",
+        "qty": 300,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Eggs",
+        "qty": 5,
+        "unit": "yolks"
+      },
+      {
+        "section": "Principal",
+        "name": "Citron",
+        "qty": 1,
+        "unit": "zest"
+      },
+      {
+        "section": "Principal",
+        "name": "Cannelle",
+        "qty": 1,
+        "unit": "stick"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Toster les amandes 5 minutes à la Varoma, vitesse 1.",
+        "timeSec": 300,
+        "temp": "100°C",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Triturer les amandes 8 secondes, vitesse 7-8.",
+        "timeSec": 8,
+        "temp": "100°C",
+        "speed": "7-8",
+        "reverse": false
+      },
+      {
+        "instruction": "Préparer un sirop avec le sucre, la peau de citron, l'eau et la cannelle, 10 minutes à 100°C, vitesse 4.",
+        "timeSec": 600,
+        "temp": "100°C",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter les amandes et cuire 12 minutes à 100°C, vitesse 1.",
+        "timeSec": 720,
+        "temp": "100°C",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Séparer les jaunes des blancs et les ajouter progressivement par 1 à la vitesse 1, sans température par le bocal.",
+        "timeSec": 120,
+        "temp": "100°C",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Cuire 2 minutes à 100°C, vitesse 1.",
+        "timeSec": 120,
+        "temp": "100°C",
+        "speed": "1",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "biscuit-de-cafe-y-datiles",
+    "title": "Biscuit de café et datiles",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 30,
+    "cookTimeMin": 0,
+    "restTimeMin": 120,
+    "difficulty": "Moyen",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Dattes sans pépins",
+        "qty": 250,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Noix",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Eau",
+        "qty": 200,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "Yolles d'oeufs",
+        "qty": 8,
+        "unit": ""
+      },
+      {
+        "section": "Principal",
+        "name": "Crème liquide pour fouetter",
+        "qty": 750,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre vanillé",
+        "qty": 2,
+        "unit": "c. à soupe"
+      },
+      {
+        "section": "Principal",
+        "name": "Sel",
+        "qty": 1,
+        "unit": "pincée"
+      },
+      {
+        "section": "Principal",
+        "name": "Brandy",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Nescafé dissous dans un peu de lait",
+        "qty": 2,
+        "unit": "c. à soupe"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Placez la maréchaussée sur les couteaux. Avec le bol froid, montez la crème (qui doit être très froide) avec le sucre vanillé. Programmez vitesse 3 et restez attentif jusqu'à ce qu'elle monte. Sortez et réservez au réfrigérateur.",
+        "timeSec": 60,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Émincez les dattes et les noix pendant 20 secondes en vitesse 4. Sortez et réservez.",
+        "timeSec": 20,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Sans rincer le bol, préparez le sirop. Mettez l'eau et le sucre dans le bol et programmez 10 minutes à 100°C en vitesse 2. Laissez refroidir un peu.",
+        "timeSec": 600,
+        "temp": "100°C",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajoutez les yolles d'oeufs et programmez 4 minutes à 70°C en vitesse 4. Ajoutez ensuite le brandy, le Nescafé dissous et les dattes et les noix. Mélangez bien tout en vitesse 2. Sortez et laissez refroidir complètement.",
+        "timeSec": 240,
+        "temp": "70°C",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Une fois froid, ajoutez cette préparation à la crème montée. Mélangez délicatement, avec des mouvements enveloppants, en utilisant une spatule, jusqu'à ce que cela soit homogène.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Placez-le dans un moule à cake de Tupperware et mettez-le au congélateur. Vous pouvez également recouvrir un moule à cake avec du film transparent pour faciliter le démoulage, et y verser la préparation.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Pour servir, sortez-le du congélateur un peu avant. Démoulez-le et décorez avec des fèves de cacao, des griottes ou selon votre goût.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "biscuit-glace-amaretto",
+    "title": "Biscuit Glaçé d'Amaretto",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 20,
+    "cookTimeMin": 0,
+    "restTimeMin": 60,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Amandes torréries",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Licor d'Amaretto",
+        "qty": 100,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "Yolles d'oeufs",
+        "qty": 2,
+        "unit": "unités"
+      },
+      {
+        "section": "Principal",
+        "name": "Biscuit genové",
+        "qty": 75,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Merengue italien",
+        "qty": 100,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Triturer les amandes pour obtenir des morceaux.",
+        "timeSec": 10,
+        "temp": "",
+        "speed": "3",
+        "reverse": false
+      },
+      {
+        "instruction": "Préparer un biscuit genové selon les instructions du livre de la Thermomix.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Dans un grand bol, placer le biscuit en morceaux et ajouter les deux yolles d'oeufs légèrement battues. Mélanger délicatement avec le biscuit en le brisant un peu mais sans le décomposer complètement. Ajouter l'Amaretto et mélanger à nouveau.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Montez la crème avec la Thermomix et l'incorporer délicatement sans la faire descendre.",
+        "timeSec": 10,
+        "temp": "",
+        "speed": "3",
+        "reverse": false
+      },
+      {
+        "instruction": "Incorporer le merengue italien en faisant des mouvements de pincettes pour éviter que la crème ne descende. Mélanger bien tout le mélange.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Verser le mélange dans un moule décoratif et laisser refroidir au congélateur pendant 1 heure.",
+        "timeSec": 3600,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Démouler et saupoudrer de copeaux d'amandes.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "blanquitos-para-golosos",
+    "title": "Blanquitos pour les gourmands",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 8,
+    "prepTimeMin": 15,
+    "cookTimeMin": 15,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Clarines",
+        "qty": 4,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "Azúcar",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Cobertura",
+        "name": "Chocolat blanc",
+        "qty": 250,
+        "unit": "g"
+      },
+      {
+        "section": "Cobertura",
+        "name": "Lait",
+        "qty": 50,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Placer les clarines et le sucre dans le bol.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "3 minutes à 40°C, vitesse 2.",
+        "timeSec": 180,
+        "temp": "40°C",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Lorsque c'est terminé, 7 minutes à 70°C, vitesse 3, avec la maréchausse.",
+        "timeSec": 420,
+        "temp": "70°C",
+        "speed": "3",
+        "reverse": false
+      },
+      {
+        "instruction": "Former des monticules avec la poche à douille sur une plaque de cuisson.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Pour la couverture, mettre le lait dans le bol.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "3 minutes à 70°C, vitesse 1.",
+        "timeSec": 180,
+        "temp": "70°C",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Arrêter et ajouter le chocolat blanc, laisser quelques secondes et mixer à vitesse 8 sans chauffage.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "8",
+        "reverse": false
+      },
+      {
+        "instruction": "Couvrir les monticules de blanquitos avec la couverture de chocolat blanc.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Saupoudrer de granules de chocolat noir, de couleurs, de perles et de guimauves.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "bocaditos-de-chocolate",
+    "title": "Bouchées au chocolat",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "chocolat",
+    "servings": 4,
+    "prepTimeMin": 10,
+    "cookTimeMin": 12,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 250,
+      "netCarbsG": 20,
+      "fatG": 15,
+      "proteinG": 3
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Oeufs",
+        "qty": 4,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre de canne",
+        "qty": 250,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Huile d'olive",
+        "qty": 250,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Harine",
+        "qty": 250,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Cacao amer",
+        "qty": 2,
+        "unit": "c. à soupe"
+      },
+      {
+        "section": "Principal",
+        "name": "Cola cao",
+        "qty": 2,
+        "unit": "c. à soupe"
+      },
+      {
+        "section": "Principal",
+        "name": "Sel",
+        "qty": 1,
+        "unit": "pincée"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre vanillé",
+        "qty": 1,
+        "unit": "c. à café"
+      },
+      {
+        "section": "Décoration",
+        "name": "Coco râpé",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "section": "Décoration",
+        "name": "Noix",
+        "qty": 50,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Mélangez tous les ingrédients 20 secondes à vitesse 4. Ajoutez le coco et les noix à la fin.",
+        "timeSec": 60,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Beurrez une plaque de four et versez la préparation.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Parsemez de coco râpé et de noix.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Enfournez dans un four préchauffé à 180°C pendant 12 minutes.",
+        "timeSec": 43200,
+        "temp": "180°C",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Coupez en petits carrés chauds.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "bolitas-de-almendra-y-coco",
+    "title": "Bolitas d'Amande et de Coco",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": true,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 15,
+    "cookTimeMin": 25,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Amande crue",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Yolles d'oeufs",
+        "qty": 3,
+        "unit": ""
+      },
+      {
+        "section": "Principal",
+        "name": "Eau",
+        "qty": 30,
+        "unit": "ml"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Triturez les amandes à vitesse 8 et mettez de côté.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "8",
+        "reverse": false
+      },
+      {
+        "instruction": "Faites du sucre glass en mettant l'eau et 5 minutes à 100°C à vitesse 1.",
+        "timeSec": 300,
+        "temp": "100°C",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajoutez la poudre d'amande et les yolles d'oeufs, puis mélangez 5 minutes à 100°C à vitesse 4.",
+        "timeSec": 300,
+        "temp": "100°C",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Laissez refroidir et formez des boules, puis enveloppez-les dans du coco râpé.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "bombones-de-frutos-secos",
+    "title": "Bombons de fruits secs",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 10,
+    "cookTimeMin": 20,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Chocolat en poudre Nestlé",
+        "qty": 400,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Yolles d'oeufs",
+        "qty": 2,
+        "unit": "unités"
+      },
+      {
+        "section": "Principal",
+        "name": "Amandes torréfées",
+        "qty": 400,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Noisettes torréfées",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Crème de lait",
+        "qty": 1,
+        "unit": "cubilete"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Triturer les amandes et les noisettes au Thermomix à vitesse 6 pendant 5 minutes à 80°C.",
+        "timeSec": 300,
+        "temp": "80°C",
+        "speed": "6",
+        "reverse": false
+      },
+      {
+        "instruction": "Triturer le chocolat en poudre au Thermomix à vitesse 6 pendant 5 minutes à 80°C.",
+        "timeSec": 300,
+        "temp": "80°C",
+        "speed": "6",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter les œufs, le sucre et la crème de lait, mélanger quelques secondes pour obtenir une pâte homogène.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Former les bombons et les saupoudrer de sucre glace ou de cacao amer.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "bombones-de-nuez",
+    "title": "Bombons de Noix",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 10,
+    "cookTimeMin": 20,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Cubilete de sucre",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Clair d'oeuf",
+        "qty": 1,
+        "unit": "unité"
+      },
+      {
+        "section": "Principal",
+        "name": "Cuvette de vanille",
+        "qty": 1,
+        "unit": "cuvette"
+      },
+      {
+        "section": "Principal",
+        "name": "Noix hachées",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Eau froide",
+        "qty": 20,
+        "unit": "ml"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Ajouter le sucre dans le bol et chauffer 5-7-9 pendant 20 secondes.",
+        "timeSec": 20,
+        "temp": "100°C",
+        "speed": "5-7-9",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajouter la claire d'oeuf et l'essence de vanille, puis mélanger 6 secondes à vitesse 6. Ajouter l'eau nécessaire pour obtenir une pâte épaisse.",
+        "timeSec": 6,
+        "temp": "",
+        "speed": "6",
+        "reverse": false
+      },
+      {
+        "instruction": "Former des petites boules de la pâte. Les rouler dans les noix hachées et les disposer sur une plaque de cuisson. Réfrigérer pour qu'elles se solidifient.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "bombones-sorpresa",
+    "title": "Bombons Sorpresa",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 20,
+    "cookTimeMin": 0,
+    "restTimeMin": 40,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Chocolat au lait Nestlé",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Chocolat noir Nestlé",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Dattes sans pépins",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Noix pelées",
+        "qty": 100,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Dans le bol bien sec, mettez les dattes et les noix et triturez pendant 20 secondes en vitesse 4. Éliminez et réservez dans un sac en plastique.",
+        "timeSec": 20,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Sans nettoyer le bol, ajoutez les deux types de chocolat coupés en morceaux. Triturez avec 5 coups de turbo, puis programmez 4 minutes, 40°C, vitesse 3.",
+        "timeSec": 240,
+        "temp": "40°C",
+        "speed": "3",
+        "reverse": false
+      },
+      {
+        "instruction": "Versez le chocolat fondu dans un récipient. A l'aide d'une cuillère, versez un peu de chocolat dans chaque capsule, y ajoutez un peu de la préparation de dattes et de noix. Recouvrez avec plus de chocolat jusqu'à ce que tout soit recouvert et essayez de le faire à la hauteur de la capsule. Décorez avec un morceau de noix, une prune, une prune, etc. Laissez reposer au réfrigérateur.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Servez sur une assiette avec une garniture de blonda.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "canelitos",
+    "title": "Canelitos",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 10,
+    "cookTimeMin": 20,
+    "restTimeMin": 24,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "chocolate blanc",
+        "qty": 500,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "crème concentrée",
+        "qty": 1,
+        "unit": "bocal"
+      },
+      {
+        "section": "Accessoire",
+        "name": "cannelle",
+        "qty": 1,
+        "unit": "c. à café"
+      },
+      {
+        "section": "Accessoire",
+        "name": "sucre",
+        "qty": 1,
+        "unit": "c. à soupe"
+      },
+      {
+        "section": "Accessoire",
+        "name": "cannelle",
+        "qty": 1,
+        "unit": "c. à café"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Couper le chocolat en morceaux et mettre les morceaux avec la cannelle dans le bol du Thermomix.",
+        "timeSec": 60,
+        "temp": "40°C",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Sans arrêter l'appareil, ajouter la crème concentrée. Mélanger jusqu'à ce que tout soit bien mélangé.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Sortir le mélange du bol et le mettre au réfrigérateur jusqu'à ce qu'il se solidifie, préférablement la veille.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Former des petites boules avec le mélange et les rouler dans du sucre et de la cannelle.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Placer les canelitos dans des capsules et les laisser au réfrigérateur pour qu'ils se durcissent.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "castanas-tipo-marron-glace",
+    "title": "Castañas tipo Marrón Glacé",
+    "category": "Plats Cétogènes",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": true,
+    "isVaroma": true,
+    "illustration": "pain",
+    "servings": 4,
+    "prepTimeMin": 10,
+    "cookTimeMin": 20,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Castañas",
+        "qty": 500,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Azúcar",
+        "qty": 100,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Faire cuire les castanées dans l'eau bouillante pendant 10 minutes.",
+        "timeSec": 600,
+        "temp": "100°C",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Égoutter les castanées et les faire cuire à la Varoma pendant 20 minutes à vitesse 1.",
+        "timeSec": 1200,
+        "temp": "120°C",
+        "speed": "1",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "chocolate-a-la-taza",
+    "title": "Chocolat à la taza",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "chocolat",
+    "servings": 4,
+    "prepTimeMin": 10,
+    "cookTimeMin": 20,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Lait evaporé",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Eau",
+        "qty": 1000,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "Chocolat Nestlé postres",
+        "qty": 400,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Maïzena",
+        "qty": 60,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Placez la maréchale dans les couteaux.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Versez tous les ingrédients sauf le chocolat dans le bol.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Programmez 12 minutes à 90°C en vitesse 1.5. Lorsque 4 minutes restent, réduisez la vitesse à 1.",
+        "timeSec": 0,
+        "temp": "90°C",
+        "speed": "1.5",
+        "reverse": false
+      },
+      {
+        "instruction": "Coupez le chocolat en barres et ajoutez-le progressivement jusqu'à ce qu'il soit entièrement ajouté.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Augmentez la vitesse à 1.5 (si la machine vibre beaucoup, réduisez la vitesse 1 de quelques secondes jusqu'à ce que le chocolat soit entièrement fondu, puis augmentez à 1.5). Versez rapidement dans une grande jarre.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "1.5",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "compota-de-manzana",
+    "title": "Compote de Pommes",
+    "category": "Soupes & Potages",
+    "tags": [
+      "Notebook TMX"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "soupe",
+    "servings": 4,
+    "prepTimeMin": 10,
+    "cookTimeMin": 25,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 120,
+      "netCarbsG": 25,
+      "fatG": 0.5,
+      "proteinG": 1
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Pommes",
+        "qty": 600,
+        "unit": "g"
+      },
+      {
+        "section": "Optionnel",
+        "name": "Sucre",
+        "qty": 60,
+        "unit": "g"
+      },
+      {
+        "section": "Optionnel",
+        "name": "Zeste de Citron",
+        "qty": 1,
+        "unit": "unité"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Pelez et coupez les pommes en morceaux.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajoutez les pommes, le sucre (si utilisé) et le zeste de citron dans le bol de la Thermomix.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Programmez 25 minutes à 100°C, vitesse 1-2.",
+        "timeSec": 1500,
+        "temp": "100°C",
+        "speed": "2",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "copa-de-requeson-con-pina",
+    "title": "Coupette de fromage blanc avec ananas",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": true,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 10,
+    "cookTimeMin": 20,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "ananas",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "fromage blanc",
+        "qty": 300,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "lait écrémé",
+        "qty": 30,
+        "unit": "ml"
+      },
+      {
+        "section": "Cobertura",
+        "name": "maïzena",
+        "qty": 1,
+        "unit": "c. à café"
+      },
+      {
+        "section": "Cobertura",
+        "name": "cacao non sucré",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "section": "Cobertura",
+        "name": "lait écrémé",
+        "qty": 50,
+        "unit": "ml"
+      },
+      {
+        "section": "Cobertura",
+        "name": "groseille",
+        "qty": 1,
+        "unit": "pour l'adornment"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Éplucher et couper l'ananas en tranches fines.",
+        "timeSec": 60,
+        "temp": "100°C",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Peler et couper le fromage blanc en morceaux.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Mettre les tranches d'ananas dans des coupes.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Mettre le fromage blanc et le lait écrémé dans le bol du Thermomix, mixer 4 secondes à vitesse 4.",
+        "timeSec": 4,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Verser la préparation sur les tranches d'ananas.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Mettre les ingrédients de la couverture dans le bol, mixer 3 minutes à vitesse 4.",
+        "timeSec": 180,
+        "temp": "",
+        "speed": "4",
+        "reverse": false
+      },
+      {
+        "instruction": "Baigner les coupes avec la préparation de couverture et ajouter une groseille pour décorer.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "copa-multicolor",
+    "title": "Copa Multicolore",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 20,
+    "cookTimeMin": 10,
+    "restTimeMin": 0,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Sobaos",
+        "qty": 8,
+        "unit": "unités"
+      },
+      {
+        "section": "Principal",
+        "name": "Almíbar",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Leche condensée",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Nata liquide",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Bananes",
+        "qty": 3,
+        "unit": "unités"
+      },
+      {
+        "section": "Principal",
+        "name": "Chocolat",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Fils de chocolat",
+        "qty": 50,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Préparez l'almíbar selon les instructions du fabricant.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Placez les sobaos et la moitié de l'almíbar dans le bol du Thermomix. Triturez à vitesse 5-7-9 progressivement jusqu'à obtenir une pâte.",
+        "timeSec": 60,
+        "temp": "",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Retirez du bol et réservez. Placez les bananes dans le bol et triturez de la même manière.",
+        "timeSec": 60,
+        "temp": "",
+        "speed": "2",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajoutez la leche condensée et la moitié de la nata liquide. Mélangez 1 minute à vitesse 3.",
+        "timeSec": 60,
+        "temp": "",
+        "speed": "3",
+        "reverse": false
+      },
+      {
+        "instruction": "Séparez la nata liquide restante pour la décoration.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Dans des verres hautes, placez les sobaos, puis le purée de bananes, suivi du chocolat fondu et enfin la nata montée décorée avec des fils de chocolat.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "corona-de-chocolat-y-menthe",
+    "title": "Corona de chocolat et menthe",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX",
+      "Adapté TM6"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "chocolat",
+    "servings": 4,
+    "prepTimeMin": 15,
+    "cookTimeMin": 8,
+    "restTimeMin": 120,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 450,
+      "netCarbsG": 20,
+      "fatG": 25,
+      "proteinG": 5
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Chocolat pur",
+        "qty": 300,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Oeufs",
+        "qty": 4,
+        "unit": "unités"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Beurre",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Licor de menthe",
+        "qty": 150,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "Nata liquide",
+        "qty": 150,
+        "unit": "ml"
+      },
+      {
+        "section": "Principal",
+        "name": "Gelatine",
+        "qty": 15,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Tapissez un moule à corona de papier sulfurisé.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Placez le chocolat et le sucre dans le bol du Thermomix, programmez 4-6-8 secondes à vitesse 4-6-8 progressivement.",
+        "timeSec": 10,
+        "temp": "",
+        "speed": "4-6-8",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajoutez le beurre et programmez 10 secondes à vitesse 1.",
+        "timeSec": 10,
+        "temp": "",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajoutez les œufs un à un, programmez 10 secondes à vitesse 3.",
+        "timeSec": 10,
+        "temp": "",
+        "speed": "3",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajoutez le licor de menthe et la nata liquide, programmez 10 secondes à vitesse 1.",
+        "timeSec": 10,
+        "temp": "",
+        "speed": "1",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajoutez la gelatine égouttée et programmez 10 secondes à vitesse 6.",
+        "timeSec": 10,
+        "temp": "",
+        "speed": "6",
+        "reverse": false
+      },
+      {
+        "instruction": "Versez le mélange dans le moule à corona et mettez au réfrigérateur pendant 2 heures.",
+        "timeSec": 3600,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Avant de démouler, trempez le fond du moule dans de l'eau chaude, démoulez et décorez avec de la crème montée et quelques gouttes de colorant vert.",
+        "timeSec": 30,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      }
+    ]
+  },
+  {
+    "id": "costrata-de-mermelada",
+    "title": "Costrata de Mermelada",
+    "category": "Gâteaux & Desserts Classiques",
+    "tags": [
+      "Notebook TMX"
+    ],
+    "source": "1062 Recetas ",
+    "isKeto": false,
+    "isVaroma": false,
+    "illustration": "cake",
+    "servings": 4,
+    "prepTimeMin": 20,
+    "cookTimeMin": 30,
+    "restTimeMin": 30,
+    "difficulty": "Facile",
+    "nutrition": {
+      "calories": 0,
+      "netCarbsG": 0,
+      "fatG": 0,
+      "proteinG": 0
+    },
+    "ingredients": [
+      {
+        "section": "Principal",
+        "name": "Harine",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Manteur",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Sucre",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "section": "Principal",
+        "name": "Yolles d'oeufs",
+        "qty": 2,
+        "unit": ""
+      },
+      {
+        "section": "Principal",
+        "name": "Raspadure de citron",
+        "qty": 1,
+        "unit": ""
+      },
+      {
+        "section": "Principal",
+        "name": "Mermelade de fraises",
+        "qty": 250,
+        "unit": "g"
+      }
+    ],
+    "steps": [
+      {
+        "instruction": "Pulverisez le sucre et la raspadure de citron au vitesse 9 pendant 15 secondes.",
+        "timeSec": 15,
+        "temp": "",
+        "speed": "9",
+        "reverse": false
+      },
+      {
+        "instruction": "Ajoutez le reste des ingrédients sauf la mermelade. Mélangez 20 secondes à la vitesse 9.",
+        "timeSec": 20,
+        "temp": "",
+        "speed": "9",
+        "reverse": false
+      },
+      {
+        "instruction": "Versez la pâte dans un bol légèrement fariné et formez une boule. Couvrez-la d'une serviette et laissez-la reposer 30 minutes dans un endroit frais.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Étalez la pâte avec un rouleau et garnissez le fond d'un moule rond huilé et fariné. Placez la mermelade au-dessus et faites des tresses avec les restes de pâte.",
+        "timeSec": 0,
+        "temp": "",
+        "speed": "",
+        "reverse": false
+      },
+      {
+        "instruction": "Cuisson pendant 30 minutes à 180°C.",
+        "timeSec": 1800,
+        "temp": "180°C",
+        "speed": "",
+        "reverse": false
+      }
+    ]
   }
 ]
