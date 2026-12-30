@@ -8,11 +8,11 @@
                     class="tk-cat-btn @(string.IsNullOrEmpty(Filter.Category) ? "active" : "")"
                     @onclick="@(() => SelectCategory(null))">
                 <span>Toutes les recettes</span>
-                <span class="tk-cat-count">@TotalCount</span>
+                <span class="tk-cat-count">@EffectiveCounts.Total</span>
             </button>
             @foreach (var cat in RecipeCategories.All)
             {
-                var count = CategoryCounts.TryGetValue(cat, out var c) ? c : 0;
+                var count = EffectiveCounts.ByCategory.TryGetValue(cat, out var c) ? c : 0;
                 <button type="button"
                         class="tk-cat-btn @(Filter.Category == cat ? "active" : "")"
                         @onclick="@(() => SelectCategory(cat))">
@@ -31,22 +31,22 @@
         </div>
 
         <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center">
-            <RadzenLabel Text="Cétogène" Component="swKeto" />
+            <RadzenLabel Text="@($"Cétogène ({EffectiveCounts.Keto})")" Component="swKeto" />
             <RadzenSwitch Name="swKeto" Value="@Filter.KetoOnly" ValueChanged="@(async (bool v) => { Filter.KetoOnly = v; await NotifyAsync(); })" />
         </RadzenStack>
 
         <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center">
-            <RadzenLabel Text="Varoma" Component="swVaroma" />
+            <RadzenLabel Text="@($"Varoma ({EffectiveCounts.Varoma})")" Component="swVaroma" />
             <RadzenSwitch Name="swVaroma" Value="@Filter.VaromaOnly" ValueChanged="@(async (bool v) => { Filter.VaromaOnly = v; await NotifyAsync(); })" />
         </RadzenStack>
 
         <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center">
-            <RadzenLabel Text="@($"Avec photo ({PhotoCount})")" Component="swPhoto" />
+            <RadzenLabel Text="@($"Avec photo ({EffectiveCounts.WithPhoto})")" Component="swPhoto" />
             <RadzenSwitch Name="swPhoto" Value="@Filter.WithPhotoOnly" ValueChanged="@(async (bool v) => { Filter.WithPhotoOnly = v; await NotifyAsync(); })" />
         </RadzenStack>
 
         <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center">
-            <RadzenLabel Text="Favoris" Component="swFav" />
+            <RadzenLabel Text="@($"Favoris ({EffectiveCounts.Favorites})")" Component="swFav" />
             <RadzenSwitch Name="swFav" Value="@Filter.FavoritesOnly" ValueChanged="@(async (bool v) => { Filter.FavoritesOnly = v; await NotifyAsync(); })" />
         </RadzenStack>
     </RadzenStack>
@@ -66,9 +66,11 @@
         </div>
 
         <div>
-            <RadzenLabel Text="Livre source" Style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;" />
+            <RadzenLabel Text="@($"Livre source ({SourceOptions.Count})")" Style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;" />
             <RadzenDropDown TValue="string"
-                            Data="@Sources"
+                            Data="@SourceOptions"
+                            TextProperty="Label"
+                            ValueProperty="Value"
                             Value="@Filter.SourceBook"
                             ValueChanged="@(async (string? v) => { Filter.SourceBook = v; await NotifyAsync(); })"
                             AllowClear="true"
@@ -101,13 +103,15 @@
 
 @code {
     [Parameter, EditorRequired] public RecipeFilter Filter { get; set; } = new();
-    [Parameter, EditorRequired] public IReadOnlyDictionary<string, int> CategoryCounts { get; set; } = new Dictionary<string, int>();
-    [Parameter] public IReadOnlyList<string> Sources { get; set; } = [];
+    [Parameter] public RecipeFilterCounts? Counts { get; set; }
+    [Parameter] public IReadOnlyDictionary<string, int>? CategoryCounts { get; set; }
+    [Parameter] public IReadOnlyList<string>? Sources { get; set; }
     [Parameter] public int TotalCount { get; set; }
     [Parameter] public int PhotoCount { get; set; }
     [Parameter] public EventCallback OnFilterChanged { get; set; }
 
     private sealed record SortChoice(RecipeSortOption Value, string Label);
+    private sealed record SourceChoice(string Value, string Label);
 
     private static readonly IReadOnlyList<SortChoice> SortOptions =
     [
@@ -115,6 +119,20 @@
         new(RecipeSortOption.TotalTimeAsc, "Temps total croissant"),
         new(RecipeSortOption.NetCarbsAsc, "Glucides nets croissants")
     ];
+
+    private RecipeFilterCounts EffectiveCounts => Counts ?? new RecipeFilterCounts(
+        TotalCount,
+        0,
+        0,
+        PhotoCount,
+        0,
+        CategoryCounts ?? RecipeFilterCounts.Empty.ByCategory,
+        (Sources ?? []).ToDictionary(s => s, _ => 0, StringComparer.Ordinal));
+
+    private IReadOnlyList<SourceChoice> SourceOptions => EffectiveCounts.BySource
+        .OrderBy(kv => kv.Key, StringComparer.CurrentCultureIgnoreCase)
+        .Select(kv => new SourceChoice(kv.Key, kv.Value > 0 ? $"{kv.Key} ({kv.Value})" : kv.Key))
+        .ToList();
 
     private async Task SelectCategory(string? category)
     {

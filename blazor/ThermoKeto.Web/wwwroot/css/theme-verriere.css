@@ -301,13 +301,83 @@ html, body {
 }
 
 .tk-dish-svg {
-    width: 96px;
-    height: 96px;
+    width: 108px;
+    height: 108px;
+    filter: drop-shadow(0 6px 14px rgba(42, 24, 34, 0.14));
 }
 
 .tk-banner-detail .tk-dish-svg {
-    width: 140px;
-    height: 140px;
+    width: 152px;
+    height: 152px;
+}
+
+/* Pilules de filtres rapides avec compteurs */
+.tk-quick-pills {
+    display: flex;
+    gap: 0.45rem;
+    overflow-x: auto;
+    padding: 0.15rem 0 0.75rem;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+
+.tk-quick-pills::-webkit-scrollbar {
+    display: none;
+}
+
+.tk-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.32rem 0.72rem;
+    border-radius: 999px;
+    border: 1px solid var(--tk-border);
+    background: var(--tk-surface);
+    color: var(--tk-text);
+    font-size: 0.8rem;
+    font-weight: 550;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.tk-pill:hover {
+    border-color: var(--tk-accent);
+}
+
+.tk-pill.active {
+    background: var(--tk-accent);
+    border-color: var(--tk-accent);
+    color: #fff;
+}
+
+.tk-pill-keto.active {
+    background: var(--tk-keto);
+    border-color: var(--tk-keto);
+    color: #fff;
+}
+
+.tk-pill-varoma.active {
+    background: var(--tk-varoma);
+    border-color: var(--tk-varoma);
+    color: #fff;
+}
+
+.tk-pill-reset {
+    color: var(--tk-accent);
+    border-color: var(--tk-accent-soft);
+    background: var(--tk-accent-soft);
+}
+
+.tk-pill-count {
+    font-size: 0.74rem;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    background: rgba(128, 128, 128, 0.15);
+}
+
+.tk-pill.active .tk-pill-count {
+    background: rgba(255, 255, 255, 0.24);
 }
 
 /* Badges */

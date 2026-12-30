@@ -4,11 +4,66 @@ using ThermoKeto.Web.Models;
 
 namespace ThermoKeto.Web.Services;
 
+public sealed record RecipeFilterCounts(
+    int Total,
+    int Keto,
+    int Varoma,
+    int WithPhoto,
+    int Favorites,
+    IReadOnlyDictionary<string, int> ByCategory,
+    IReadOnlyDictionary<string, int> BySource)
+{
+    public static RecipeFilterCounts Empty { get; } = new(
+        0,
+        0,
+        0,
+        0,
+        0,
+        RecipeCategories.All.ToDictionary(c => c, _ => 0, StringComparer.Ordinal),
+        new Dictionary<string, int>(StringComparer.Ordinal));
+}
+
 /// <summary>
 /// Filtrage, recherche insensible aux accents, compteurs par catégorie et tri des recettes en C# pur (LINQ).
 /// </summary>
 public static class RecipeFilterService
 {
+    public static RecipeFilterCounts ComputeCounts(
+        IReadOnlyList<Recipe> recipes,
+        IReadOnlySet<string> photoIds,
+        IReadOnlySet<string> favoriteIds)
+    {
+        var byCategory = RecipeCategories.All.ToDictionary(c => c, _ => 0, StringComparer.Ordinal);
+        var bySource = new Dictionary<string, int>(StringComparer.Ordinal);
+        var keto = 0;
+        var varoma = 0;
+        var withPhoto = 0;
+        var favorites = 0;
+
+        foreach (var recipe in recipes)
+        {
+            if (recipe.IsKeto) keto++;
+            if (recipe.IsVaroma) varoma++;
+            if (photoIds.Contains(recipe.Id)) withPhoto++;
+            if (favoriteIds.Contains(recipe.Id)) favorites++;
+
+            if (byCategory.ContainsKey(recipe.Category))
+            {
+                byCategory[recipe.Category]++;
+            }
+            else
+            {
+                byCategory[RecipeCategories.Autres]++;
+            }
+
+            if (!string.IsNullOrWhiteSpace(recipe.Source))
+            {
+                bySource[recipe.Source] = bySource.TryGetValue(recipe.Source, out var c) ? c + 1 : 1;
+            }
+        }
+
+        return new RecipeFilterCounts(recipes.Count, keto, varoma, withPhoto, favorites, byCategory, bySource);
+    }
     public static IReadOnlyList<Recipe> Apply(
         IReadOnlyList<Recipe> recipes,
         RecipeFilter filter,

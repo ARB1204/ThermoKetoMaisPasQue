@@ -2,14 +2,14 @@
 @inject PhotoCacheService PhotoCache
 @inject RecipeStateService State
 
-<div class="tk-photo-banner @BackgroundClass @(Compact ? "" : "tk-banner-detail")">
+<div class="tk-photo-banner @(Compact ? "" : "tk-banner-detail")" style="background: @BackgroundGradient;">
     @if (_photo is not null && !_imageFailed)
     {
         if (string.Equals(_photo.Kind, "thumb", StringComparison.OrdinalIgnoreCase))
         {
             <div class="tk-photo-thumb-split">
                 <div class="tk-thumb-left-deco">
-                    <DishIllustration Illustration="@Recipe.Illustration" />
+                    <DishIllustration Recipe="@Recipe" />
                 </div>
                 <div class="tk-thumb-right-wrap">
                     <img class="tk-thumb-right-img"
@@ -31,7 +31,7 @@
     }
     else
     {
-        <DishIllustration Illustration="@Recipe.Illustration" />
+        <DishIllustration Recipe="@Recipe" />
     }
 </div>
 
@@ -43,7 +43,8 @@
     private string? _loadedSignature;
     private bool _imageFailed;
 
-    private string BackgroundClass => $"tk-bg-{(string.IsNullOrWhiteSpace(Recipe.Illustration) ? "plat" : Recipe.Illustration.ToLowerInvariant())}";
+    private string BackgroundGradient =>
+        DishIllustrationResolver.GetBackgroundGradient(DishIllustrationResolver.ResolveKey(Recipe));
 
     protected override void OnInitialized()
     {

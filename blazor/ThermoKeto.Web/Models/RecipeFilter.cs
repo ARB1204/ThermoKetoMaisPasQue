@@ -19,15 +19,17 @@ public sealed class RecipeFilter
     public string? SourceBook { get; set; }
     public RecipeSortOption SortBy { get; set; } = RecipeSortOption.TitleAsc;
 
-    public bool HasActiveFilters =>
-        !string.IsNullOrWhiteSpace(SearchQuery)
-        || !string.IsNullOrWhiteSpace(Category)
-        || KetoOnly
-        || VaromaOnly
-        || WithPhotoOnly
-        || FavoritesOnly
-        || MaxNetCarbsG.HasValue
-        || !string.IsNullOrWhiteSpace(SourceBook);
+    public int ActiveFilterCount =>
+        (!string.IsNullOrWhiteSpace(SearchQuery) ? 1 : 0)
+        + (!string.IsNullOrWhiteSpace(Category) ? 1 : 0)
+        + (KetoOnly ? 1 : 0)
+        + (VaromaOnly ? 1 : 0)
+        + (WithPhotoOnly ? 1 : 0)
+        + (FavoritesOnly ? 1 : 0)
+        + (MaxNetCarbsG.HasValue ? 1 : 0)
+        + (!string.IsNullOrWhiteSpace(SourceBook) ? 1 : 0);
+
+    public bool HasActiveFilters => ActiveFilterCount > 0;
 
     public void Reset()
     {

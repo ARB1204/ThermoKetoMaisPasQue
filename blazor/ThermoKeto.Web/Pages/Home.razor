@@ -16,19 +16,17 @@
     {
         <aside style="background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: var(--tk-radius);">
             <FilterSidebar Filter="@_filter"
-                           CategoryCounts="@_categoryCounts"
-                           Sources="@_sources"
-                           TotalCount="@State.Recipes.Count"
-                           PhotoCount="@_photoIds.Count"
+                           Counts="@_counts"
                            OnFilterChanged="RefreshFiltered" />
         </aside>
     }
 
     <section>
-        <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Gap="0.65rem" Style="margin-bottom: 1rem;">
+        <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Gap="0.65rem" Style="margin-bottom: 0.65rem;">
             <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem" Style="flex: 1; min-width: 220px;">
                 <RadzenButton Icon="@(_showFilters ? "menu_open" : "tune")"
-                              ButtonStyle="ButtonStyle.Light"
+                              Text="@(_filter.ActiveFilterCount > 0 ? _filter.ActiveFilterCount.ToString() : null)"
+                              ButtonStyle="@(_filter.HasActiveFilters ? ButtonStyle.Primary : ButtonStyle.Light)"
                               Click="@(() => _showFilters = !_showFilters)"
                               title="Afficher ou masquer les filtres" />
                 <RadzenTextBox Placeholder="Rechercher une recette, un ingrédient, un livre…"
@@ -48,6 +46,38 @@
                               Click="HandleNewRecipe" />
             </RadzenStack>
         </RadzenStack>
+
+        @if (State.Recipes.Count > 0)
+        {
+            <div class="tk-quick-pills" aria-label="Filtres rapides avec compteurs">
+                <button type="button"
+                        class="tk-pill tk-pill-keto @(_filter.KetoOnly ? "active" : "")"
+                        @onclick="@(() => ToggleQuickFilter(f => f.KetoOnly = !f.KetoOnly))">
+                    Cétogène <span class="tk-pill-count">@_counts.Keto</span>
+                </button>
+                <button type="button"
+                        class="tk-pill tk-pill-varoma @(_filter.VaromaOnly ? "active" : "")"
+                        @onclick="@(() => ToggleQuickFilter(f => f.VaromaOnly = !f.VaromaOnly))">
+                    Varoma <span class="tk-pill-count">@_counts.Varoma</span>
+                </button>
+                <button type="button"
+                        class="tk-pill @(_filter.WithPhotoOnly ? "active" : "")"
+                        @onclick="@(() => ToggleQuickFilter(f => f.WithPhotoOnly = !f.WithPhotoOnly))">
+                    Avec photo <span class="tk-pill-count">@_counts.WithPhoto</span>
+                </button>
+                <button type="button"
+                        class="tk-pill @(_filter.FavoritesOnly ? "active" : "")"
+                        @onclick="@(() => ToggleQuickFilter(f => f.FavoritesOnly = !f.FavoritesOnly))">
+                    Favoris <span class="tk-pill-count">@_counts.Favorites</span>
+                </button>
+                @if (_filter.HasActiveFilters)
+                {
+                    <button type="button" class="tk-pill tk-pill-reset" @onclick="ResetAndRefresh">
+                        ✕ Réinitialiser
+                    </button>
+                }
+            </div>
+        }
 
         @if (State.Recipes.Count == 0)
         {
@@ -103,8 +133,7 @@
 
     private readonly RecipeFilter _filter = new();
     private IReadOnlyList<Recipe> _filtered = [];
-    private IReadOnlyDictionary<string, int> _categoryCounts = new Dictionary<string, int>();
-    private IReadOnlyList<string> _sources = [];
+    private RecipeFilterCounts _counts = RecipeFilterCounts.Empty;
     private HashSet<string> _photoIds = new(StringComparer.Ordinal);
     private bool _showFilters = true;
     private int _pageIndex;
@@ -128,9 +157,8 @@
 
     private void RefreshAll()
     {
-        _categoryCounts = RecipeFilterService.CountByCategory(State.Recipes);
-        _sources = RecipeFilterService.GetDistinctSources(State.Recipes);
         _photoIds = PhotoCache.GetAllRecipeIdsWithPhoto();
+        _counts = RecipeFilterService.ComputeCounts(State.Recipes, _photoIds, State.FavoriteIds);
         RefreshFiltered();
     }
 
@@ -141,6 +169,13 @@
         {
             _pageIndex = 0;
         }
+    }
+
+    private void ToggleQuickFilter(Action<RecipeFilter> toggle)
+    {
+        toggle(_filter);
+        _pageIndex = 0;
+        RefreshFiltered();
     }
 
     private void HandleSearchInput(ChangeEventArgs args)
