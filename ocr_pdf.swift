@@ -81,6 +81,132 @@ func renderPDFPage(_ page: PDFPage, dpi: CGFloat) -> CGImage? {
     return ctx.makeImage()
 }
 
+struct TextBox {
+    let text: String
+    let minX: CGFloat
+    let maxX: CGFloat
+    let minY: CGFloat
+    let maxY: CGFloat
+    var midY: CGFloat { (minY + maxY) * 0.5 }
+    var width: CGFloat { maxX - minX }
+}
+
+func findHorizontalSplits(_ boxes: [TextBox], minGap: CGFloat) -> [[TextBox]]? {
+    guard boxes.count >= 2 else { return nil }
+    // Vision Y: higher maxY = closer to top of page.
+    let sorted = boxes.sorted { $0.maxY > $1.maxY }
+    var bands: [[TextBox]] = []
+    var current: [TextBox] = [sorted[0]]
+    var runningMinY = sorted[0].minY
+
+    for i in 1..<sorted.count {
+        let box = sorted[i]
+        let gap = runningMinY - box.maxY
+        if gap >= minGap {
+            bands.append(current)
+            current = [box]
+            runningMinY = box.minY
+        } else {
+            current.append(box)
+            if box.minY < runningMinY {
+                runningMinY = box.minY
+            }
+        }
+    }
+    bands.append(current)
+    return bands.count > 1 ? bands : nil
+}
+
+func findVerticalGutter(_ boxes: [TextBox], minGap: CGFloat) -> ([TextBox], [TextBox])? {
+    guard boxes.count >= 4 else { return nil }
+    let minY = boxes.map { $0.minY }.min() ?? 0
+    let maxY = boxes.map { $0.maxY }.max() ?? 0
+    // Never split a single horizontal line into columns.
+    guard (maxY - minY) >= 0.045 else { return nil }
+
+    let sorted = boxes.sorted { $0.minX < $1.minX }
+    var runningMaxX = sorted[0].maxX
+    var bestGap: CGFloat = 0
+    var bestSplitIndex: Int? = nil
+
+    for i in 1..<sorted.count {
+        let box = sorted[i]
+        let gap = box.minX - runningMaxX
+        if gap >= minGap && i >= 2 && (sorted.count - i) >= 2 && gap > bestGap {
+            bestGap = gap
+            bestSplitIndex = i
+        }
+        if box.maxX > runningMaxX {
+            runningMaxX = box.maxX
+        }
+    }
+
+    guard let split = bestSplitIndex else { return nil }
+    return (Array(sorted[..<split]), Array(sorted[split...]))
+}
+
+func orderRegions(_ boxes: [TextBox], depth: Int = 0) -> [[TextBox]] {
+    if boxes.count <= 2 || depth >= 6 {
+        return [boxes]
+    }
+
+    // 1. Clear vertical gutter splitting full columns (e.g. left/right halves of a 2x2 magazine page or 2-column body)
+    if let (left, right) = findVerticalGutter(boxes, minGap: 0.022) {
+        return orderRegions(left, depth: depth + 1) + orderRegions(right, depth: depth + 1)
+    }
+
+    // 2. Clear horizontal band break (e.g. top row vs bottom row, or full-width title header above 2 columns)
+    if let bands = findHorizontalSplits(boxes, minGap: 0.022) {
+        return bands.flatMap { orderRegions($0, depth: depth + 1) }
+    }
+
+    // 3. Gentler horizontal cut to peel a full-width header line above a 2-column block
+    if let bands = findHorizontalSplits(boxes, minGap: 0.012) {
+        let hasSplitColumn = bands.contains { findVerticalGutter($0, minGap: 0.018) != nil }
+        if hasSplitColumn {
+            return bands.flatMap { orderRegions($0, depth: depth + 1) }
+        }
+    }
+
+    return [boxes]
+}
+
+func formatRegionLines(_ boxes: [TextBox]) -> String {
+    // Vision coordinates: origin at bottom-left (higher midY = closer to top of page).
+    // Sort strictly by midY descending first (strict weak ordering), then group lines and sort each line by minX.
+    let byY = boxes.sorted { $0.midY > $1.midY }
+
+    var lineGroups: [[TextBox]] = []
+    var currentGroup: [TextBox] = []
+    var anchorY: CGFloat? = nil
+
+    for box in byY {
+        let y = box.midY
+        if let prevY = anchorY, abs(prevY - y) <= 0.012 {
+            currentGroup.append(box)
+        } else {
+            if !currentGroup.isEmpty {
+                lineGroups.append(currentGroup)
+            }
+            currentGroup = [box]
+            anchorY = y
+        }
+    }
+    if !currentGroup.isEmpty {
+        lineGroups.append(currentGroup)
+    }
+
+    var lines: [String] = []
+    for group in lineGroups {
+        let sortedLine = group.sorted { $0.minX < $1.minX }
+        let parts = sortedLine.map { $0.text }.filter { !$0.isEmpty }
+        if !parts.isEmpty {
+            lines.append(parts.joined(separator: " "))
+        }
+    }
+    return lines.joined(separator: "\n")
+}
+
 func recognizeText(in image: CGImage) throws -> String {
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
@@ -94,40 +220,18 @@ func recognizeText(in image: CGImage) throws -> String {
         return ""
     }
 
-    // Vision coordinates: origin at bottom-left (higher midY = closer to top of page).
-    // Sort strictly by midY descending first (strict weak ordering), then group lines and sort each line by minX.
-    let byY = observations.sorted { $0.boundingBox.midY > $1.boundingBox.midY }
-
-    var lineGroups: [[VNRecognizedTextObservation]] = []
-    var currentGroup: [VNRecognizedTextObservation] = []
-    var anchorY: CGFloat? = nil
-
-    for obs in byY {
-        let y = obs.boundingBox.midY
-        if let prevY = anchorY, abs(prevY - y) <= 0.012 {
-            currentGroup.append(obs)
-        } else {
-            if !currentGroup.isEmpty {
-                lineGroups.append(currentGroup)
-            }
-            currentGroup = [obs]
-            anchorY = y
+    let boxes: [TextBox] = observations.compactMap { obs in
+        guard let str = obs.topCandidates(1).first?.string.trimmingCharacters(in: .whitespacesAndNewlines),
+              !str.isEmpty else {
+            return nil
         }
-    }
-    if !currentGroup.isEmpty {
-        lineGroups.append(currentGroup)
+        let bb = obs.boundingBox
+        return TextBox(text: str, minX: bb.minX, maxX: bb.maxX, minY: bb.minY, maxY: bb.maxY)
     }
 
-    var lines: [String] = []
-    for group in lineGroups {
-        let sortedLine = group.sorted { $0.boundingBox.minX < $1.boundingBox.minX }
-        let parts = sortedLine.compactMap { $0.topCandidates(1).first?.string.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-        if !parts.isEmpty {
-            lines.append(parts.joined(separator: " "))
-        }
-    }
-    return lines.joined(separator: "\n")
+    guard !boxes.isEmpty else { return "" }
+    let regions = orderRegions(boxes)
+    return regions.map { formatRegionLines($0) }.filter { !$0.isEmpty }.joined(separator: "\n\n")
 }
 
 // MARK: - Main CLI

@@ -54,3 +54,10 @@ def test_ocr_swift_handles_rotated_pdf_pages():
     src = (ROOT / "ocr_pdf.swift").read_text(encoding="utf-8")
     assert "page.rotation" in src
     assert "page.transform(for: .mediaBox)" in src
+
+
+def test_ocr_swift_implements_multicolumn_xy_cut_ordering():
+    src = (ROOT / "ocr_pdf.swift").read_text(encoding="utf-8")
+    assert "func orderRegions(" in src
+    assert "findVerticalGutter(" in src
+    assert "findHorizontalSplits(" in src
