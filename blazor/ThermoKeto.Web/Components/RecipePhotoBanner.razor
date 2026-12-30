@@ -1,4 +1,6 @@
+@implements IDisposable
 @inject PhotoCacheService PhotoCache
+@inject RecipeStateService State
 
 <div class="tk-photo-banner @BackgroundClass @(Compact ? "" : "tk-banner-detail")">
     @if (_photo is not null && !_imageFailed)
@@ -38,25 +40,58 @@
     [Parameter] public bool Compact { get; set; } = true;
 
     private ResolvedPhoto? _photo;
-    private string? _loadedId;
+    private string? _loadedSignature;
     private bool _imageFailed;
 
     private string BackgroundClass => $"tk-bg-{(string.IsNullOrWhiteSpace(Recipe.Illustration) ? "plat" : Recipe.Illustration.ToLowerInvariant())}";
 
+    protected override void OnInitialized()
+    {
+        State.OnChange += HandleStateChanged;
+    }
+
     protected override async Task OnParametersSetAsync()
     {
-        if (_loadedId == Recipe.Id)
+        await RefreshPhotoIfChangedAsync();
+    }
+
+    private string ComputePhotoSignature()
+    {
+        var userPart = State.Changes.UserPhotos.TryGetValue(Recipe.Id, out var u)
+            ? $"u:{u.Sha1}:{u.IsDeleted}:{u.UpdatedAtUtc.Ticks}"
+            : "u:none";
+        var bookPart = State.PhotoManifest.TryGetValue(Recipe.Id, out var b)
+            ? $"b:{b.File}:{b.Sha1}:{b.Kind}"
+            : "b:none";
+        return $"{Recipe.Id}|{userPart}|{bookPart}";
+    }
+
+    private async Task RefreshPhotoIfChangedAsync()
+    {
+        var signature = ComputePhotoSignature();
+        if (string.Equals(_loadedSignature, signature, StringComparison.Ordinal))
         {
             return;
         }
 
-        _loadedId = Recipe.Id;
+        _loadedSignature = signature;
         _imageFailed = false;
         _photo = await PhotoCache.GetDisplayPhotoAsync(Recipe.Id);
     }
 
+    private void HandleStateChanged() => InvokeAsync(async () =>
+    {
+        await RefreshPhotoIfChangedAsync();
+        StateHasChanged();
+    });
+
     private void HandleImageError()
     {
         _imageFailed = true;
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= HandleStateChanged;
     }
 }

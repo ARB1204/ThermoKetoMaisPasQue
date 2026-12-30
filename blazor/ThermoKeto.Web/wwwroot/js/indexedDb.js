@@ -48,6 +48,7 @@
           resolve(result && typeof result.result !== "undefined" ? result.result : result);
         };
         tx.onerror = function () { reject(tx.error); };
+        tx.onabort = function () { reject(tx.error || new Error("Transaction IndexedDB interrompue.")); };
       });
     });
   }
@@ -228,6 +229,7 @@
           };
           tx.oncomplete = function () { resolve(); };
           tx.onerror = function () { reject(tx.error); };
+        tx.onabort = function () { reject(tx.error || new Error("Transaction IndexedDB interrompue.")); };
         });
       });
     },
@@ -247,6 +249,7 @@
           tx.objectStore("meta").clear();
           tx.oncomplete = function () { resolve(); };
           tx.onerror = function () { reject(tx.error); };
+        tx.onabort = function () { reject(tx.error || new Error("Transaction IndexedDB interrompue.")); };
         });
       });
     }

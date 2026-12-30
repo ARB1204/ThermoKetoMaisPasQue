@@ -185,8 +185,15 @@
 
         try
         {
-            var downloaded = await PhotoCache.PrefetchAllMissingPhotosAsync(progress, _prefetchCts.Token);
-            Notifications.Notify(NotificationSeverity.Success, "Photos hors-ligne", $"{downloaded} nouvelle(s) photo(s) mémorisée(s).");
+            var result = await PhotoCache.PrefetchAllMissingPhotosAsync(progress, _prefetchCts.Token);
+            if (result.AuthExpired)
+            {
+                Notifications.Notify(NotificationSeverity.Warning, "Session Google expirée", $"{result.Downloaded} photo(s) mémorisée(s) avant expiration — reconnectez Google Drive pour reprendre.");
+            }
+            else
+            {
+                Notifications.Notify(NotificationSeverity.Success, "Photos hors-ligne", $"{result.Downloaded} nouvelle(s) photo(s) mémorisée(s).");
+            }
         }
         catch (OperationCanceledException)
         {

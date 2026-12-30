@@ -24,6 +24,16 @@
     return hex;
   }
 
+  function uint8ToBase64(bytes) {
+    var binary = "";
+    var chunkSize = 8192;
+    for (var i = 0; i < bytes.length; i += chunkSize) {
+      var slice = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
+      binary += String.fromCharCode.apply(null, slice);
+    }
+    return btoa(binary);
+  }
+
   function acquireWakeLock() {
     if (!wakeLockDesired || !navigator.wakeLock || !navigator.wakeLock.request) {
       return Promise.resolve(false);
@@ -69,7 +79,8 @@
         }
         var nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
         sessionStorage.setItem(OAUTH_STATE_KEY, nonce);
-        var redirectUri = window.location.origin + window.location.pathname;
+        sessionStorage.setItem("tk_oauth_return_url", window.location.pathname + window.location.search);
+        var redirectUri = new URL("./", document.baseURI).href.split("#")[0].split("?")[0];
         var authUrl = "https://accounts.google.com/o/oauth2/v2/auth"
           + "?client_id=" + encodeURIComponent(clientId)
           + "&redirect_uri=" + encodeURIComponent(redirectUri)
@@ -153,10 +164,11 @@
           }).then(function (packed) {
             return packed.blob.arrayBuffer().then(function (buf) {
               var u8 = new Uint8Array(buf);
+              var b64 = uint8ToBase64(u8);
               if (window.crypto && window.crypto.subtle) {
                 return window.crypto.subtle.digest("SHA-1", buf).then(function (hashBuf) {
                   resolve({
-                    bytes: u8,
+                    bytes: b64,
                     contentType: packed.mime,
                     width: tw,
                     height: th,
@@ -165,7 +177,7 @@
                 });
               }
               resolve({
-                bytes: u8,
+                bytes: b64,
                 contentType: packed.mime,
                 width: tw,
                 height: th,

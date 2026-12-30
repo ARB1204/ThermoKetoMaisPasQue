@@ -377,7 +377,22 @@ html, body {
     color: var(--tk-accent);
 }
 
+.tk-home-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.tk-home-layout.filters-open {
+    grid-template-columns: 270px 1fr;
+}
+
 @media (max-width: 768px) {
+    .tk-home-layout.filters-open {
+        grid-template-columns: 1fr;
+    }
+
     .tk-photo-banner.tk-banner-detail {
         height: 220px;
     }

@@ -3,6 +3,7 @@
 
 <EditForm Model="@_model" OnValidSubmit="HandleValidSubmitAsync">
     <DataAnnotationsValidator />
+    <ValidationSummary style="color: var(--tk-danger); font-size: 0.85rem; margin-bottom: 0.5rem;" />
 
     <RadzenTabs RenderMode="TabRenderMode.Client">
         <Tabs>

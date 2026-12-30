@@ -37,6 +37,22 @@ public sealed class FakeRecipeRepository : IRecipeRepository
         return Task.CompletedTask;
     }
 
+    public Task<PhotoMetaDto?> GetPhotoMetaAsync(string cacheKey) =>
+        Task.FromResult(Photos.TryGetValue(cacheKey, out var rec)
+            ? new PhotoMetaDto
+            {
+                CacheKey = rec.CacheKey,
+                RecipeId = rec.RecipeId,
+                Source = rec.Source,
+                ContentType = rec.ContentType,
+                Kind = rec.Kind,
+                W = rec.W,
+                H = rec.H,
+                Sha1 = rec.Sha1,
+                PendingUpload = rec.PendingUpload
+            }
+            : null);
+
     public Task<CachedPhotoRecord?> GetPhotoBlobAsync(string cacheKey) =>
         Task.FromResult(Photos.TryGetValue(cacheKey, out var rec) ? rec : null);
 

@@ -55,7 +55,7 @@ public sealed class GoogleDriveSyncService(
 
             var rootFolderId = await drive.EnsureFolderAsync(token, RootFolderName, ct: ct);
             var rootFiles = await drive.ListFilesInFolderAsync(token, rootFolderId, ct);
-            var byName = rootFiles.ToDictionary(f => f.Name, StringComparer.Ordinal);
+            var byName = IndexLatestByName(rootFiles);
 
             // 1. Base de recettes Mac (téléchargée uniquement si checksum différent)
             if (byName.TryGetValue(BaseRecipesFileName, out var baseFile))
@@ -66,11 +66,17 @@ public sealed class GoogleDriveSyncService(
                 {
                     var json = await drive.DownloadTextAsync(token, baseFile.Id, ct);
                     var parsed = RecipeJsonExchangeService.DeserializeRecipes(json);
-                    if (parsed.Error is null)
+                    if (parsed.Error is not null)
                     {
-                        await state.ReplaceBaseRecipesAsync(parsed.Recipes);
-                        await repository.SaveMetaAsync(MetaBaseChecksum, remoteKey);
+                        return SetStatus(new SyncStatus(
+                            SyncState.Error,
+                            await LoadLastSyncUtcAsync(),
+                            CountPendingChanges(),
+                            $"Fichier {BaseRecipesFileName} invalide sur Google Drive : {parsed.Error}"));
                     }
+
+                    await state.ReplaceBaseRecipesAsync(parsed.Recipes);
+                    await repository.SaveMetaAsync(MetaBaseChecksum, remoteKey);
                 }
             }
 
@@ -98,8 +104,7 @@ public sealed class GoogleDriveSyncService(
             if (pendingPhotos.Count > 0)
             {
                 var userPhotosFolderId = await drive.EnsureFolderAsync(token, UserPhotosFolderName, rootFolderId, ct);
-                var existingUserPhotos = (await drive.ListFilesInFolderAsync(token, userPhotosFolderId, ct))
-                    .ToDictionary(f => f.Name, StringComparer.Ordinal);
+                var existingUserPhotos = IndexLatestByName(await drive.ListFilesInFolderAsync(token, userPhotosFolderId, ct));
 
                 foreach (var photo in pendingPhotos)
                 {
@@ -147,11 +152,17 @@ public sealed class GoogleDriveSyncService(
                     ct);
             }
 
-            await state.ApplyMergedChangesAsync(merge.Merged, hasPendingPush: false);
+            // Re-fusionner avec state.Changes en cas d'édition concurrente pendant l'appel réseau
+            var postUploadMerge = SyncMerger.Merge(state.Changes, merge.Merged);
+            await state.ApplyMergedChangesAsync(postUploadMerge.Merged, hasPendingPush: postUploadMerge.DiffersFromRemote);
 
             var now = DateTimeOffset.UtcNow;
             await repository.SaveMetaAsync(MetaLastSyncUtc, now.ToString("O"));
-            return SetStatus(new SyncStatus(SyncState.Synced, now, 0, "Synchronisé avec Google Drive."));
+            return SetStatus(new SyncStatus(
+                SyncState.Synced,
+                now,
+                CountPendingChanges(),
+                "Synchronisé avec Google Drive."));
         }
         catch (GoogleDriveUnauthorizedException)
         {
@@ -208,5 +219,27 @@ public sealed class GoogleDriveSyncService(
         Status = status;
         OnStatusChanged?.Invoke();
         return status;
+    }
+
+    internal static Dictionary<string, DriveFileInfo> IndexLatestByName(IEnumerable<DriveFileInfo> files)
+    {
+        var dict = new Dictionary<string, DriveFileInfo>(StringComparer.Ordinal);
+        foreach (var file in files)
+        {
+            if (!dict.TryGetValue(file.Name, out var existing))
+            {
+                dict[file.Name] = file;
+                continue;
+            }
+
+            var fileTime = DateTimeOffset.TryParse(file.ModifiedTime, out var ft) ? ft : DateTimeOffset.MinValue;
+            var existingTime = DateTimeOffset.TryParse(existing.ModifiedTime, out var et) ? et : DateTimeOffset.MinValue;
+            if (fileTime >= existingTime)
+            {
+                dict[file.Name] = file;
+            }
+        }
+
+        return dict;
     }
 }

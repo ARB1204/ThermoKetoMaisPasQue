@@ -24,8 +24,9 @@ public static class SyncMerger
         // 1. Upserts (plus récent gagne ; à égalité exacte, ordre déterministe par JSON canonique)
         foreach (var id in local.Upserts.Keys.Union(remote.Upserts.Keys, StringComparer.Ordinal))
         {
-            var hasL = local.Upserts.TryGetValue(id, out var lVal);
-            var hasR = remote.Upserts.TryGetValue(id, out var rVal);
+            var hasL = local.Upserts.TryGetValue(id, out var lVal) && lVal is not null && lVal.Recipe is not null;
+            var hasR = remote.Upserts.TryGetValue(id, out var rVal) && rVal is not null && rVal.Recipe is not null;
+            if (!hasL && !hasR) continue;
 
             var winner = (hasL, hasR) switch
             {
@@ -191,7 +192,7 @@ public static class SyncMerger
     private static RecipeUpsert CloneUpsert(RecipeUpsert u) => new()
     {
         UpdatedAtUtc = u.UpdatedAtUtc,
-        Recipe = u.Recipe.DeepClone()
+        Recipe = RecipeJsonExchangeService.Normalize(u.Recipe ?? new Recipe())
     };
 
     private static FavoriteEntry CloneFavorite(FavoriteEntry f) => new()

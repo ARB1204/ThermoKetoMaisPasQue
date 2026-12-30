@@ -6,25 +6,42 @@ public sealed record ResolvedPhoto(string Url, string Kind, int W, int H, bool I
 
 public sealed record PhotoPrefetchProgress(int Completed, int Total, int Downloaded);
 
+public sealed record PhotoPrefetchResult(int Downloaded, bool AuthExpired);
+
 /// <summary>
 /// Résolution et mise en cache paresseuse des photos (Priorité : Photo utilisateur PWA > Photo livre Mac > Illustration SVG).
 /// </summary>
-public sealed class PhotoCacheService(
-    IRecipeRepository repository,
-    RecipeStateService state,
-    IGoogleAuthService auth,
-    IGoogleDriveClient drive)
+public sealed class PhotoCacheService : IDisposable
 {
+    private readonly IRecipeRepository _repository;
+    private readonly RecipeStateService _state;
+    private readonly IGoogleAuthService _auth;
+    private readonly IGoogleDriveClient _drive;
+    private readonly SemaphoreSlim _indexLock = new(1, 1);
+
     private Dictionary<string, DriveFileInfo>? _bookDriveIndex;
     private Dictionary<string, DriveFileInfo>? _userDriveIndex;
+
+    public PhotoCacheService(
+        IRecipeRepository repository,
+        RecipeStateService state,
+        IGoogleAuthService auth,
+        IGoogleDriveClient drive)
+    {
+        _repository = repository;
+        _state = state;
+        _auth = auth;
+        _drive = drive;
+        _state.OnPhotoCatalogChanged += InvalidateDriveIndexes;
+    }
 
     public HashSet<string> GetAllRecipeIdsWithPhoto()
     {
         var ids = new HashSet<string>(StringComparer.Ordinal);
 
-        foreach (var (id, _) in state.PhotoManifest)
+        foreach (var (id, _) in _state.PhotoManifest)
         {
-            if (state.Changes.UserPhotos.TryGetValue(id, out var userPhoto) && userPhoto.IsDeleted)
+            if (_state.Changes.UserPhotos.TryGetValue(id, out var userPhoto) && userPhoto.IsDeleted)
             {
                 continue;
             }
@@ -32,7 +49,7 @@ public sealed class PhotoCacheService(
             ids.Add(id);
         }
 
-        foreach (var (id, userPhoto) in state.Changes.UserPhotos)
+        foreach (var (id, userPhoto) in _state.Changes.UserPhotos)
         {
             if (!userPhoto.IsDeleted)
             {
@@ -46,7 +63,7 @@ public sealed class PhotoCacheService(
     public async Task<ResolvedPhoto?> GetDisplayPhotoAsync(string recipeId, CancellationToken ct = default)
     {
         // 1. Priorité absolue à la photo utilisateur (ou à son tombstone de suppression)
-        if (state.Changes.UserPhotos.TryGetValue(recipeId, out var userPhoto))
+        if (_state.Changes.UserPhotos.TryGetValue(recipeId, out var userPhoto))
         {
             if (userPhoto.IsDeleted)
             {
@@ -72,7 +89,7 @@ public sealed class PhotoCacheService(
         }
 
         // 2. Sinon photo issue du livre Mac
-        if (state.PhotoManifest.TryGetValue(recipeId, out var bookPhoto))
+        if (_state.PhotoManifest.TryGetValue(recipeId, out var bookPhoto))
         {
             var cacheKey = $"book:{recipeId}";
             var url = await GetOrFetchPhotoUrlAsync(
@@ -95,14 +112,14 @@ public sealed class PhotoCacheService(
         return null;
     }
 
-    public async Task<int> PrefetchAllMissingPhotosAsync(
+    public async Task<PhotoPrefetchResult> PrefetchAllMissingPhotosAsync(
         IProgress<PhotoPrefetchProgress>? progress = null,
         CancellationToken ct = default)
     {
-        var token = await auth.GetAccessTokenAsync(interactive: false);
+        var token = await _auth.GetAccessTokenAsync(interactive: false);
         if (string.IsNullOrWhiteSpace(token))
         {
-            return 0;
+            return new PhotoPrefetchResult(0, AuthExpired: true);
         }
 
         var targets = GetAllRecipeIdsWithPhoto().ToList();
@@ -113,8 +130,19 @@ public sealed class PhotoCacheService(
         {
             ct.ThrowIfCancellationRequested();
 
+            if (!_auth.IsSignedIn)
+            {
+                return new PhotoPrefetchResult(downloaded, AuthExpired: true);
+            }
+
             var before = await HasFreshCachedPhotoAsync(id);
             var resolved = await GetDisplayPhotoAsync(id, ct);
+
+            if (!_auth.IsSignedIn)
+            {
+                return new PhotoPrefetchResult(downloaded, AuthExpired: true);
+            }
+
             completed++;
             if (!before && resolved is not null)
             {
@@ -124,7 +152,7 @@ public sealed class PhotoCacheService(
             progress?.Report(new PhotoPrefetchProgress(completed, targets.Count, downloaded));
         }
 
-        return downloaded;
+        return new PhotoPrefetchResult(downloaded, AuthExpired: false);
     }
 
     public void InvalidateDriveIndexes()
@@ -135,16 +163,16 @@ public sealed class PhotoCacheService(
 
     private async Task<bool> HasFreshCachedPhotoAsync(string recipeId)
     {
-        if (state.Changes.UserPhotos.TryGetValue(recipeId, out var userPhoto) && !userPhoto.IsDeleted)
+        if (_state.Changes.UserPhotos.TryGetValue(recipeId, out var userPhoto) && !userPhoto.IsDeleted)
         {
-            var rec = await repository.GetPhotoBlobAsync($"user:{recipeId}");
-            return rec is not null && (string.IsNullOrEmpty(userPhoto.Sha1) || rec.Sha1 == userPhoto.Sha1);
+            var meta = await _repository.GetPhotoMetaAsync($"user:{recipeId}");
+            return meta is not null && (string.IsNullOrEmpty(userPhoto.Sha1) || meta.Sha1 == userPhoto.Sha1);
         }
 
-        if (state.PhotoManifest.TryGetValue(recipeId, out var bookPhoto))
+        if (_state.PhotoManifest.TryGetValue(recipeId, out var bookPhoto))
         {
-            var rec = await repository.GetPhotoBlobAsync($"book:{recipeId}");
-            return rec is not null && (string.IsNullOrEmpty(bookPhoto.Sha1) || rec.Sha1 == bookPhoto.Sha1);
+            var meta = await _repository.GetPhotoMetaAsync($"book:{recipeId}");
+            return meta is not null && (string.IsNullOrEmpty(bookPhoto.Sha1) || meta.Sha1 == bookPhoto.Sha1);
         }
 
         return true;
@@ -162,17 +190,17 @@ public sealed class PhotoCacheService(
         string expectedSha1,
         CancellationToken ct)
     {
-        var cached = await repository.GetPhotoBlobAsync(cacheKey);
-        if (cached is not null && (string.IsNullOrEmpty(expectedSha1) || string.Equals(cached.Sha1, expectedSha1, StringComparison.Ordinal)))
+        // Vérification légère sur métadonnées uniquement (sans lire les octets du Blob en WASM)
+        var cachedMeta = await _repository.GetPhotoMetaAsync(cacheKey);
+        if (cachedMeta is not null && (string.IsNullOrEmpty(expectedSha1) || string.Equals(cachedMeta.Sha1, expectedSha1, StringComparison.Ordinal)))
         {
-            return await repository.GetPhotoObjectUrlAsync(cacheKey);
+            return await _repository.GetPhotoObjectUrlAsync(cacheKey);
         }
 
-        var token = await auth.GetAccessTokenAsync(interactive: false);
+        var token = await _auth.GetAccessTokenAsync(interactive: false);
         if (string.IsNullOrWhiteSpace(token))
         {
-            // Hors-ligne : renvoie l'ancienne photo en cache si elle existe, sinon repli SVG
-            return cached is not null ? await repository.GetPhotoObjectUrlAsync(cacheKey) : null;
+            return cachedMeta is not null ? await _repository.GetPhotoObjectUrlAsync(cacheKey) : null;
         }
 
         try
@@ -180,11 +208,11 @@ public sealed class PhotoCacheService(
             var index = await EnsureDrivePhotoIndexAsync(token, source, ct);
             if (!index.TryGetValue(fileName, out var driveFile))
             {
-                return cached is not null ? await repository.GetPhotoObjectUrlAsync(cacheKey) : null;
+                return cachedMeta is not null ? await _repository.GetPhotoObjectUrlAsync(cacheKey) : null;
             }
 
-            var bytes = await drive.DownloadBytesAsync(token, driveFile.Id, ct);
-            await repository.SavePhotoBlobAsync(new CachedPhotoRecord(
+            var bytes = await _drive.DownloadBytesAsync(token, driveFile.Id, ct);
+            await _repository.SavePhotoBlobAsync(new CachedPhotoRecord(
                 CacheKey: cacheKey,
                 RecipeId: recipeId,
                 Source: source,
@@ -196,16 +224,16 @@ public sealed class PhotoCacheService(
                 Bytes: bytes,
                 PendingUpload: false));
 
-            return await repository.GetPhotoObjectUrlAsync(cacheKey);
+            return await _repository.GetPhotoObjectUrlAsync(cacheKey);
         }
         catch (GoogleDriveUnauthorizedException)
         {
-            await auth.InvalidateTokenAsync();
-            return cached is not null ? await repository.GetPhotoObjectUrlAsync(cacheKey) : null;
+            await _auth.InvalidateTokenAsync();
+            return cachedMeta is not null ? await _repository.GetPhotoObjectUrlAsync(cacheKey) : null;
         }
         catch (Exception)
         {
-            return cached is not null ? await repository.GetPhotoObjectUrlAsync(cacheKey) : null;
+            return cachedMeta is not null ? await _repository.GetPhotoObjectUrlAsync(cacheKey) : null;
         }
     }
 
@@ -214,31 +242,47 @@ public sealed class PhotoCacheService(
         string source,
         CancellationToken ct)
     {
-        if (source == "user" && _userDriveIndex is not null)
+        var existing = source == "user" ? _userDriveIndex : _bookDriveIndex;
+        if (existing is not null)
         {
-            return _userDriveIndex;
+            return existing;
         }
 
-        if (source == "book" && _bookDriveIndex is not null)
+        await _indexLock.WaitAsync(ct);
+        try
         {
-            return _bookDriveIndex;
+            existing = source == "user" ? _userDriveIndex : _bookDriveIndex;
+            if (existing is not null)
+            {
+                return existing;
+            }
+
+            var rootId = await _drive.EnsureFolderAsync(token, GoogleDriveSyncService.RootFolderName, ct: ct);
+            var subName = source == "user" ? GoogleDriveSyncService.UserPhotosFolderName : "photos";
+            var folderId = await _drive.EnsureFolderAsync(token, subName, rootId, ct);
+            var files = await _drive.ListFilesInFolderAsync(token, folderId, ct);
+            var dict = GoogleDriveSyncService.IndexLatestByName(files);
+
+            if (source == "user")
+            {
+                _userDriveIndex = dict;
+            }
+            else
+            {
+                _bookDriveIndex = dict;
+            }
+
+            return dict;
         }
-
-        var rootId = await drive.EnsureFolderAsync(token, GoogleDriveSyncService.RootFolderName, ct: ct);
-        var subName = source == "user" ? GoogleDriveSyncService.UserPhotosFolderName : "photos";
-        var folderId = await drive.EnsureFolderAsync(token, subName, rootId, ct);
-        var files = await drive.ListFilesInFolderAsync(token, folderId, ct);
-        var dict = files.ToDictionary(f => f.Name, StringComparer.Ordinal);
-
-        if (source == "user")
+        finally
         {
-            _userDriveIndex = dict;
+            _indexLock.Release();
         }
-        else
-        {
-            _bookDriveIndex = dict;
-        }
+    }
 
-        return dict;
+    public void Dispose()
+    {
+        _state.OnPhotoCatalogChanged -= InvalidateDriveIndexes;
+        _indexLock.Dispose();
     }
 }

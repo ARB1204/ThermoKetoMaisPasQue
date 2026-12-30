@@ -35,6 +35,7 @@ public interface IRecipeRepository
     Task<string?> LoadMetaAsync(string key);
     Task SaveMetaAsync(string key, string value);
 
+    Task<PhotoMetaDto?> GetPhotoMetaAsync(string cacheKey);
     Task<CachedPhotoRecord?> GetPhotoBlobAsync(string cacheKey);
     Task<string?> GetPhotoObjectUrlAsync(string cacheKey);
     Task SavePhotoBlobAsync(CachedPhotoRecord record);

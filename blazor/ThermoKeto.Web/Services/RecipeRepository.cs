@@ -33,8 +33,15 @@ public sealed class RecipeRepository(IndexedDbStore store) : IRecipeRepository
         }
         else
         {
-            changes = JsonSerializer.Deserialize<RecipeChangeSet>(json, RecipeJsonExchangeService.JsonOptions)
-                ?? new RecipeChangeSet();
+            try
+            {
+                changes = JsonSerializer.Deserialize<RecipeChangeSet>(json, RecipeJsonExchangeService.JsonOptions)
+                    ?? new RecipeChangeSet();
+            }
+            catch (JsonException)
+            {
+                changes = new RecipeChangeSet();
+            }
         }
 
         var pending = await store.GetMetaAsync(PendingPushMetaKey);
@@ -54,6 +61,9 @@ public sealed class RecipeRepository(IndexedDbStore store) : IRecipeRepository
 
     public async Task SaveMetaAsync(string key, string value) =>
         await store.PutMetaAsync(key, value);
+
+    public async Task<PhotoMetaDto?> GetPhotoMetaAsync(string cacheKey) =>
+        await store.GetPhotoMetaAsync(cacheKey);
 
     public async Task<CachedPhotoRecord?> GetPhotoBlobAsync(string cacheKey)
     {

@@ -115,14 +115,14 @@ public static partial class RecipeJsonExchangeService
                     FatG = Math.Max(0, recipe.Nutrition.FatG),
                     ProteinG = Math.Max(0, recipe.Nutrition.ProteinG)
                 },
-            Ingredients = (recipe.Ingredients ?? []).Select(i => new Ingredient
+            Ingredients = (recipe.Ingredients ?? []).Where(i => i is not null).Select(i => new Ingredient
             {
                 Section = string.IsNullOrWhiteSpace(i.Section) ? "Principal" : i.Section.Trim(),
                 Name = (i.Name ?? string.Empty).Trim(),
                 Qty = Math.Max(0, i.Qty),
                 Unit = (i.Unit ?? string.Empty).Trim()
             }).ToList(),
-            Steps = (recipe.Steps ?? []).Select(s => new RecipeStep
+            Steps = (recipe.Steps ?? []).Where(s => s is not null).Select(s => new RecipeStep
             {
                 Instruction = (s.Instruction ?? string.Empty).Trim(),
                 TimeSec = Math.Max(0, s.TimeSec),

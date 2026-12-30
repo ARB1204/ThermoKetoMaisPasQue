@@ -10,7 +10,7 @@
 
 <PageTitle>ThermoKeto — Catalogue</PageTitle>
 
-<div style="display: grid; grid-template-columns: @(_showFilters ? "270px 1fr" : "1fr"); gap: 1.25rem; align-items: start;">
+<div class="tk-home-layout @(_showFilters ? "filters-open" : "")">
     @if (_showFilters)
     {
         <aside style="background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: var(--tk-radius);">

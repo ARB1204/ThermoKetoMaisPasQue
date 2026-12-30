@@ -46,7 +46,13 @@
                         expiresInSec: parseInt(params.get("expires_in"), 10) || 3500
                     }));
                 }
-                window.history.replaceState(null, null, window.location.pathname + window.location.search);
+                var returnUrl = sessionStorage.getItem("tk_oauth_return_url");
+                if (returnUrl) {
+                    sessionStorage.removeItem("tk_oauth_return_url");
+                    window.history.replaceState(null, null, returnUrl);
+                } else {
+                    window.history.replaceState(null, null, window.location.pathname + window.location.search);
+                }
             }
         })();
     </script>

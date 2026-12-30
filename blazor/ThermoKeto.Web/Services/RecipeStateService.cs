@@ -16,6 +16,7 @@ public sealed class RecipeStateService(IRecipeRepository repository)
     private Dictionary<string, PhotoManifestEntry> _photoManifest = new(StringComparer.Ordinal);
     private HashSet<string> _favoriteIds = new(StringComparer.Ordinal);
     private List<ShoppingItem> _shoppingItems = [];
+    private Task? _initializeTask;
 
     public bool IsInitialized { get; private set; }
     public IReadOnlyList<Recipe> BaseRecipes => _baseRecipes;
@@ -28,23 +29,37 @@ public sealed class RecipeStateService(IRecipeRepository repository)
     public int UncheckedShoppingCount => _shoppingItems.Count(i => !i.IsChecked);
 
     public event Action? OnChange;
+    public event Action? OnPhotoCatalogChanged;
 
-    public async Task InitializeAsync()
+    public Task InitializeAsync()
     {
         if (IsInitialized)
         {
-            return;
+            return Task.CompletedTask;
         }
 
+        _initializeTask ??= InitializeCoreAsync();
+        return _initializeTask;
+    }
+
+    private async Task InitializeCoreAsync()
+    {
         _baseRecipes = (await repository.LoadBaseRecipesAsync()).ToList();
         _changes = await repository.LoadChangesAsync();
 
         var manifestJson = await repository.LoadMetaAsync(PhotoManifestMetaKey);
         if (!string.IsNullOrWhiteSpace(manifestJson))
         {
-            _photoManifest = JsonSerializer.Deserialize<Dictionary<string, PhotoManifestEntry>>(
-                manifestJson,
-                RecipeJsonExchangeService.JsonOptions) ?? new(StringComparer.Ordinal);
+            try
+            {
+                _photoManifest = JsonSerializer.Deserialize<Dictionary<string, PhotoManifestEntry>>(
+                    manifestJson,
+                    RecipeJsonExchangeService.JsonOptions) ?? new(StringComparer.Ordinal);
+            }
+            catch (JsonException)
+            {
+                _photoManifest = new(StringComparer.Ordinal);
+            }
         }
 
         RebuildDerivedState();
@@ -288,6 +303,7 @@ public sealed class RecipeStateService(IRecipeRepository repository)
         _changes = merged;
         await repository.SaveChangesAsync(_changes);
         RebuildDerivedState();
+        OnPhotoCatalogChanged?.Invoke();
         NotifyChanged();
     }
 
@@ -296,6 +312,7 @@ public sealed class RecipeStateService(IRecipeRepository repository)
         _photoManifest = new Dictionary<string, PhotoManifestEntry>(manifest, StringComparer.Ordinal);
         var json = JsonSerializer.Serialize(_photoManifest, RecipeJsonExchangeService.JsonOptions);
         await repository.SaveMetaAsync(PhotoManifestMetaKey, json);
+        OnPhotoCatalogChanged?.Invoke();
         NotifyChanged();
     }
 
@@ -306,6 +323,7 @@ public sealed class RecipeStateService(IRecipeRepository repository)
         _changes = new RecipeChangeSet();
         _photoManifest = new(StringComparer.Ordinal);
         RebuildDerivedState();
+        OnPhotoCatalogChanged?.Invoke();
         NotifyChanged();
     }
 
