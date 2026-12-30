@@ -1,0 +1,55 @@
+name: Déployer ThermoKeto Blazor sur GitHub Pages
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'blazor/**'
+      - '.github/workflows/deploy-blazor-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-blazor"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Installer .NET 11
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Lancer les tests .NET (xUnit + bUnit)
+        run: dotnet test blazor/ThermoKeto.slnx -c Release
+
+      - name: Publier Blazor WebAssembly
+        run: dotnet publish blazor/ThermoKeto.Web/ThermoKeto.Web.csproj -c Release -o release
+
+      - name: Configurer base href, 404.html et .nojekyll pour GitHub Pages
+        run: |
+          REPO_NAME="${{ github.event.repository.name }}"
+          sed -i "s|<base href=\"/\" />|<base href=\"/${REPO_NAME}/\" />|g" release/wwwroot/index.html
+          sed -i "s|var pathSegmentsToKeep = 0;|var pathSegmentsToKeep = 1;|g" release/wwwroot/404.html
+          touch release/wwwroot/.nojekyll
+
+      - name: Préparer l'artefact GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: release/wwwroot
+
+      - name: Déployer sur GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
