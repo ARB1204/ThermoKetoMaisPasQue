@@ -94,6 +94,10 @@ public sealed class DishIllustrationAndFilterCountsTests : BunitContext
         Assert.Contains("Varoma (6)", cut.Markup);
         Assert.Contains("Avec photo (9)", cut.Markup);
         Assert.Contains("Favoris (3)", cut.Markup);
+        Assert.NotEmpty(cut.FindAll(".tk-source-dropdown"));
+        var opts = cut.FindAll(".tk-source-option");
+        Assert.NotEmpty(opts);
+        Assert.Contains(opts, o => o.GetAttribute("title") == "Livre Keto (12)");
     }
 
     [Fact]

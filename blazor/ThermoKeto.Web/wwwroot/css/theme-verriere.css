@@ -497,6 +497,27 @@ html, body {
     background: rgba(128, 128, 128, 0.16);
 }
 
+/* Liste déroulante "Livre source" : titres strictement sur une seule ligne */
+.tk-source-dropdown .rz-dropdown-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tk-source-option {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rz-dropdown-panel .rz-dropdown-item {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* Fiche recette & Cuisson TM6 */
 .tk-step-card {
     background: var(--tk-surface);

@@ -68,6 +68,7 @@
         <div>
             <RadzenLabel Text="@($"Livre source ({SourceOptions.Count})")" Style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;" />
             <RadzenDropDown TValue="string"
+                            Class="tk-source-dropdown"
                             Data="@SourceOptions"
                             TextProperty="Label"
                             ValueProperty="Value"
@@ -76,7 +77,17 @@
                             AllowClear="true"
                             AllowFiltering="true"
                             Placeholder="Tous les livres"
-                            Style="width: 100%;" />
+                            Style="width: 100%;"
+                            PopupStyle="max-width: min(92vw, 480px);">
+                <Template Context="item">
+                    @{ var label = (item as SourceChoice)?.Label ?? item?.ToString() ?? string.Empty; }
+                    <span class="tk-source-option" title="@label">@label</span>
+                </Template>
+                <ValueTemplate Context="item">
+                    @{ var label = (item as SourceChoice)?.Label ?? item?.ToString() ?? string.Empty; }
+                    <span class="tk-source-option" title="@label">@label</span>
+                </ValueTemplate>
+            </RadzenDropDown>
         </div>
 
         <div>
