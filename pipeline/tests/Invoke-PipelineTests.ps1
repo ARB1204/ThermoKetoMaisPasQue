@@ -20,20 +20,23 @@ if ($testFiles.Count -eq 0) {
     exit 1
 }
 
-$loadFailures = 0
+$totalPassed = 0
+$totalFailed = 0
 foreach ($file in $testFiles) {
+    Reset-TestSummary
     try {
         & $file.FullName
+        $s = Get-TestSummary
+        $totalPassed += $s.Passed
+        $totalFailed += $s.Failed
     } catch {
-        $loadFailures++
+        $totalFailed++
         Write-Host "`n[ERROR] Failed to execute $($file.Name): $($_.Exception.Message)" -ForegroundColor Red
     }
 }
 
-$summary = Get-TestSummary
-$totalFailed = $summary.Failed + $loadFailures
 Write-Host "`n========================================" -ForegroundColor DarkGray
-Write-Host "ThermoKeto PowerShell Tests: $($summary.Passed) passed, $totalFailed failed ($($testFiles.Count) file(s))" -ForegroundColor $(if ($totalFailed -eq 0) { 'Green' } else { 'Red' })
+Write-Host "ThermoKeto PowerShell Tests: $totalPassed passed, $totalFailed failed ($($testFiles.Count) file(s))" -ForegroundColor $(if ($totalFailed -eq 0) { 'Green' } else { 'Red' })
 
 if ($totalFailed -gt 0) {
     exit 1
