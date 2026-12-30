@@ -1,28 +1,20 @@
-# Local Python environment
-.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
-
-# Local compiled OCR & photo scanner helpers
-ocr_pdf
-scan_pdf_photos
-
-# Local symlinks and extraction state (do not commit to GitHub Pages)
-tmx_pdfs/
-photos/
-extraction_checkpoint.json
-needs_ocr.log
-*.tmp
-*.lock
-
 # OS & agent scratch
 .DS_Store
 .superpowers/
 .worktrees/
+*.tmp
+*.lock
 
 # .NET Blazor build outputs & local Google Drive OAuth secrets
 blazor/**/bin/
 blazor/**/obj/
 .gdrive_token.json
 gdrive_credentials.json
+
+# PowerShell unified pipeline local runtime files (do not commit to GitHub Pages)
+import/
+archive/
+photos/
+pipeline_checkpoint.json
+pipeline_status.json
+pdf_helper

@@ -1,6 +1,8 @@
 # ThermoKeto
 
-Application web autonome **100 % en français**, au design inspiré des *Apple Human Interface Guidelines* (macOS, iPhone PWA hors-ligne & Smart TV), dédiée aux recettes **Thermomix** et **cétogènes**, accompagnée de son pipeline d'extraction local (**PDF** + **OCR natif Apple Vision** + **EPUB** + **Ollama**).
+Plateforme de recettes **Thermomix TM6 & cétogènes**, **100 % en français**, hors-ligne et sans Python :
+- **PWA Blazor WebAssembly `.NET 11` + Radzen** (`blazor/`) avec stockage local IndexedDB et synchronisation Google Drive (macOS, iPhone/iPad « Sur l'écran d'accueil », GitHub Pages).
+- **Pipeline unifié PowerShell 7.6 + Swift natif macOS** (`pipeline/`) piloté par dépôt `import/` → `archive/`, avec OCR Apple Vision multi-colonnes (XY-Cut), extraction Ollama (`qwen2.5:7b`), extraction photos WebP (`cwebp`), synchro incrémentale Google Drive et dashboard HTML temps réel.
 
 ---
 
@@ -8,97 +10,86 @@ Application web autonome **100 % en français**, au design inspiré des *Apple H
 
 ```text
 .
-├── index.html                   # App web responsive Apple HIG (HTML/CSS/JS vanilla, zéro dépendance)
-├── manifest.webmanifest         # Manifeste PWA (chemins relatifs GitHub Pages)
-├── sw.js                        # Service Worker Network-First (fonctionnement hors-ligne)
-├── icons/                       # Icônes PNG (192×192, 512×512, apple-touch-icon 180×180)
-├── thermoketo_recipes.json      # Base maître des recettes (append-only, dédupliquée par id)
-├── extract_recipes.py           # Pipeline Python d'extraction résumable (PDF, OCR, EPUB, Ollama)
-├── ocr_pdf.swift                # Source Swift de l'outil OCR natif macOS (PDFKit + Apple Vision)
-├── extraction_checkpoint.json   # Suivi exact des fichiers/pages/chapitres traités (ignoré par Git)
-├── needs_ocr.log                # Journal des pages/PDF scannés passés à l'OCR (ignoré par Git)
-├── tmx_pdfs/                    # Liens symboliques vers vos bibliothèques locales (ignoré par Git)
-├── tests/                       # Suite de tests unitaires et d'intégration (pytest)
-└── LICENSE                      # Licence GNU GPL v3.0
+├── blazor/                          # PWA .NET 11 Blazor WebAssembly + Radzen + IndexedDB + Google Drive
+├── pipeline/
+│   ├── Invoke-ThermoKetoPipeline.ps1 # Orchestrateur CLI (-Once | -Watch, -Port 8780, -AuthDrive, -ForceReprocess)
+│   ├── pdf_helper.swift             # Helper natif macOS : PDFKit texte + Apple Vision XY-Cut OCR + photos PDF
+│   ├── com.thermoketo.pipeline.plist.template # Modèle launchd optionnel
+│   ├── modules/                     # 6 modules PowerShell 7.6 (RecipeStore, EpubReader, OllamaExtractor, PhotoExtractor, GoogleDriveSync, DashboardServer)
+│   ├── dashboard/index.html         # Dashboard HTML temps réel Verrière Botanique (0 CDN, ES2019)
+│   └── tests/                       # Suite autonome de tests PowerShell (0 dépendance externe)
+├── import/                          # Boîte de dépôt : import/, import/keto/, import/tmx/ (ignorée par Git)
+├── archive/                         # Livres traités & archive/errors/ (ignorée par Git)
+├── thermoketo_recipes.json          # Base maître JSON 16 clés (append-only, dédupliquée)
+├── photos/                          # Photos WebP + photos/manifest.json (ignorées par Git)
+├── pdf_helper                       # Binaire Swift arm64 compilé (ignoré par Git)
+└── LICENSE                          # Licence GNU GPL v3.0
 ```
 
 ---
 
 ## Installation locale (macOS Apple Silicon)
 
-### 1. Environnement Python & liens symboliques
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-
-mkdir -p tmx_pdfs
-ln -sfn /Users/arnaud/Documents/Livres/TMX tmx_pdfs/tmx
-ln -sfn /Users/arnaud/Documents/Livres/Keto tmx_pdfs/keto
-```
-
-### 2. Compilation de l'outil OCR natif (Apple Vision)
-Aucune installation Homebrew requise : `ocr_pdf.swift` exploite `PDFKit` et `Vision` (`fr-FR`, `en-US`, `es-ES`) directement sur le Neural Engine :
-```bash
-swiftc -O -framework PDFKit -framework Vision -framework CoreGraphics ocr_pdf.swift -o ocr_pdf
-```
-
-### 3. Ollama local
-Assurez-vous qu'Ollama tourne localement et dispose de `qwen2.5:7b` (ou d'un autre modèle installé, détecté automatiquement) :
+### 1. Prérequis
+- **PowerShell 7.6+** (`/usr/local/bin/pwsh`)
+- **`.NET 11 SDK`** (`dotnet`) pour la PWA Blazor
+- **`cwebp`** (`/opt/homebrew/bin/cwebp`) pour l'optimisation WebP des photos
+- **Ollama** local avec `qwen2.5:7b` :
 ```bash
 ollama serve
 ollama pull qwen2.5:7b
 ```
 
----
-
-## Extraction des recettes (`extract_recipes.py`)
-
-Le script écrit de manière atomique à chaque page/chapitre : vous pouvez interrompre à tout moment avec **`Ctrl+C`** et relancer la même commande pour reprendre exactement où vous vous êtes arrêté.
-
+### 2. Compiler le helper PDF / Apple Vision natif
 ```bash
-# Lister toutes les sources détectées (PDF, PDF majuscules, EPUB) sans appeler Ollama
-.venv/bin/python extract_recipes.py --dry-run
-
-# Test rapide sur 1 livre Keto (10 premiers chapitres)
-.venv/bin/python extract_recipes.py --source keto --limit-files 1 --max-units 10 --verbose
-
-# Traiter toute la bibliothèque Keto (EPUB + PDF)
-.venv/bin/python extract_recipes.py --source keto
-
-# Traiter un livre spécifique (avec OCR automatique si PDF scanné)
-.venv/bin/python extract_recipes.py --file "Les Soupes en 4 Saisons" --verbose
-
-# Traiter l'ensemble des bibliothèques TMX + Keto (reprise automatique par checkpoint)
-.venv/bin/python extract_recipes.py
-
-# Forcer un modèle Ollama précis ou désactiver l'OCR
-.venv/bin/python extract_recipes.py --model qwen2.5:7b
-.venv/bin/python extract_recipes.py --no-ocr
+swiftc -O pipeline/pdf_helper.swift -o pdf_helper
 ```
 
 ---
 
-## Lancer ThermoKeto (macOS, iPhone & GitHub Pages)
+## Utiliser le pipeline (`import/` → `archive/`)
 
-### En local
+Déposez vos livres `.pdf` ou `.epub` (ou dossiers `.epub/` Apple Books) dans :
+- `import/keto/` → tag `Notebook Keto` → archivé dans `archive/keto/`
+- `import/tmx/` ou `import/` → tag `Notebook TMX` → archivé dans `archive/tmx/` (ou `archive/`)
+
 ```bash
-python3 -m http.server 8080
+# 1. Connecter Google Drive une première fois (si .gdrive_token.json absent)
+pwsh -NoProfile -File pipeline/Invoke-ThermoKetoPipeline.ps1 -AuthDrive
+
+# 2. Traitement ponctuel des fichiers présents dans import/
+pwsh -NoProfile -File pipeline/Invoke-ThermoKetoPipeline.ps1 -Once
+
+# 3. Mode surveillance automatique + dashboard temps réel (http://127.0.0.1:8780/)
+pwsh -NoProfile -File pipeline/Invoke-ThermoKetoPipeline.ps1 -Watch -Port 8780
+
+# Options utiles
+pwsh -NoProfile -File pipeline/Invoke-ThermoKetoPipeline.ps1 -Once -DryRun
+pwsh -NoProfile -File pipeline/Invoke-ThermoKetoPipeline.ps1 -Once -ForceReprocess
+pwsh -NoProfile -File pipeline/Invoke-ThermoKetoPipeline.ps1 -Once -NoDrive -NoPhotos
 ```
-Ouvrez ensuite `http://localhost:8080` dans Safari ou Chrome.
 
-*(En ouverture directe `file://index.html`, un bouton **Charger un fichier JSON** permet également de charger `thermoketo_recipes.json` sans serveur.)*
+En cas d'interruption (`Ctrl+C`, redémarrage ou arrêt d'Ollama), le livre reste dans `import/` et `pipeline_checkpoint.json` reprend exactement à l'unité/étape suivante sans dupliquer aucune recette. Les fichiers corrompus ou illisibles sont déplacés dans `archive/errors/` avec un rapport `.error.txt`.
 
-### Sur iPhone (PWA hors-ligne) & GitHub Pages
-1. Déployez le dépôt sur GitHub Pages (branche `main`, dossier `/`).
-2. Ouvrez l'URL dans **Safari sur iPhone** puis touchez **Partager → Sur l'écran d'accueil**.
-3. Le Service Worker (`sw.js`, stratégie *Network-First*) met automatiquement en cache l'application et `thermoketo_recipes.json` pour une utilisation 100 % hors-ligne en cuisine.
+---
+
+## Lancer la PWA Blazor localement
+
+```bash
+dotnet run --project blazor/ThermoKeto.Web/ThermoKeto.Web.csproj --urls http://0.0.0.0:5088
+```
+Ouvrez ensuite `http://localhost:5088/` dans Safari ou Chrome.
 
 ---
 
 ## Tests
 
 ```bash
-.venv/bin/python -m pytest -v
+# Suite complète du pipeline PowerShell + Swift
+pwsh -NoProfile -File pipeline/tests/Invoke-PipelineTests.ps1
+
+# Suite complète de la PWA Blazor .NET 11
+dotnet test blazor/ThermoKeto.slnx
 ```
 
 ---
