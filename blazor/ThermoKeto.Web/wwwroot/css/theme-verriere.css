@@ -149,15 +149,34 @@ html, body {
     backdrop-filter: blur(14px);
 }
 
+.tk-header-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0.9rem;
+    flex-wrap: nowrap;
+}
+
+.tk-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+}
+
 .tk-brand {
     display: flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.45rem;
     font-weight: 700;
-    font-size: 1.15rem;
+    font-size: 1.12rem;
     color: var(--tk-accent);
     text-decoration: none;
     cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .tk-footer {
@@ -386,6 +405,32 @@ html, body {
 
 .tk-home-layout.filters-open {
     grid-template-columns: 270px 1fr;
+}
+
+@media (max-width: 520px) {
+    .tk-header-bar {
+        padding: 0.4rem 0.65rem;
+    }
+
+    .tk-brand {
+        font-size: 1rem;
+    }
+
+    .tk-header-actions .rz-button {
+        padding-left: 0.48rem !important;
+        padding-right: 0.48rem !important;
+        min-width: 34px;
+    }
+
+    .tk-header-actions .rz-button-text {
+        font-size: 0.78rem;
+    }
+}
+
+@media (max-width: 390px) {
+    .tk-header-actions .rz-button-text {
+        display: none;
+    }
 }
 
 @media (max-width: 768px) {

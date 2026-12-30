@@ -120,6 +120,7 @@ public sealed class CatalogComponentsTests : BunitContext
         await _state.InitializeAsync();
         var cut = Render<MainLayout>();
 
+        Assert.NotEmpty(cut.FindAll(".tk-header-bar .tk-header-actions"));
         Assert.Contains("ThermoKeto — 100 % local &amp; hors-ligne", cut.Markup);
         Assert.DoesNotContain("GPL", cut.Markup);
         Assert.DoesNotContain("Arnaud", cut.Markup);

@@ -9,18 +9,17 @@
 
 <RadzenLayout Style="min-height: 100vh;">
     <RadzenHeader Class="tk-header">
-        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Gap="0.5rem" Style="padding: 0.45rem 1rem;">
-            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
-                <a class="tk-brand" @onclick="@(() => Navigation.NavigateTo("./"))">
-                    <RadzenIcon Icon="restaurant" />
-                    <span>ThermoKeto</span>
-                </a>
-            </RadzenStack>
+        <div class="tk-header-bar">
+            <a class="tk-brand" @onclick="@(() => Navigation.NavigateTo("./"))">
+                <RadzenIcon Icon="restaurant" />
+                <span>ThermoKeto</span>
+            </a>
 
-            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.45rem" Wrap="FlexWrap.Wrap">
+            <div class="tk-header-actions">
                 <SyncStatusBadge />
 
                 <RadzenButton Variant="Variant.Flat"
+                              Size="ButtonSize.Small"
                               ButtonStyle="ButtonStyle.Light"
                               Icon="shopping_cart"
                               Text="@ShoppingButtonText"
@@ -28,12 +27,13 @@
                               title="Liste de courses synchronisée" />
 
                 <RadzenButton Variant="Variant.Flat"
+                              Size="ButtonSize.Small"
                               ButtonStyle="ButtonStyle.Light"
                               Icon="settings"
                               Click="@(() => Navigation.NavigateTo("parametres"))"
                               title="Paramètres & Google Drive" />
-            </RadzenStack>
-        </RadzenStack>
+            </div>
+        </div>
     </RadzenHeader>
 
     <RadzenBody Style="padding: 1rem;">

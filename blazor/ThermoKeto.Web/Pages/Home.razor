@@ -4,6 +4,7 @@
 @inject PhotoCacheService PhotoCache
 @inject GoogleDriveSyncService Sync
 @inject IGoogleAuthService Auth
+@inject BrowserBridgeService Bridge
 @inject DialogService Dialogs
 @inject NotificationService Notifications
 @inject NavigationManager Navigation
@@ -115,6 +116,7 @@
     {
         State.OnChange += HandleStateChanged;
         await State.InitializeAsync();
+        _showFilters = !await Bridge.IsCompactViewportAsync();
         RefreshAll();
     }
 

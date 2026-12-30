@@ -27,6 +27,9 @@ public class BrowserBridgeService(IJSRuntime js)
     public virtual Task<bool> DetectIosStandaloneAsync() =>
         InvokeOrDefaultAsync("ThermoKetoBridge.isIosStandalone", false);
 
+    public virtual Task<bool> IsCompactViewportAsync() =>
+        InvokeOrDefaultAsync("ThermoKetoBridge.isCompactViewport", false);
+
     public virtual Task<GoogleTokenResultDto?> ConsumeRedirectTokenAsync() =>
         InvokeOrDefaultAsync<GoogleTokenResultDto?>("ThermoKetoBridge.consumeRedirectToken", null);
 

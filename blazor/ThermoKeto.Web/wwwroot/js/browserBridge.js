@@ -55,6 +55,10 @@
   window.ThermoKetoBridge = {
     isIosStandalone: isIosStandalone,
 
+    isCompactViewport: function () {
+      return window.innerWidth <= 768;
+    },
+
     consumeRedirectToken: function () {
       try {
         var raw = sessionStorage.getItem(OAUTH_TOKEN_KEY);
