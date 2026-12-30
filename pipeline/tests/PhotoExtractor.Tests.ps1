@@ -1,0 +1,108 @@
+﻿Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+Import-Module "$PSScriptRoot/TestHarness.psm1" -Force
+Import-Module "$PSScriptRoot/../modules/RecipeStore.psm1" -Force
+Import-Module "$PSScriptRoot/../modules/EpubReader.psm1" -Force
+Import-Module "$PSScriptRoot/../modules/PhotoExtractor.psm1" -Force
+
+function New-ValidPngBytes {
+    param([int]$Width = 700, [int]$Height = 400)
+    $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("tk-img-" + [guid]::NewGuid())
+    New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+    try {
+        # Build a valid 24-bit BMP (54-byte header + pixel data) and convert to PNG via macOS sips
+        $bmpPath = Join-Path $tmp 'src.bmp'
+        $pngPath = Join-Path $tmp 'src.png'
+        $rowStride = [int]([math]::Ceiling(($Width * 3) / 4.0) * 4)
+        $pixelBytes = $rowStride * $Height
+        $fileSize = 54 + $pixelBytes
+        $buf = [byte[]]::new($fileSize)
+        $buf[0] = 0x42; $buf[1] = 0x4D # 'BM'
+        [BitConverter]::GetBytes([int]$fileSize).CopyTo($buf, 2)
+        [BitConverter]::GetBytes([int]54).CopyTo($buf, 10)
+        [BitConverter]::GetBytes([int]40).CopyTo($buf, 14)
+        [BitConverter]::GetBytes([int]$Width).CopyTo($buf, 18)
+        [BitConverter]::GetBytes([int]$Height).CopyTo($buf, 22)
+        [BitConverter]::GetBytes([uint16]1).CopyTo($buf, 26)
+        [BitConverter]::GetBytes([uint16]24).CopyTo($buf, 28)
+        [BitConverter]::GetBytes([int]$pixelBytes).CopyTo($buf, 34)
+        # Fill with warm terracotta tone
+        for ($y = 0; $y -lt $Height; $y++) {
+            $base = 54 + ($y * $rowStride)
+            for ($x = 0; $x -lt $Width; $x++) {
+                $p = $base + ($x * 3)
+                $buf[$p] = 70; $buf[$p + 1] = 110; $buf[$p + 2] = 180
+            }
+        }
+        [System.IO.File]::WriteAllBytes($bmpPath, $buf)
+        & /usr/bin/sips -s format png $bmpPath --out $pngPath 2>$null | Out-Null
+        return ,[System.IO.File]::ReadAllBytes($pngPath)
+    } finally {
+        if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+}
+
+Describe 'PhotoExtractor' {
+    It 'classifies full vs thumb photo dimensions accurately' {
+        Assert-Equal (Get-PhotoKind -Width 640 -Height 480) 'full'
+        Assert-Equal (Get-PhotoKind -Width 320 -Height 220) 'full'
+        Assert-Equal (Get-PhotoKind -Width 240 -Height 180) 'thumb'
+        Assert-Equal (Get-PhotoKind -Width 400 -Height 180) 'thumb'
+    }
+
+    It 'matches bilingual EN candidate to FR recipe 1-to-1 and rejects false positives' {
+        $cands = @(
+            [pscustomobject]@{ SourceName = 'Keto'; MemberName = 'img1.jpg'; ImageBytes = [byte[]]@(1,2); Width = 640; Height = 480; NearbyTitle = 'Creamy Garlic Salmon'; NearbyText = 'salmon garlic butter cream lemon' },
+            [pscustomobject]@{ SourceName = 'Keto'; MemberName = 'img2.jpg'; ImageBytes = [byte[]]@(3,4); Width = 640; Height = 480; NearbyTitle = 'Avocado Spinach Salad'; NearbyText = 'avocado spinach olive oil' }
+        )
+        $recipes = @(
+            @{ id = 'saumon-cremeux-ail'; title = "Saumon crémeux à l'ail"; ingredients = @(@{ name = 'Saumon' }, @{ name = 'Ail' }, @{ name = 'Crème' }) },
+            @{ id = 'gateau-chocolat'; title = 'Gâteau au chocolat noir'; ingredients = @(@{ name = 'Chocolat' }, @{ name = 'Oeufs' }) },
+            @{ id = 'saumon-vapeur'; title = 'Saumon vapeur simple'; ingredients = @(@{ name = 'Saumon' }, @{ name = 'Eau' }) }
+        )
+
+        $matches = Resolve-PhotoRecipeMatches -Candidates $cands -Recipes $recipes -MinScore 0.48
+        Assert-True ($matches.ContainsKey('saumon-cremeux-ail')) 'Expected bilingual match for salmon recipe'
+        Assert-Equal $matches['saumon-cremeux-ail'].MemberName 'img1.jpg'
+        Assert-False ($matches.ContainsKey('gateau-chocolat')) 'Unrelated chocolate cake must not match'
+        Assert-False ($matches.ContainsKey('saumon-vapeur')) '1-to-1 constraint: img1 already assigned'
+    }
+
+    It 'optimizes PNG to resized WebP via cwebp, round-trips manifest, and never modifies recipes DB' {
+        $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("tk-photo-" + [guid]::NewGuid())
+        New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+        try {
+            $photosDir = Join-Path $tmp 'photos'
+            $recipesPath = Join-Path $tmp 'thermoketo_recipes.json'
+            $rec = ConvertTo-NormalizedRecipe -RawRecipe @{
+                title = 'Saumon crémeux ail'; isKeto = $true; servings = 4; prepTimeMin = 5; cookTimeMin = 15
+                ingredients = @(@{ name = 'Saumon'; qty = 500; unit = 'g' })
+                steps = @(@{ instruction = 'Cuire'; timeSec = 900; temp = 'Varoma'; speed = '1'; reverse = $false })
+            } -Source 'TestBook' -NotebookTag 'Notebook Keto'
+            [void](Add-RecipesAtomic -RecipesPath $recipesPath -NewRecipes @($rec))
+            $hashBefore = (Get-FileHash -Path $recipesPath -Algorithm SHA256).Hash
+
+            $pngBytes = New-ValidPngBytes -Width 700 -Height 400
+            $saved = Save-OptimizedPhoto -ImageBytes $pngBytes -PhotosDir $photosDir -RecipeId 'saumon-cremeux-ail' -MaxWidth 640 -Quality 80
+            Assert-Equal $saved.File 'saumon-cremeux-ail.webp'
+            Assert-Equal $saved.Width 640
+            Assert-Equal $saved.Kind 'full'
+            Assert-True (Test-Path -LiteralPath (Join-Path $photosDir $saved.File))
+
+            $manifest = [ordered]@{
+                'saumon-cremeux-ail' = [ordered]@{ file = $saved.File; kind = $saved.Kind; w = $saved.Width; h = $saved.Height }
+            }
+            Save-PhotoManifestAtomic -PhotosDir $photosDir -Manifest $manifest
+            $loaded = Read-PhotoManifest -PhotosDir $photosDir
+            Assert-Equal $loaded['saumon-cremeux-ail'].file 'saumon-cremeux-ail.webp'
+            Assert-Equal $loaded['saumon-cremeux-ail'].kind 'full'
+            Assert-Equal $loaded['saumon-cremeux-ail'].w 640
+
+            $hashAfter = (Get-FileHash -Path $recipesPath -Algorithm SHA256).Hash
+            Assert-Equal $hashAfter $hashBefore 'Photo extraction must never alter thermoketo_recipes.json'
+        } finally {
+            if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+    }
+}
