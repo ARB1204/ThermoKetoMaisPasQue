@@ -17,7 +17,7 @@ ThermoKeto dispose déjà d'une PWA fonctionnelle en HTML/CSS/JS vanilla (`index
 ## 2. Objectifs, Non-Objectifs et Anti-Objectifs
 
 ### Objectifs
-1. **Lisibilité maximale du code C#** : structure simple en 1 projet applicatif (`ThermoKeto.Web`, `.NET 10` LTS) + 1 projet de tests (`ThermoKeto.Web.Tests`), sans sur-ingénierie. Toute la logique métier (filtres, calcul de portions, liste de courses, minuteurs TM6, API REST Google Drive v3, fusion de conflits) est écrite en **C# pur**.
+1. **Lisibilité maximale du code C#** : structure simple en 1 projet applicatif (`ThermoKeto.Web`, `.NET 11`) + 1 projet de tests (`ThermoKeto.Web.Tests`), sans sur-ingénierie. Toute la logique métier (filtres, calcul de portions, liste de courses, minuteurs TM6, API REST Google Drive v3, fusion de conflits) est écrite en **C# pur**.
 2. **UI moderne avec Radzen Blazor** dans la palette **Verrière Botanique** (mode clair `#F8F5F1` / `#822F50` et mode sombre `#131013` / `#D66C95`), fluide sur Mac, iPhone et iPad.
 3. **100 % hors-ligne via IndexedDB** : recettes, modifications locales, liste de courses, favoris, métadonnées de synchro et photos mises en cache (ou ajoutées depuis l'appareil) sont stockés localement dans IndexedDB. L'application s'ouvre et fonctionne intégralement sans réseau.
 4. **Synchronisation automatique bidirectionnelle via Google Drive** :
@@ -51,7 +51,7 @@ ThermoKeto dispose déjà d'une PWA fonctionnelle en HTML/CSS/JS vanilla (`index
 
 ## 3. Contraintes techniques
 
-- **SDK & Stack** : `.NET 10.0` (LTS, installé localement en `10.0.401`), Blazor WebAssembly standalone (`Microsoft.NET.Sdk.BlazorWebAssembly`), `Radzen.Blazor` (dernière version compatible `.NET 10`), tests `xUnit` + `bUnit`.
+- **SDK & Stack** : `.NET 11.0` (SDK `11.0.100` installé localement), Blazor WebAssembly standalone (`Microsoft.NET.Sdk.BlazorWebAssembly`), `Radzen.Blazor`, tests `xUnit` + `bUnit`.
 - **Déploiement GitHub Pages *(Arbitrage technique)* :**
   - Le dépôt garde `index.html` intact dans `main`. Le déploiement GitHub Pages de la PWA Blazor se fait via un workflow GitHub Actions dédié (`.github/workflows/deploy-blazor-pages.yml`) qui publie `blazor/ThermoKeto.Web` en :
     1. Injectant `<base href="/<repo>/" />` au moment du publish (en développement local `dotnet run`, `<base href="/" />` reste actif) ;
@@ -96,7 +96,7 @@ ThermoKeto dispose déjà d'une PWA fonctionnelle en HTML/CSS/JS vanilla (`index
 ├── .github/workflows/
 │   └── deploy-blazor-pages.yml        # NOUVEAU — déploiement GitHub Pages (<base href> + 404.html)
 └── blazor/
-    ├── ThermoKeto.slnx                # Solution .NET 10 (2 projets)
+    ├── ThermoKeto.slnx                # Solution .NET 11 (2 projets)
     ├── ThermoKeto.Web/                # PWA Blazor WASM + Radzen
     │   ├── Models/
     │   │   ├── Recipe.cs              # Schéma strict 16 champs + Ingredient, RecipeStep, NutritionInfo

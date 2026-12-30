@@ -2,17 +2,17 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build an idiomatic, highly readable `.NET 10` Blazor WebAssembly + Radzen offline-first PWA for ThermoKeto with IndexedDB persistence, bidirectional conflict-free Google Drive sync (including synchronized shopping list and PWA photo uploads), and a Mac Python sync CLI.
+**Goal:** Build an idiomatic, highly readable `.NET 11` Blazor WebAssembly + Radzen offline-first PWA for ThermoKeto with IndexedDB persistence, bidirectional conflict-free Google Drive sync (including synchronized shopping list and PWA photo uploads), and a Mac Python sync CLI.
 
 **Architecture:** One standalone Blazor WASM project (`blazor/ThermoKeto.Web`) plus one xUnit/bUnit test project (`blazor/ThermoKeto.Web.Tests`) coexisting cleanly alongside the existing Python extraction pipeline. All business logic (filtering, scaling, shopping list, TM6 timers, Google Drive REST v3 calls, deterministic sync merging) lives in clean C# services, while two minimal ES2019 JS modules bridge IndexedDB, dual-mode OAuth (GIS popup + iOS standalone redirect), Canvas image compression, Wake Lock, and Web Audio.
 
-**Tech Stack:** `.NET 10.0` (LTS), Blazor WebAssembly, `Radzen.Blazor`, `xUnit`, `bUnit`, IndexedDB, Google Drive API v3, Python 3 (`sync_google_drive.py` + `pytest`), GitHub Actions (GitHub Pages).
+**Tech Stack:** `.NET 11.0` (SDK `11.0.100`), Blazor WebAssembly, `Radzen.Blazor`, `xUnit`, `bUnit`, IndexedDB, Google Drive API v3, Python 3 (`sync_google_drive.py` + `pytest`), GitHub Actions (GitHub Pages).
 
 **Spec:** [2026-12-30-thermoketo-blazor-design.md](file:///Users/arnaud/Documents/Dev/TMX/docs/superpowers/specs/2026-12-30-thermoketo-blazor-design.md)
 
 ## Global Constraints
 
-- Target framework: `net10.0` (LTS, SDK `10.0.401` installed locally). Run `dotnet` commands with `DOTNET_CLI_HOME=/tmp/dotnet-home` inside sandbox (and `BypassSandbox: true` only for `dotnet restore` when NuGet network access is required).
+- Target framework: `net11.0` (SDK `11.0.100` installed locally). Run `dotnet` commands with `DOTNET_CLI_HOME=/tmp/dotnet-home` inside sandbox (and `BypassSandbox: true` only for `dotnet restore` when NuGet network access is required).
 - Strict 16-key JSON compatibility with `thermoketo_recipes.json`: `id`, `title`, `category`, `tags`, `source`, `isKeto`, `isVaroma`, `illustration`, `servings`, `prepTimeMin`, `cookTimeMin`, `restTimeMin`, `difficulty`, `nutrition` (`calories`, `netCarbsG`, `fatG`, `proteinG`), `ingredients` (`section`, `name`, `qty`, `unit`), `steps` (`instruction`, `timeSec`, `temp`, `speed`, `reverse`).
 - Exact category enums: `Soupes & Potages`, `Poissons & Varoma`, `Plats Cétogènes`, `Gâteaux & Desserts Classiques`, `Pains & Pâtes`, `Autres`.
 - Exact illustration enums: `plat`, `soupe`, `poisson`, `cake`, `chocolat`, `millefeuille`, `pain`, `beurre`.
@@ -37,7 +37,7 @@
 | Area | Files | Responsibility |
 | :--- | :--- | :--- |
 | Config & Git | `.gitignore`, `.github/workflows/deploy-blazor-pages.yml` | Ignore `.NET` build outputs & OAuth secrets; publish Blazor PWA to GitHub Pages with `<base href="/<repo>/" />` + `404.html` |
-| Solution & Projects | `blazor/ThermoKeto.slnx`, `blazor/ThermoKeto.Web/ThermoKeto.Web.csproj`, `blazor/ThermoKeto.Web.Tests/ThermoKeto.Web.Tests.csproj` | `.NET 10` Blazor WASM + `Radzen.Blazor` app and `xUnit` + `bUnit` test project |
+| Solution & Projects | `blazor/ThermoKeto.slnx`, `blazor/ThermoKeto.Web/ThermoKeto.Web.csproj`, `blazor/ThermoKeto.Web.Tests/ThermoKeto.Web.Tests.csproj` | `.NET 11` Blazor WASM + `Radzen.Blazor` app and `xUnit` + `bUnit` test project |
 | Models | `blazor/ThermoKeto.Web/Models/*.cs` | 16-key `Recipe` model, enums/constants, `PhotoManifestEntry`, `UserPhotoEntry`, `ShoppingItem`, `RecipeChangeSet`, `RecipeFilter`, `SyncStatus` |
 | Core C# Services | `blazor/ThermoKeto.Web/Services/*.cs` | Pure C# JSON exchange, filtering, scaling, shopping list, TM6 timer, `SyncMerger`, IndexedDB repository, state container, Google OAuth, Drive REST v3 client, sync orchestrator, lazy photo cache, browser bridge |
 | JS Bridges & PWA Assets | `blazor/ThermoKeto.Web/wwwroot/**` | `index.html`, `404.html`, `manifest.webmanifest`, `service-worker*.js`, `css/theme-verriere.css`, `js/indexedDb.js`, `js/browserBridge.js`, `icons/` |
@@ -81,7 +81,7 @@
 
 Append `.NET` build artifacts and Google Drive credential/token ignores to `.gitignore`:
 `blazor/**/bin/`, `blazor/**/obj/`, `.gdrive_token.json`, `gdrive_credentials.json`.
-Create `blazor/ThermoKeto.slnx`, `blazor/ThermoKeto.Web/ThermoKeto.Web.csproj` (`net10.0`, `Microsoft.NET.Sdk.BlazorWebAssembly`, `Microsoft.AspNetCore.Components.WebAssembly`, `Microsoft.AspNetCore.Components.WebAssembly.DevServer`, `Radzen.Blazor`, `ServiceWorkerAssetsManifest` for published PWA), and `blazor/ThermoKeto.Web.Tests/ThermoKeto.Web.Tests.csproj` (`net10.0`, `Microsoft.NET.Test.Sdk`, `xunit`, `xunit.runner.visualstudio`, `bunit`). Copy `icons/*.png` to `blazor/ThermoKeto.Web/wwwroot/icons/`.
+Create `blazor/ThermoKeto.slnx`, `blazor/ThermoKeto.Web/ThermoKeto.Web.csproj` (`net11.0`, `Microsoft.NET.Sdk.BlazorWebAssembly`, `Microsoft.AspNetCore.Components.WebAssembly`, `Microsoft.AspNetCore.Components.WebAssembly.DevServer`, `Radzen.Blazor`, `ServiceWorkerAssetsManifest` for published PWA), and `blazor/ThermoKeto.Web.Tests/ThermoKeto.Web.Tests.csproj` (`net11.0`, `Microsoft.NET.Test.Sdk`, `xunit`, `xunit.runner.visualstudio`, `bunit`). Copy `icons/*.png` to `blazor/ThermoKeto.Web/wwwroot/icons/`.
 Restore NuGet packages (`dotnet restore blazor/ThermoKeto.slnx`, using `BypassSandbox: true` only for restore if needed).
 
 - [ ] **Step 2: Write the failing tests in `blazor/ThermoKeto.Web.Tests/RecipeJsonTests.cs`**
@@ -534,7 +534,7 @@ git commit -m "feat(sync): add stdlib Mac-to-Google-Drive incremental sync CLI"
 
 - [ ] **Step 1: Create `.github/workflows/deploy-blazor-pages.yml` and `blazor/README.md`**
 
-Workflow uses `actions/checkout@v4`, `actions/setup-dotnet@v4` (`10.0.x`), `dotnet test`, `dotnet publish blazor/ThermoKeto.Web/ThermoKeto.Web.csproj -c Release -o release`, rewrites `<base href="/" />` to `<base href="/${{ github.event.repository.name }}/" />` in `release/wwwroot/index.html`, sets `pathSegmentsToKeep = 1` in `release/wwwroot/404.html`, adds `.nojekyll`, and deploys via `actions/upload-pages-artifact@v3` + `actions/deploy-pages@v4`.
+Workflow uses `actions/checkout@v4`, `actions/setup-dotnet@v4` (`11.0.x`), `dotnet test`, `dotnet publish blazor/ThermoKeto.Web/ThermoKeto.Web.csproj -c Release -o release`, rewrites `<base href="/" />` to `<base href="/${{ github.event.repository.name }}/" />` in `release/wwwroot/index.html`, sets `pathSegmentsToKeep = 1` in `release/wwwroot/404.html`, adds `.nojekyll`, and deploys via `actions/upload-pages-artifact@v3` + `actions/deploy-pages@v4`.
 
 - [ ] **Step 2: Run full verification suite (`.NET` + `Release` publish + JS ES2019 + Python pytest)**
 

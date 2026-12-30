@@ -19,3 +19,10 @@ needs_ocr.log
 # OS & agent scratch
 .DS_Store
 .superpowers/
+.worktrees/
+
+# .NET Blazor build outputs & local Google Drive OAuth secrets
+blazor/**/bin/
+blazor/**/obj/
+.gdrive_token.json
+gdrive_credentials.json
