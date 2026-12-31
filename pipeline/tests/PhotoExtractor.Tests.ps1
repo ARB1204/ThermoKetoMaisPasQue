@@ -186,4 +186,33 @@ Describe 'PhotoExtractor' {
         Assert-True ($matches.ContainsKey('guacamole')) 'Expected single-word title Guacamole to match without StrictMode Count error'
         Assert-Equal $matches['guacamole'].MemberName 'p027_img01.jpg'
     }
+
+    It 'rejects false positives when NearbyTitle names a different dish even if NearbyText shares ingredients' {
+        $cands = @(
+            [pscustomobject]@{
+                SourceName = 'Keto Cookbook for Dummies'
+                MemberName = 'brownies.png'
+                ImageBytes = [byte[]]@(1, 2)
+                Width = 580; Height = 414
+                NearbyTitle = 'Dark Chocolate Brownies ( Chapter 25 )'
+                NearbyText = 'Dark Chocolate Brownies butter cream sauce buffalo chicken wings garlic'
+            },
+            [pscustomobject]@{
+                SourceName = '50 Nuances de gras'
+                MemberName = 'sangria.jpg'
+                ImageBytes = [byte[]]@(3, 4)
+                Width = 600; Height = 825
+                NearbyTitle = 'Sangria'
+                NearbyText = 'Sangria vin rouge citron cannelle cacao creme beurre'
+            }
+        )
+        $recipes = @(
+            @{ id = 'sauce-buffalo'; title = 'Sauce Buffalo'; ingredients = @(@{ name = 'Beurre' }, @{ name = 'Sauce' }, @{ name = 'Ail' }) },
+            @{ id = 'mille-feuille-cacao'; title = 'Mille-feuille au cacao'; ingredients = @(@{ name = 'Cacao' }, @{ name = 'Crème' }, @{ name = 'Beurre' }) }
+        )
+
+        $matches = Resolve-PhotoRecipeMatches -Candidates $cands -Recipes $recipes -MinScore 0.48
+        Assert-False ($matches.ContainsKey('sauce-buffalo')) 'Dark Chocolate Brownies photo must never match Sauce Buffalo'
+        Assert-False ($matches.ContainsKey('mille-feuille-cacao')) 'Sangria photo must never match Mille-feuille au cacao'
+    }
 }

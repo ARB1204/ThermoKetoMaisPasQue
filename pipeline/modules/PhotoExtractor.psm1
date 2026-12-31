@@ -93,17 +93,32 @@ function Get-SetIntersectionCount {
     return $count
 }
 
+function Test-IsNoiseTitleHint {
+    param([AllowNull()][string]$Text)
+    if ([string]::IsNullOrWhiteSpace($Text)) { return $true }
+    $t = $Text.Trim()
+    if ($t -match '(?i)https?://|www\.|@|©|\b[a-z0-9-]+\.(?:fr|com|es|net|org)\b') { return $true }
+    if ($t -match '(?i)^(?:vorwerk|thermomix|sommaire|table\s+des|chapitre|chapter|tous\s+droits|recettes?\s+de\s+cuisine)') { return $true }
+    $slug = ConvertTo-RecipeSlug $t
+    if (-not $slug) { return $true }
+    if ($slug -in @('entrees','entrees-soupes','entrees-et-soupes','plats','plats-principaux','desserts','desserts-boissons','boissons','soupes','sauces','pains','pains-pates','aperitifs','accompagnements')) {
+        return $true
+    }
+    return $false
+}
+
 function Measure-CandidateRecipeScore {
     param(
         [string]$CandSlug,
         [string]$CandAllSlug = '',
+        [bool]$CandTitleIsNoise = $false,
         [System.Collections.Generic.HashSet[string]]$CandTitleToks,
         [System.Collections.Generic.HashSet[string]]$CandAllToks,
         [string]$RecSlug,
         [System.Collections.Generic.HashSet[string]]$RecTitleToks,
         [System.Collections.Generic.HashSet[string]]$RecIngToks
     )
-    if ($RecSlug -and $CandSlug -and ($RecSlug -eq $CandSlug -or ($RecSlug.Length -ge 10 -and $CandSlug.Contains($RecSlug)))) {
+    if (-not $CandTitleIsNoise -and $RecSlug -and $CandSlug -and ($RecSlug -eq $CandSlug -or ($RecSlug.Length -ge 10 -and $CandSlug.Contains($RecSlug)))) {
         return 1.25
     }
 
@@ -114,8 +129,10 @@ function Measure-CandidateRecipeScore {
         $ingScore = [math]::Min(1.0, [double]$ingInter / $denom)
     }
 
+    $hasValidTitleHint = (-not $CandTitleIsNoise) -and ($CandTitleToks.Count -gt 0)
+
     $hintTitleScore = 0.0
-    if ($RecTitleToks.Count -gt 0 -and $CandTitleToks.Count -gt 0) {
+    if ($RecTitleToks.Count -gt 0 -and $hasValidTitleHint) {
         $inter = Get-SetIntersectionCount $RecTitleToks $CandTitleToks
         if ($inter -gt 0) {
             $recall = [double]$inter / $RecTitleToks.Count
@@ -125,7 +142,7 @@ function Measure-CandidateRecipeScore {
     }
 
     $textTitleScore = 0.0
-    if ($RecTitleToks.Count -gt 0 -and $CandAllToks.Count -gt 0) {
+    if (-not $hasValidTitleHint -and $RecTitleToks.Count -gt 0 -and $CandAllToks.Count -gt 0) {
         if ($RecSlug.Length -ge 8 -and $CandAllSlug -and ("-$CandAllSlug-").Contains("-$RecSlug-")) {
             if ($RecTitleToks.Count -ge 2 -or $ingScore -ge 0.33) {
                 $textTitleScore = 0.95
@@ -144,11 +161,8 @@ function Measure-CandidateRecipeScore {
     if ($titleScore -gt 0.0) {
         return (0.72 * $titleScore) + (0.28 * $ingScore)
     }
-    if ($CandTitleToks.Count -eq 0 -and $ingScore -ge 0.65) {
+    if (-not $hasValidTitleHint -and $ingScore -ge 0.65) {
         return 0.80 * $ingScore
-    }
-    if ($ingScore -ge 0.75) {
-        return 0.65 * $ingScore
     }
     return 0.0
 }
@@ -166,12 +180,13 @@ function Resolve-PhotoRecipeMatches {
         $nx = [string]$c.NearbyText
         $allText = "$nt $nx"
         $preCands.Add([pscustomobject]@{
-            Index     = $ci
-            Cand      = $c
-            Slug      = ConvertTo-RecipeSlug $nt
-            AllSlug   = ConvertTo-RecipeSlug $allText
-            TitleToks = Get-CulinaryTokens $nt
-            AllToks   = Get-CulinaryTokens $allText
+            Index        = $ci
+            Cand         = $c
+            Slug         = ConvertTo-RecipeSlug $nt
+            AllSlug      = ConvertTo-RecipeSlug $allText
+            TitleIsNoise = Test-IsNoiseTitleHint $nt
+            TitleToks    = Get-CulinaryTokens $nt
+            AllToks      = Get-CulinaryTokens $allText
         })
     }
 
@@ -198,7 +213,7 @@ function Resolve-PhotoRecipeMatches {
     $pairs = [System.Collections.Generic.List[object]]::new()
     foreach ($pc in $preCands) {
         foreach ($pr in $preRecipes) {
-            $sc = Measure-CandidateRecipeScore -CandSlug $pc.Slug -CandAllSlug $pc.AllSlug -CandTitleToks $pc.TitleToks -CandAllToks $pc.AllToks -RecSlug $pr.Slug -RecTitleToks $pr.TitleToks -RecIngToks $pr.IngToks
+            $sc = Measure-CandidateRecipeScore -CandSlug $pc.Slug -CandAllSlug $pc.AllSlug -CandTitleIsNoise $pc.TitleIsNoise -CandTitleToks $pc.TitleToks -CandAllToks $pc.AllToks -RecSlug $pr.Slug -RecTitleToks $pr.TitleToks -RecIngToks $pr.IngToks
             if ($sc -ge $MinScore) {
                 $pairs.Add([pscustomobject]@{ Score = $sc; CandIndex = $pc.Index; RecipeId = $pr.Id; Cand = $pc.Cand })
             }
