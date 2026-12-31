@@ -435,13 +435,45 @@ func pickNearbyTitleHint(from text: String) -> String {
         .components(separatedBy: .newlines)
         .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         .filter { !$0.isEmpty }
-    let noisePrefixes = ["calories", "lipides", "glucides", "protéines", "proteines", "portions", "pour ", "préparation", "preparation", "ingrédients", "ingredients", "cuisson", "temps ", "chapitre", "chapter"]
-    for line in lines.prefix(6) {
-        let cleaned = line.replacingOccurrences(of: #"^\d+[\.\)\-:\s]+"#, with: "", options: .regularExpression)
+    let noisePrefixes = [
+        "calories", "lipides", "glucides", "protéines", "proteines", "portions", "pour ",
+        "préparation", "preparation", "ingrédients", "ingredients", "ingredientes",
+        "preparación", "preparacion", "cuisson", "temps ", "attente", "repos",
+        "chapitre", "chapter", "capítulo", "capitulo", "page ", "tous droits",
+        "recettes de cuisine", "sommaire", "table des", "voir recette", "vorwerk", "thermomix"
+    ]
+    let sectionHeaders: Set<String> = [
+        "entrées", "entrees", "entrées & soupes", "entrees & soupes", "entrées et soupes",
+        "plats", "plats principaux", "desserts", "desserts & boissons", "desserts et boissons",
+        "boissons", "soupes", "soupes & potages", "sauces", "pains", "pains & pâtes",
+        "pains et pâtes", "apéritifs", "aperitifs", "accompagnements", "basiques",
+        "entrantes", "postres", "bebidas", "sopas", "panes", "masas", "pescados", "carnes"
+    ]
+
+    for line in lines.prefix(12) {
+        let rawLow = line.lowercased()
+        if rawLow.contains("http://") || rawLow.contains("https://") || rawLow.contains("www.")
+            || rawLow.contains("@") || rawLow.contains("©")
+            || rawLow.range(of: #"\b[a-z0-9-]+\.(?:fr|com|es|net|org)\b"#, options: .regularExpression) != nil {
+            continue
+        }
+
+        let cleaned = line
+            .replacingOccurrences(of: #"^\d+(?:[\.\-]\d+)*[\.\)\-:\s]+"#, with: "", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard cleaned.count >= 3 && cleaned.count <= 95 else { continue }
+
+        let letterCount = cleaned.unicodeScalars.filter { CharacterSet.letters.contains($0) }.count
+        guard letterCount >= 3 else { continue }
+
         let low = cleaned.lowercased()
         if noisePrefixes.contains(where: { low.hasPrefix($0) }) { continue }
+
+        let bannerNormalized = low
+            .replacingOccurrences(of: #"[\s\|/·•]+(?:[iI\|])?$"#, with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if sectionHeaders.contains(bannerNormalized) { continue }
+
         return cleaned
     }
     return ""

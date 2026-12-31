@@ -144,4 +144,46 @@ Describe 'PhotoExtractor' {
             if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
         }
     }
+
+    It 'handles empty and single-token titles without StrictMode Count errors and matches via NearbyText fallback' {
+        $cands = @(
+            [pscustomobject]@{
+                SourceName = '1200 recettes pour thermomix'
+                MemberName = 'p026_img01.jpg'
+                ImageBytes = [byte[]]@(1, 2)
+                Width = 116; Height = 116
+                NearbyTitle = 'http://www.cuisine-du-bonheur.fr'
+                NearbyText = "http://www.cuisine-du-bonheur.fr`n1.1 Tapenade`nIngrédients`n200 g d'olives noires`n8 filets d'anchois`n80 g de câpres`ncitron"
+            },
+            [pscustomobject]@{
+                SourceName = '50 recettes de famille'
+                MemberName = 'p008_full.jpg'
+                ImageBytes = [byte[]]@(3, 4)
+                Width = 1240; Height = 1673
+                NearbyTitle = ''
+                NearbyText = "entrées & soupes i`nTemps total : 30 mn`nMacédoine du jardin`nMayonnaise, petits pois, carottes, haricots verts"
+            },
+            [pscustomobject]@{
+                SourceName = '1200 recettes pour thermomix'
+                MemberName = 'p027_img01.jpg'
+                ImageBytes = [byte[]]@(5, 6)
+                Width = 116; Height = 97
+                NearbyTitle = 'Guacamole'
+                NearbyText = "1.2 Guacamole`n4 avocats`n1 citron vert`nTabasco"
+            }
+        )
+        $recipes = @(
+            @{ id = 'tapenade'; title = 'Tapenade'; ingredients = @(@{ name = 'Olives noires' }, @{ name = 'Anchois' }, @{ name = 'Câpres' }) },
+            @{ id = 'macedoine-du-jardin'; title = 'Macédoine du jardin'; ingredients = @(@{ name = 'Carottes' }, @{ name = 'Petits pois' }, @{ name = 'Haricots verts' }) },
+            @{ id = 'guacamole'; title = 'Guacamole'; ingredients = @(@{ name = 'Avocats' }, @{ name = 'Citron vert' }, @{ name = 'Tabasco' }) }
+        )
+
+        $matches = Resolve-PhotoRecipeMatches -Candidates $cands -Recipes $recipes -MinScore 0.48
+        Assert-True ($matches.ContainsKey('tapenade')) 'Expected tapenade to match despite URL titleHint'
+        Assert-Equal $matches['tapenade'].MemberName 'p026_img01.jpg'
+        Assert-True ($matches.ContainsKey('macedoine-du-jardin')) 'Expected macedoine-du-jardin to match despite empty NearbyTitle'
+        Assert-Equal $matches['macedoine-du-jardin'].MemberName 'p008_full.jpg'
+        Assert-True ($matches.ContainsKey('guacamole')) 'Expected single-word title Guacamole to match without StrictMode Count error'
+        Assert-Equal $matches['guacamole'].MemberName 'p027_img01.jpg'
+    }
 }

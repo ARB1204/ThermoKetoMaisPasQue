@@ -16,6 +16,7 @@ $script:PhotoStopWords = [System.Collections.Generic.HashSet[string]]::new(
         'sur','sous','pour','par','dans','mon','ma','mes','son','sa','ses','facile','rapide',
         'maison','keto','cetogene','cetogenes','recette','recettes','thermomix','minute','classique',
         'the','and','with','for','from','easy','quick','style','low','carb','recipe',
+        'los','las','del','una','con','sin','para','por','receta','recetas','facil','rapido','agua','aceite','pimienta',
         'sel','poivre','eau','huile','selon','gout','pincee','cuillere','soupe','cafe'
     ),
     [System.StringComparer]::Ordinal
@@ -37,6 +38,20 @@ $script:EnToFrFood = @{
     'stew' = 'ragout'; 'meatball' = 'boulette'; 'wing' = 'aile'; 'rib' = 'cote'; 'baked' = 'four'
     'roasted' = 'roti'; 'grilled' = 'grille'; 'fried' = 'frit'; 'stuffed' = 'farci'; 'creamy' = 'cremeux'
     'casserole' = 'gratin'; 'dip' = 'trempette'; 'pie' = 'tarte'; 'tart' = 'tarte'; 'mousse' = 'mousse'
+    # Spanish -> French culinary equivalents
+    'aguacate' = 'avocat'; 'huevo' = 'oeuf'; 'huevos' = 'oeuf'; 'espinaca' = 'epinard'; 'pollo' = 'poulet'
+    'gamba' = 'crevette'; 'langostino' = 'crevette'; 'ternera' = 'boeuf'; 'cerdo' = 'porc'
+    'queso' = 'fromage'; 'coliflor' = 'choufleur'; 'calabacin' = 'courgette'; 'seta' = 'champignon'
+    'champinon' = 'champignon'; 'limon' = 'citron'; 'fresa' = 'fraise'; 'arandano' = 'myrtille'
+    'frambuesa' = 'framboise'; 'almendra' = 'amande'; 'mantequilla' = 'beurre'; 'nata' = 'creme'
+    'ajo' = 'ail'; 'cebolla' = 'oignon'; 'sopa' = 'soupe'; 'ensalada' = 'salade'; 'tarta' = 'tarte'
+    'bizcocho' = 'gateau'; 'pan' = 'pain'; 'esparrago' = 'asperge'; 'atun' = 'thon'; 'cordero' = 'agneau'
+    'pato' = 'canard'; 'pavo' = 'dinde'; 'jamon' = 'jambon'; 'salchicha' = 'saucisse'; 'pimiento' = 'poivron'
+    'pepino' = 'concombre'; 'apio' = 'celeri'; 'calabaza' = 'potiron'; 'nuez' = 'noix'; 'canela' = 'cannelle'
+    'vainilla' = 'vanille'; 'arroz' = 'riz'; 'patata' = 'pomme'; 'pescado' = 'poisson'; 'merluza' = 'colin'
+    'bacalao' = 'morue'; 'pulpo' = 'poulpe'; 'mejillon' = 'moule'; 'almeja' = 'palourde'; 'manzana' = 'pomme'
+    'naranja' = 'orange'; 'platano' = 'banane'; 'leche' = 'lait'; 'harina' = 'farine'; 'azucar' = 'sucre'
+    'albondiga' = 'boulette'; 'guiso' = 'ragout'; 'relleno' = 'farci'; 'crema' = 'creme'
 }
 
 function Get-PhotoKind {
@@ -48,7 +63,7 @@ function Get-PhotoKind {
 function Get-CulinaryTokens {
     param([AllowNull()][string]$Text)
     $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-    if ([string]::IsNullOrWhiteSpace($Text)) { return $set }
+    if ([string]::IsNullOrWhiteSpace($Text)) { return ,$set }
     $slug = (ConvertTo-RecipeSlug $Text).Replace('chou-fleur', 'choufleur')
     foreach ($tok in ($slug -split '-')) {
         if ($tok.Length -lt 3 -or $tok -match '^\d+$') { continue }
@@ -63,7 +78,7 @@ function Get-CulinaryTokens {
         }
         [void]$set.Add($mapped)
     }
-    return $set
+    return ,$set
 }
 
 function Get-SetIntersectionCount {
@@ -81,6 +96,7 @@ function Get-SetIntersectionCount {
 function Measure-CandidateRecipeScore {
     param(
         [string]$CandSlug,
+        [string]$CandAllSlug = '',
         [System.Collections.Generic.HashSet[string]]$CandTitleToks,
         [System.Collections.Generic.HashSet[string]]$CandAllToks,
         [string]$RecSlug,
@@ -91,19 +107,6 @@ function Measure-CandidateRecipeScore {
         return 1.25
     }
 
-    $titleScore = 0.0
-    if ($RecTitleToks.Count -gt 0 -and $CandTitleToks.Count -gt 0) {
-        $inter = Get-SetIntersectionCount $RecTitleToks $CandTitleToks
-        if ($inter -gt 0) {
-            $recall = [double]$inter / $RecTitleToks.Count
-            $precision = [double]$inter / $CandTitleToks.Count
-            $titleScore = (2.0 * $recall * $precision) / ($recall + $precision)
-        }
-    } elseif ($RecTitleToks.Count -gt 0 -and $CandAllToks.Count -gt 0) {
-        $interAll = Get-SetIntersectionCount $RecTitleToks $CandAllToks
-        $titleScore = 0.65 * ([double]$interAll / $RecTitleToks.Count)
-    }
-
     $ingScore = 0.0
     if ($RecIngToks.Count -gt 0 -and $CandAllToks.Count -gt 0) {
         $ingInter = Get-SetIntersectionCount $RecIngToks $CandAllToks
@@ -111,11 +114,42 @@ function Measure-CandidateRecipeScore {
         $ingScore = [math]::Min(1.0, [double]$ingInter / $denom)
     }
 
-    if ($CandTitleToks.Count -gt 0) {
-        if ($titleScore -eq 0.0 -and $ingScore -lt 0.70) { return 0.0 }
+    $hintTitleScore = 0.0
+    if ($RecTitleToks.Count -gt 0 -and $CandTitleToks.Count -gt 0) {
+        $inter = Get-SetIntersectionCount $RecTitleToks $CandTitleToks
+        if ($inter -gt 0) {
+            $recall = [double]$inter / $RecTitleToks.Count
+            $precision = [double]$inter / $CandTitleToks.Count
+            $hintTitleScore = (2.0 * $recall * $precision) / ($recall + $precision)
+        }
+    }
+
+    $textTitleScore = 0.0
+    if ($RecTitleToks.Count -gt 0 -and $CandAllToks.Count -gt 0) {
+        if ($RecSlug.Length -ge 8 -and $CandAllSlug -and ("-$CandAllSlug-").Contains("-$RecSlug-")) {
+            if ($RecTitleToks.Count -ge 2 -or $ingScore -ge 0.33) {
+                $textTitleScore = 0.95
+            }
+        }
+        if ($textTitleScore -eq 0.0) {
+            $interAll = Get-SetIntersectionCount $RecTitleToks $CandAllToks
+            if ($interAll -gt 0 -and ($RecTitleToks.Count -ge 2 -or $ingScore -ge 0.33)) {
+                $textTitleScore = 0.72 * ([double]$interAll / $RecTitleToks.Count)
+            }
+        }
+    }
+
+    $titleScore = [math]::Max($hintTitleScore, $textTitleScore)
+
+    if ($titleScore -gt 0.0) {
         return (0.72 * $titleScore) + (0.28 * $ingScore)
     }
-    if ($ingScore -ge 0.65) { return 0.80 * $ingScore }
+    if ($CandTitleToks.Count -eq 0 -and $ingScore -ge 0.65) {
+        return 0.80 * $ingScore
+    }
+    if ($ingScore -ge 0.75) {
+        return 0.65 * $ingScore
+    }
     return 0.0
 }
 
@@ -130,12 +164,14 @@ function Resolve-PhotoRecipeMatches {
         $c = $Candidates[$ci]
         $nt = [string]$c.NearbyTitle
         $nx = [string]$c.NearbyText
+        $allText = "$nt $nx"
         $preCands.Add([pscustomobject]@{
             Index     = $ci
             Cand      = $c
             Slug      = ConvertTo-RecipeSlug $nt
+            AllSlug   = ConvertTo-RecipeSlug $allText
             TitleToks = Get-CulinaryTokens $nt
-            AllToks   = Get-CulinaryTokens "$nt $nx"
+            AllToks   = Get-CulinaryTokens $allText
         })
     }
 
@@ -162,7 +198,7 @@ function Resolve-PhotoRecipeMatches {
     $pairs = [System.Collections.Generic.List[object]]::new()
     foreach ($pc in $preCands) {
         foreach ($pr in $preRecipes) {
-            $sc = Measure-CandidateRecipeScore -CandSlug $pc.Slug -CandTitleToks $pc.TitleToks -CandAllToks $pc.AllToks -RecSlug $pr.Slug -RecTitleToks $pr.TitleToks -RecIngToks $pr.IngToks
+            $sc = Measure-CandidateRecipeScore -CandSlug $pc.Slug -CandAllSlug $pc.AllSlug -CandTitleToks $pc.TitleToks -CandAllToks $pc.AllToks -RecSlug $pr.Slug -RecTitleToks $pr.TitleToks -RecIngToks $pr.IngToks
             if ($sc -ge $MinScore) {
                 $pairs.Add([pscustomobject]@{ Score = $sc; CandIndex = $pc.Index; RecipeId = $pr.Id; Cand = $pc.Cand })
             }
