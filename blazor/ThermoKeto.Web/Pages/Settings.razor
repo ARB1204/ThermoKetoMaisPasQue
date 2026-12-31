@@ -25,7 +25,14 @@
                 <div data-testid="google-client-id">
                     <RadzenLabel Text="Client ID OAuth 2.0 (Application Web — Google Cloud Console)" Style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem;" />
                     <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Wrap="FlexWrap.Wrap">
-                        <RadzenTextBox @bind-Value="_clientId" Placeholder="1234567890-xxxx.apps.googleusercontent.com" Style="flex: 1; min-width: 240px;" />
+                        <RadzenTextBox @bind-Value="_clientId"
+                                       @oninput="HandleClientIdInput"
+                                       Placeholder="1234567890-xxxx.apps.googleusercontent.com"
+                                       autocorrect="off"
+                                       autocapitalize="off"
+                                       spellcheck="false"
+                                       autocomplete="off"
+                                       Style="flex: 1; min-width: 240px;" />
                         <RadzenButton Text="Enregistrer" Icon="save" ButtonStyle="ButtonStyle.Light" data-testid="save-client-id" Click="SaveClientIdAsync" />
                     </RadzenStack>
                 </div>
@@ -34,7 +41,8 @@
                     <RadzenButton Text="Connecter & Synchroniser"
                                   Icon="cloud_sync"
                                   ButtonStyle="ButtonStyle.Primary"
-                                  Disabled="@(!Auth.IsConfigured)"
+                                  data-testid="connect-sync"
+                                  Disabled="@(!CanConnect)"
                                   IsBusy="@(Sync.Status.State == SyncState.Syncing)"
                                   Click="SyncNowAsync" />
                     @if (Auth.IsSignedIn)
@@ -63,7 +71,7 @@
                     <ol style="margin: 0.5rem 0 0; padding-left: 1.25rem; line-height: 1.55;">
                         <li>Créez un projet gratuit sur <strong>console.cloud.google.com</strong> et activez <strong>Google Drive API</strong>.</li>
                         <li>Dans <em>Écran de consentement OAuth</em> (mode Test), ajoutez votre adresse Gmail comme utilisateur test.</li>
-                        <li>Créez un identifiant OAuth <strong>Application Web</strong> avec <em>Origines JavaScript autorisées</em> ET <em>URI de redirection autorisés</em> (requis pour le mode PWA « Écran d'accueil » sur iPhone) pointant vers l'URL de l'app (ex. <code>https://ARB1204.github.io/ThermoKeto/</code> et <code>http://localhost:5088</code>).</li>
+                        <li>Créez un identifiant OAuth <strong>Application Web</strong> avec <em>Origines JavaScript autorisées</em> ET <em>URI de redirection autorisés</em> (requis pour le mode PWA « Écran d'accueil » sur iPhone) pointant vers l'URL de l'app (ex. <code>https://arb1204.github.io/ThermoKetoMaisPasQue/</code> et <code>http://localhost:5088</code>).</li>
                         <li>Créez un second identifiant OAuth <strong>Application de bureau</strong> dans le <strong>même projet Google Cloud</strong> pour le pipeline PowerShell Mac (<code>pipeline/Invoke-ThermoKetoPipeline.ps1 -AuthDrive</code>).</li>
                     </ol>
                 </details>
@@ -140,21 +148,48 @@
     private PhotoPrefetchProgress? _prefetchProgress;
     private CancellationTokenSource? _prefetchCts;
 
+    private bool CanConnect => Auth.IsConfigured || !string.IsNullOrWhiteSpace(GoogleIdentityAuthService.NormalizeClientId(_clientId));
+
     protected override async Task OnInitializedAsync()
     {
         Sync.OnStatusChanged += HandleChanged;
+        Auth.OnAuthStateChanged += HandleChanged;
         await State.InitializeAsync();
         _clientId = await Auth.GetClientIdAsync() ?? string.Empty;
     }
 
+    private void HandleClientIdInput(ChangeEventArgs e)
+    {
+        _clientId = e.Value?.ToString() ?? string.Empty;
+    }
+
     private async Task SaveClientIdAsync()
     {
+        _clientId = GoogleIdentityAuthService.NormalizeClientId(_clientId);
         await Auth.SetClientIdAsync(_clientId);
-        Notifications.Notify(NotificationSeverity.Success, "Google Drive", "Client ID enregistré dans ce navigateur.");
+        if (Auth.IsConfigured)
+        {
+            Notifications.Notify(NotificationSeverity.Success, "Google Drive", "Client ID enregistré dans ce navigateur.");
+        }
+        else
+        {
+            Notifications.Notify(NotificationSeverity.Warning, "Google Drive", "Client ID vide : collez votre identifiant OAuth avant de connecter.");
+        }
     }
 
     private async Task SyncNowAsync()
     {
+        var normalized = GoogleIdentityAuthService.NormalizeClientId(_clientId);
+        if (!string.IsNullOrWhiteSpace(normalized))
+        {
+            _clientId = normalized;
+            var current = GoogleIdentityAuthService.NormalizeClientId(await Auth.GetClientIdAsync());
+            if (!string.Equals(current, normalized, StringComparison.Ordinal))
+            {
+                await Auth.SetClientIdAsync(normalized);
+            }
+        }
+
         await Sync.SyncAsync(interactive: true);
     }
 
@@ -249,6 +284,7 @@
     public void Dispose()
     {
         Sync.OnStatusChanged -= HandleChanged;
+        Auth.OnAuthStateChanged -= HandleChanged;
         _prefetchCts?.Cancel();
         _prefetchCts?.Dispose();
     }

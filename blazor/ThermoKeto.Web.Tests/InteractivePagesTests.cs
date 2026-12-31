@@ -121,4 +121,80 @@ public sealed class InteractivePagesTests : BunitContext
 
         Assert.Equal("123456-test.apps.googleusercontent.com", await _auth.GetClientIdAsync());
     }
+
+    [Fact]
+    public async Task Settings_EnablesConnectButtonAfterIosPasteWithoutBlur()
+    {
+        _auth.ClientId = null;
+        _auth.Token = null;
+        await _state.InitializeAsync();
+        var cut = Render<Settings>();
+
+        var connectBtn = cut.FindAll("button").First(b => b.TextContent.Contains("Connecter & Synchroniser"));
+        Assert.True(connectBtn.HasAttribute("disabled"), "Le bouton doit être désactivé tant qu'aucun Client ID n'est saisi.");
+
+        // Sur iOS Safari / PWA standalone, coller dans un <input> puis toucher <button> "Enregistrer"
+        // déclenche "input" sans jamais déclencher "blur"/"change" avant le clic.
+        cut.Find("[data-testid='google-client-id'] input").Input(" 123456-ios.apps.googleusercontent.com \n");
+        await cut.InvokeAsync(() => cut.Find("[data-testid='save-client-id']").Click());
+
+        Assert.True(_auth.IsConfigured);
+        Assert.Equal("123456-ios.apps.googleusercontent.com", await _auth.GetClientIdAsync());
+
+        connectBtn = cut.FindAll("button").First(b => b.TextContent.Contains("Connecter & Synchroniser"));
+        Assert.False(connectBtn.HasAttribute("disabled"), "Le bouton Connecter & Synchroniser doit être actif après enregistrement.");
+    }
+
+    [Fact]
+    public async Task Settings_AutoSavesPastedClientIdWhenClickingConnectDirectly()
+    {
+        _auth.ClientId = null;
+        _auth.Token = null;
+        await _state.InitializeAsync();
+        var cut = Render<Settings>();
+
+        cut.Find("[data-testid='google-client-id'] input").Input("987654-direct.apps.googleusercontent.com");
+
+        var connectBtn = cut.FindAll("button").First(b => b.TextContent.Contains("Connecter & Synchroniser"));
+        Assert.False(connectBtn.HasAttribute("disabled"), "Le bouton doit s'activer dès la saisie d'un Client ID.");
+
+        await cut.InvokeAsync(() => connectBtn.Click());
+
+        Assert.True(_auth.IsConfigured);
+        Assert.Equal("987654-direct.apps.googleusercontent.com", await _auth.GetClientIdAsync());
+    }
+
+    [Fact]
+    public async Task GoogleIdentityAuthService_StripsWhitespaceAndNewlinesFromClientId()
+    {
+        var bridge = new InMemorySettingsBridge(JSInterop.JSRuntime);
+        var auth = new GoogleIdentityAuthService(bridge);
+
+        await auth.SetClientIdAsync("  123456-abc\r\n\t.apps.googleusercontent.com \u200B ");
+
+        Assert.True(auth.IsConfigured);
+        Assert.Equal("123456-abc.apps.googleusercontent.com", await auth.GetClientIdAsync());
+        Assert.Equal("123456-abc.apps.googleusercontent.com", bridge.Settings["tk_google_client_id"]);
+    }
+
+    private sealed class InMemorySettingsBridge(Microsoft.JSInterop.IJSRuntime js) : BrowserBridgeService(js)
+    {
+        public Dictionary<string, string> Settings { get; } = new(StringComparer.Ordinal);
+
+        public override Task<string?> GetLocalSettingAsync(string key) =>
+            Task.FromResult(Settings.TryGetValue(key, out var val) ? val : null);
+
+        public override Task SetLocalSettingAsync(string key, string value)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                Settings.Remove(key);
+            }
+            else
+            {
+                Settings[key] = value;
+            }
+            return Task.CompletedTask;
+        }
+    }
 }

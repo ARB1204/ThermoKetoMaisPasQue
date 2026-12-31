@@ -17,6 +17,28 @@ public sealed class GoogleIdentityAuthService(BrowserBridgeService bridge) : IGo
     public bool IsSignedIn => !string.IsNullOrWhiteSpace(_accessToken) && DateTimeOffset.UtcNow < _expiresAtUtc;
     public event Action? OnAuthStateChanged;
 
+    public static string NormalizeClientId(string? clientId)
+    {
+        if (string.IsNullOrEmpty(clientId))
+        {
+            return string.Empty;
+        }
+
+        var buffer = new char[clientId.Length];
+        var len = 0;
+        foreach (var ch in clientId)
+        {
+            if (char.IsWhiteSpace(ch) || ch is '\u200B' or '\u200C' or '\u200D' or '\uFEFF')
+            {
+                continue;
+            }
+
+            buffer[len++] = ch;
+        }
+
+        return new string(buffer, 0, len);
+    }
+
     public async Task InitializeAsync()
     {
         if (_initialized)
@@ -24,7 +46,7 @@ public sealed class GoogleIdentityAuthService(BrowserBridgeService bridge) : IGo
             return;
         }
 
-        _clientId = (await bridge.GetLocalSettingAsync(ClientIdStorageKey))?.Trim();
+        _clientId = NormalizeClientId(await bridge.GetLocalSettingAsync(ClientIdStorageKey));
 
         // Capture un éventuel jeton revenu via redirection OAuth (iOS PWA standalone)
         var redirectToken = await bridge.ConsumeRedirectTokenAsync();
@@ -45,7 +67,7 @@ public sealed class GoogleIdentityAuthService(BrowserBridgeService bridge) : IGo
 
     public async Task SetClientIdAsync(string clientId)
     {
-        _clientId = (clientId ?? string.Empty).Trim();
+        _clientId = NormalizeClientId(clientId);
         await bridge.SetLocalSettingAsync(ClientIdStorageKey, _clientId);
         await InvalidateTokenAsync();
     }
