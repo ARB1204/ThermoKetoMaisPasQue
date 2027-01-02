@@ -98,10 +98,17 @@ function Test-IsNoiseTitleHint {
     if ([string]::IsNullOrWhiteSpace($Text)) { return $true }
     $t = $Text.Trim()
     if ($t -match '(?i)https?://|www\.|@|©|\b[a-z0-9-]+\.(?:fr|com|es|net|org)\b') { return $true }
-    if ($t -match '(?i)^(?:vorwerk|thermomix|sommaire|table\s+des|chapitre|chapter|tous\s+droits|recettes?\s+de\s+cuisine)') { return $true }
+    if ($t -match '(?i)^[\*\°•\|:\-\s]*(?:vorwerk|thermomix|sommaire|table\s+des|chapitre|chapter|tous\s+droits|recettes?\s+de\s+cuisine|conseils?|astuces?|variantes?|sugerencias?|notas?|tiempo\b|temps\b|famille\s+gastronomique)') { return $true }
     $slug = ConvertTo-RecipeSlug $t
     if (-not $slug) { return $true }
-    if ($slug -in @('entrees','entrees-soupes','entrees-et-soupes','plats','plats-principaux','desserts','desserts-boissons','boissons','soupes','sauces','pains','pains-pates','aperitifs','accompagnements')) {
+    if ($slug -in @(
+        'entrees','entrees-soupes','entrees-et-soupes','plats','plats-principaux','desserts','desserts-boissons',
+        'boissons','soupes','sauces','pains','pains-pates','aperitifs','accompagnements','conseils','conseil',
+        'italie','espagne','france','maroc','grece','inde','chine','japon','mexique','thailande','liban',
+        'turquie','allemagne','portugal','bresil','etats-unis','russie','pologne','suede','australie','tunisie',
+        'vietnam','coree','perou','argentine','belgique','suisse','autriche','angleterre','irlande','ecosse',
+        'mediterranee','asie','europe','afrique','amerique','moyen-orient','italia','espana','francia','polonia'
+    )) {
         return $true
     }
     return $false
@@ -114,12 +121,19 @@ function Measure-CandidateRecipeScore {
         [bool]$CandTitleIsNoise = $false,
         [System.Collections.Generic.HashSet[string]]$CandTitleToks,
         [System.Collections.Generic.HashSet[string]]$CandAllToks,
+        [string]$RecId = '',
         [string]$RecSlug,
         [System.Collections.Generic.HashSet[string]]$RecTitleToks,
+        [System.Collections.Generic.HashSet[string]]$RecIdToks = $null,
         [System.Collections.Generic.HashSet[string]]$RecIngToks
     )
-    if (-not $CandTitleIsNoise -and $RecSlug -and $CandSlug -and ($RecSlug -eq $CandSlug -or ($RecSlug.Length -ge 10 -and $CandSlug.Contains($RecSlug)))) {
-        return 1.25
+    if (-not $CandTitleIsNoise -and $CandSlug) {
+        if ($RecSlug -and ($RecSlug -eq $CandSlug -or ($RecSlug.Length -ge 10 -and $CandSlug.Contains($RecSlug)))) {
+            return 1.25
+        }
+        if ($RecId -and ($RecId -eq $CandSlug -or ($RecId.Length -ge 10 -and $CandSlug.Contains($RecId)))) {
+            return 1.25
+        }
     }
 
     $ingScore = 0.0
@@ -132,26 +146,49 @@ function Measure-CandidateRecipeScore {
     $hasValidTitleHint = (-not $CandTitleIsNoise) -and ($CandTitleToks.Count -gt 0)
 
     $hintTitleScore = 0.0
-    if ($RecTitleToks.Count -gt 0 -and $hasValidTitleHint) {
-        $inter = Get-SetIntersectionCount $RecTitleToks $CandTitleToks
-        if ($inter -gt 0) {
-            $recall = [double]$inter / $RecTitleToks.Count
-            $precision = [double]$inter / $CandTitleToks.Count
-            $hintTitleScore = (2.0 * $recall * $precision) / ($recall + $precision)
+    if ($hasValidTitleHint) {
+        if ($RecTitleToks.Count -gt 0) {
+            $inter = Get-SetIntersectionCount $RecTitleToks $CandTitleToks
+            if ($inter -gt 0) {
+                $recall = [double]$inter / $RecTitleToks.Count
+                $precision = [double]$inter / $CandTitleToks.Count
+                $hintTitleScore = (2.0 * $recall * $precision) / ($recall + $precision)
+            }
+        }
+        if ($null -ne $RecIdToks -and $RecIdToks.Count -gt 0) {
+            $interId = Get-SetIntersectionCount $RecIdToks $CandTitleToks
+            if ($interId -gt 0) {
+                $recallId = [double]$interId / $RecIdToks.Count
+                $precisionId = [double]$interId / $CandTitleToks.Count
+                $idHintScore = (2.0 * $recallId * $precisionId) / ($recallId + $precisionId)
+                if ($idHintScore -gt $hintTitleScore) { $hintTitleScore = $idHintScore }
+            }
         }
     }
 
     $textTitleScore = 0.0
-    if (-not $hasValidTitleHint -and $RecTitleToks.Count -gt 0 -and $CandAllToks.Count -gt 0) {
+    if (-not $hasValidTitleHint -and $CandAllToks.Count -gt 0) {
         if ($RecSlug.Length -ge 8 -and $CandAllSlug -and ("-$CandAllSlug-").Contains("-$RecSlug-")) {
             if ($RecTitleToks.Count -ge 2 -or $ingScore -ge 0.33) {
                 $textTitleScore = 0.95
             }
         }
-        if ($textTitleScore -eq 0.0) {
+        if ($textTitleScore -eq 0.0 -and $RecId.Length -ge 8 -and $CandAllSlug -and ("-$CandAllSlug-").Contains("-$RecId-")) {
+            if (($null -ne $RecIdToks -and $RecIdToks.Count -ge 2) -or $ingScore -ge 0.33) {
+                $textTitleScore = 0.95
+            }
+        }
+        if ($textTitleScore -eq 0.0 -and $RecTitleToks.Count -gt 0) {
             $interAll = Get-SetIntersectionCount $RecTitleToks $CandAllToks
             if ($interAll -gt 0 -and ($RecTitleToks.Count -ge 2 -or $ingScore -ge 0.33)) {
                 $textTitleScore = 0.72 * ([double]$interAll / $RecTitleToks.Count)
+            }
+        }
+        if ($null -ne $RecIdToks -and $RecIdToks.Count -gt 0) {
+            $interIdAll = Get-SetIntersectionCount $RecIdToks $CandAllToks
+            if ($interIdAll -gt 0 -and ($RecIdToks.Count -ge 2 -or $ingScore -ge 0.33)) {
+                $idTextScore = 0.72 * ([double]$interIdAll / $RecIdToks.Count)
+                if ($idTextScore -gt $textTitleScore) { $textTitleScore = $idTextScore }
             }
         }
     }
@@ -206,6 +243,7 @@ function Resolve-PhotoRecipeMatches {
             Id        = $rid
             Slug      = ConvertTo-RecipeSlug $rTitle
             TitleToks = Get-CulinaryTokens $rTitle
+            IdToks    = Get-CulinaryTokens $rid
             IngToks   = $ingToks
         })
     }
@@ -213,7 +251,7 @@ function Resolve-PhotoRecipeMatches {
     $pairs = [System.Collections.Generic.List[object]]::new()
     foreach ($pc in $preCands) {
         foreach ($pr in $preRecipes) {
-            $sc = Measure-CandidateRecipeScore -CandSlug $pc.Slug -CandAllSlug $pc.AllSlug -CandTitleIsNoise $pc.TitleIsNoise -CandTitleToks $pc.TitleToks -CandAllToks $pc.AllToks -RecSlug $pr.Slug -RecTitleToks $pr.TitleToks -RecIngToks $pr.IngToks
+            $sc = Measure-CandidateRecipeScore -CandSlug $pc.Slug -CandAllSlug $pc.AllSlug -CandTitleIsNoise $pc.TitleIsNoise -CandTitleToks $pc.TitleToks -CandAllToks $pc.AllToks -RecId $pr.Id -RecSlug $pr.Slug -RecTitleToks $pr.TitleToks -RecIdToks $pr.IdToks -RecIngToks $pr.IngToks
             if ($sc -ge $MinScore) {
                 $pairs.Add([pscustomobject]@{ Score = $sc; CandIndex = $pc.Index; RecipeId = $pr.Id; Cand = $pc.Cand })
             }
@@ -410,9 +448,11 @@ function Invoke-BookPhotoExtraction {
         } elseif ($ext -eq '.pdf' -and $PdfHelperPath -and (Test-Path -LiteralPath $PdfHelperPath)) {
             $tmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ("tk-pdfph-" + [guid]::NewGuid())
             New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
-            $helperOut = (& $PdfHelperPath extract-photos $BookPath $tmpDir 2>&1) -join "`n"
+            $stderrPath = Join-Path $tmpDir '.pdf_helper.stderr.log'
+            $helperOut = (& $PdfHelperPath extract-photos $BookPath $tmpDir 2>$stderrPath) -join "`n"
             if ($LASTEXITCODE -ne 0) {
-                throw "pdf_helper extract-photos a échoué (code $LASTEXITCODE) : $helperOut"
+                $errDetail = if (Test-Path -LiteralPath $stderrPath) { ([System.IO.File]::ReadAllText($stderrPath)).Trim() } else { '' }
+                throw "pdf_helper extract-photos a échoué (code $LASTEXITCODE) : $errDetail $helperOut"
             }
             if ($helperOut) {
                 $parsed = ConvertFrom-Json -InputObject $helperOut -AsHashtable -Depth 8

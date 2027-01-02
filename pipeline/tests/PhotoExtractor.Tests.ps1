@@ -215,4 +215,70 @@ Describe 'PhotoExtractor' {
         Assert-False ($matches.ContainsKey('sauce-buffalo')) 'Dark Chocolate Brownies photo must never match Sauce Buffalo'
         Assert-False ($matches.ContainsKey('mille-feuille-cacao')) 'Sangria photo must never match Mille-feuille au cacao'
     }
+
+    It 'ignores CoreGraphics stderr noise from pdf_helper when stdout emits valid JSON' {
+        $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("tk-phstderr-" + [guid]::NewGuid())
+        New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+        try {
+            $recipesPath = Join-Path $tmp 'recipes.json'
+            $rec = ConvertTo-NormalizedRecipe -RawRecipe @{
+                title = 'Bisque de crevettes'; isKeto = $true; servings = 4; prepTimeMin = 10; cookTimeMin = 20
+                ingredients = @(@{ name = 'Crevettes'; qty = 400; unit = 'g' }, @{ name = 'Crème'; qty = 100; unit = 'ml' })
+                steps = @(@{ instruction = 'Cuire'; timeSec = 600; temp = '100°C'; speed = '2'; reverse = $false })
+            } -Source 'A table avec Thermomix' -NotebookTag 'Notebook TMX'
+            [void](Add-RecipesAtomic -RecipesPath $recipesPath -NewRecipes @($rec))
+
+            $fakePdf = Join-Path $tmp 'A table avec Thermomix.pdf'
+            [System.IO.File]::WriteAllText($fakePdf, '%PDF-1.4')
+            $samplePng = Join-Path $tmp 'src.png'
+            [System.IO.File]::WriteAllBytes($samplePng, (New-ValidPngBytes -Width 400 -Height 300))
+
+            $noisyHelper = Join-Path $tmp 'noisy_pdf_helper.sh'
+            $scriptBody = @"
+#!/bin/sh
+echo 'CoreGraphics PDF has logged an error. Set environment variable "CG_PDF_VERBOSE" to learn more.' >&2
+cp '$samplePng' "`$3/p014_full.png"
+printf '{"mode":"scanned","candidates":[{"file":"p014_full.png","page":14,"w":400,"h":300,"titleHints":"Bisque de crevettes","nearbyText":"Bisque de crevettes 400 g crevettes creme","mode":"full_photo"}],"errors":{}}\n'
+exit 0
+"@
+            [System.IO.File]::WriteAllText($noisyHelper, $scriptBody)
+            & /bin/chmod +x $noisyHelper
+
+            $res = Invoke-BookPhotoExtraction -BookPath $fakePdf -SourceName 'A table avec Thermomix' -RecipesPath $recipesPath -PhotosDir (Join-Path $tmp 'photos') -PdfHelperPath $noisyHelper
+            Assert-Equal $res.Candidates 1
+            Assert-Equal $res.Matched 1
+            Assert-Equal $res.Saved 1
+        } finally {
+            if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+    }
+
+    It 'matches candidate title against recipe id slug when localized title differs' {
+        $cands = @(
+            [pscustomobject]@{
+                SourceName = 'Aux gouts du monde'
+                MemberName = 'p023_crop.jpg'
+                ImageBytes = [byte[]]@(1, 2)
+                Width = 1500; Height = 1700
+                NearbyTitle = 'PENNE ALLA PUTTANESCA'
+                NearbyText = 'PENNE ALLA PUTTANESCA tomates olives capres anchois ail'
+            },
+            [pscustomobject]@{
+                SourceName = 'Arroces de Levante'
+                MemberName = 'p013_full.jpg'
+                ImageBytes = [byte[]]@(3, 4)
+                Width = 1150; Height = 1600
+                NearbyTitle = 'Arroz con bogavante'
+                NearbyText = 'Arroz con bogavante 200 g de arroz gambas tomate pimenton'
+            }
+        )
+        $recipes = @(
+            @{ id = 'penne-alla-puttanesca'; title = "Penne à l'italienne"; ingredients = @(@{ name = 'Penne' }, @{ name = 'Olives' }, @{ name = 'Tomates' }) },
+            @{ id = 'arroz-con-bogavante'; title = 'Riz aux coquillages'; ingredients = @(@{ name = 'Riz' }, @{ name = 'Crevettes' }, @{ name = 'Tomate' }) }
+        )
+
+        $matches = Resolve-PhotoRecipeMatches -Candidates $cands -Recipes $recipes -MinScore 0.48
+        Assert-True ($matches.ContainsKey('penne-alla-puttanesca')) 'Expected penne-alla-puttanesca to match via recipe id slug'
+        Assert-True ($matches.ContainsKey('arroz-con-bogavante')) 'Expected arroz-con-bogavante to match via recipe id slug'
+    }
 }

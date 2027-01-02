@@ -156,6 +156,42 @@ Describe 'PdfHelper' {
             Assert-Equal @($parsed3.candidates).Count 1
             Assert-Equal $parsed3.candidates[0].titleHints 'Guacamole'
         }
+
+        It 'skips country headers, Spanish timing lines, and ingredient lines to find the recipe title' {
+            $esPdf = Join-Path $tmp 'es_header_photo.pdf'
+            $w = 120; $h = 100
+            $rawPixels = [byte[]]::new($w * $h)
+            for ($i = 0; $i -lt $rawPixels.Length; $i++) { $rawPixels[$i] = [byte](($i % 180) + 30) }
+            $pageText = "BT /F1 12 Tf 50 760 Td (22 ITALIE) Tj 0 -18 Td (TIEMPO CON THERMOMIX: 40 M) Tj 0 -18 Td ((para 4 personas)) Tj 0 -18 Td (150 g de acelga) Tj 0 -18 Td (Arroz con acelgas) Tj 0 -18 Td (1 Ponga en el vaso las acelgas y trocee) Tj ET`nq 120 0 0 100 50 400 cm /Im1 Do Q"
+
+            $ms = [System.IO.MemoryStream]::new()
+            $writeAscii = { param([string]$s) $b = [System.Text.Encoding]::ASCII.GetBytes($s); $ms.Write($b, 0, $b.Length) }
+            & $writeAscii "%PDF-1.4`n"
+            $offs = [System.Collections.Generic.List[int]]::new()
+            $addObj = { param([string]$body) $offs.Add([int]$ms.Position); & $writeAscii $body }
+            & $addObj "1 0 obj`n<< /Type /Catalog /Pages 2 0 R >>`nendobj`n"
+            & $addObj "2 0 obj`n<< /Type /Pages /Kids [3 0 R] /Count 1 >>`nendobj`n"
+            & $addObj "3 0 obj`n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> /XObject << /Im1 6 0 R >> >> /Contents 5 0 R >>`nendobj`n"
+            & $addObj "4 0 obj`n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>`nendobj`n"
+            & $addObj "5 0 obj`n<< /Length $($pageText.Length) >>`nstream`n$pageText`nendstream`nendobj`n"
+            $offs.Add([int]$ms.Position)
+            & $writeAscii "6 0 obj`n<< /Type /XObject /Subtype /Image /Width $w /Height $h /ColorSpace /DeviceGray /BitsPerComponent 8 /Length $($rawPixels.Length) >>`nstream`n"
+            $ms.Write($rawPixels, 0, $rawPixels.Length)
+            & $writeAscii "`nendstream`nendobj`n"
+            $xrefPos = [int]$ms.Position
+            & $writeAscii "xref`n0 $($offs.Count + 1)`n0000000000 65535 f `n"
+            foreach ($o in $offs) { & $writeAscii ("{0:D10} 00000 n `n" -f $o) }
+            & $writeAscii "trailer`n<< /Size $($offs.Count + 1) /Root 1 0 R >>`nstartxref`n$xrefPos`n%%EOF`n"
+            [System.IO.File]::WriteAllBytes($esPdf, $ms.ToArray())
+            $ms.Dispose()
+
+            $photosOut4 = Join-Path $tmp 'photos_es_out'
+            $json4 = (& $binPath extract-photos $esPdf $photosOut4) -join "`n"
+            Assert-Equal $LASTEXITCODE 0
+            $parsed4 = ConvertFrom-Json -InputObject $json4 -AsHashtable
+            Assert-Equal @($parsed4.candidates).Count 1
+            Assert-Equal $parsed4.candidates[0].titleHints 'Arroz con acelgas'
+        }
     } finally {
         if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
     }

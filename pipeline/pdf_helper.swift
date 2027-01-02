@@ -430,53 +430,152 @@ func collectXObjectImages(from dict: CGPDFDictionaryRef, pageNum: Int, depth: In
     results.append(contentsOf: collected)
 }
 
+let titleNoisePrefixes = [
+    "calories", "lipides", "glucides", "protéines", "proteines", "portions", "pour ",
+    "para ", "(para ", "préparation", "preparation", "ingrédients", "ingredients", "ingredientes",
+    "preparación", "preparacion", "cuisson", "temps ", "tiempo ", "tiempo:", "attente", "repos",
+    "chapitre", "chapter", "capítulo", "capitulo", "page ", "tous droits",
+    "recettes de cuisine", "sommaire", "table des", "voir recette", "vorwerk", "thermomix",
+    "conseil", "astuce", "variante", "sugerencia", "nota:", "bon à savoir", "bon a savoir",
+    "ustensiles", "matériel", "materiel", "famille gastronomique", "lt.", "lg.", "capitale"
+]
+
+let titleSectionOrCountryHeaders: Set<String> = [
+    "entrées", "entrees", "entrées & soupes", "entrees & soupes", "entrées et soupes",
+    "plats", "plats principaux", "desserts", "desserts & boissons", "desserts et boissons",
+    "boissons", "soupes", "soupes & potages", "sauces", "pains", "pains & pâtes",
+    "pains et pâtes", "apéritifs", "aperitifs", "accompagnements", "basiques",
+    "entrantes", "postres", "bebidas", "sopas", "panes", "masas", "pescados", "carnes",
+    "italie", "espagne", "france", "maroc", "grèce", "grece", "inde", "chine", "japon",
+    "mexique", "thaïlande", "thailande", "liban", "turquie", "allemagne", "portugal",
+    "brésil", "bresil", "états-unis", "etats-unis", "russie", "pologne", "suède", "suede",
+    "australie", "tunisie", "vietnam", "corée", "coree", "pérou", "perou", "argentine",
+    "belgique", "suisse", "autriche", "angleterre", "royaume-uni", "irlande", "écosse", "ecosse",
+    "algérie", "algerie", "égypte", "egypte", "israël", "israel", "syrie", "iran", "indonésie",
+    "indonesie", "malaisie", "canada", "québec", "quebec", "antilles", "réunion", "reunion",
+    "méditerranée", "mediterranee", "asie", "europe", "afrique", "amérique", "amerique",
+    "orient", "moyen-orient", "scandinavie", "maghreb", "caraïbes", "caraibes",
+    "italia", "españa", "espana", "francia", "alemania", "polonia", "méxico", "mexico"
+]
+
+func cleanCandidateTitleLine(_ line: String) -> String? {
+    let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { return nil }
+    let rawLow = trimmed.lowercased()
+    if rawLow.contains("http://") || rawLow.contains("https://") || rawLow.contains("www.")
+        || rawLow.contains("@") || rawLow.contains("©")
+        || rawLow.range(of: #"\b[a-z0-9-]+\.(?:fr|com|es|net|org)\b"#, options: .regularExpression) != nil {
+        return nil
+    }
+    // Skip ingredient quantity lines (e.g. "150 g de acelga", "2 œufs", "1 cucharadita de pimentón", "I plaque à pâtisserie")
+    if rawLow.range(of: #"^(?:\d+(?:[.,/\s-]\d+)?|[iIl1]\s|½|¼|¾)\s*(?:g|kg|mg|ml|cl|dl|l|cs|cc|c\.|cucharad|taza|diente|gousse|tranche|pinc|verre|bol|bo[îi]te|sachet|paquet|brin|feuille|branche|morceau|filet|pi[eè]ce|plaque|oz|lb|cup|tbsp|tsp)\b"#, options: .regularExpression) != nil {
+        return nil
+    }
+    // Skip numbered recipe instruction steps (e.g. "1 Ponga en el vaso...", "2. Mettre l'eau...")
+    if rawLow.range(of: #"^\d+[\.\)]?\s+(?:ponga|añada|incorpore|agregue|prepare|cubra|pele|vuelque|mettre|ajoutez|ajouter|versez|verser|mixez|mixer|faire|couper|cuire|préchauff|place|add|mix|cook)\b"#, options: .regularExpression) != nil {
+        return nil
+    }
+
+    let cleaned = trimmed
+        .replacingOccurrences(of: #"^[\*\°•\|:\-\s]+"#, with: "", options: .regularExpression)
+        .replacingOccurrences(of: #"^\d+(?:[\.\-]\d+)*[\.\)\-:\|\s]+"#, with: "", options: .regularExpression)
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    guard cleaned.count >= 3 && cleaned.count <= 95 else { return nil }
+
+    let letterCount = cleaned.unicodeScalars.filter { CharacterSet.letters.contains($0) }.count
+    guard letterCount >= 3 else { return nil }
+
+    let low = cleaned.lowercased()
+    if titleNoisePrefixes.contains(where: { low.hasPrefix($0) }) { return nil }
+
+    let bannerNormalized = low
+        .replacingOccurrences(of: #"[\s\|/·•]+(?:[iI\|])?$"#, with: "", options: .regularExpression)
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    if titleSectionOrCountryHeaders.contains(bannerNormalized) { return nil }
+
+    return cleaned
+}
+
 func pickNearbyTitleHint(from text: String) -> String {
     let lines = text
         .components(separatedBy: .newlines)
         .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         .filter { !$0.isEmpty }
-    let noisePrefixes = [
-        "calories", "lipides", "glucides", "protéines", "proteines", "portions", "pour ",
-        "préparation", "preparation", "ingrédients", "ingredients", "ingredientes",
-        "preparación", "preparacion", "cuisson", "temps ", "attente", "repos",
-        "chapitre", "chapter", "capítulo", "capitulo", "page ", "tous droits",
-        "recettes de cuisine", "sommaire", "table des", "voir recette", "vorwerk", "thermomix"
-    ]
-    let sectionHeaders: Set<String> = [
-        "entrées", "entrees", "entrées & soupes", "entrees & soupes", "entrées et soupes",
-        "plats", "plats principaux", "desserts", "desserts & boissons", "desserts et boissons",
-        "boissons", "soupes", "soupes & potages", "sauces", "pains", "pains & pâtes",
-        "pains et pâtes", "apéritifs", "aperitifs", "accompagnements", "basiques",
-        "entrantes", "postres", "bebidas", "sopas", "panes", "masas", "pescados", "carnes"
-    ]
-
-    for line in lines.prefix(12) {
-        let rawLow = line.lowercased()
-        if rawLow.contains("http://") || rawLow.contains("https://") || rawLow.contains("www.")
-            || rawLow.contains("@") || rawLow.contains("©")
-            || rawLow.range(of: #"\b[a-z0-9-]+\.(?:fr|com|es|net|org)\b"#, options: .regularExpression) != nil {
-            continue
+    for line in lines.prefix(28) {
+        if let cleaned = cleanCandidateTitleLine(line) {
+            return cleaned
         }
-
-        let cleaned = line
-            .replacingOccurrences(of: #"^\d+(?:[\.\-]\d+)*[\.\)\-:\s]+"#, with: "", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard cleaned.count >= 3 && cleaned.count <= 95 else { continue }
-
-        let letterCount = cleaned.unicodeScalars.filter { CharacterSet.letters.contains($0) }.count
-        guard letterCount >= 3 else { continue }
-
-        let low = cleaned.lowercased()
-        if noisePrefixes.contains(where: { low.hasPrefix($0) }) { continue }
-
-        let bannerNormalized = low
-            .replacingOccurrences(of: #"[\s\|/·•]+(?:[iI\|])?$"#, with: "", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        if sectionHeaders.contains(bannerNormalized) { continue }
-
-        return cleaned
     }
     return ""
+}
+
+func pickTitleHintFromBoxes(_ boxes: [VisionTextBox], fallbackText: String) -> String {
+    if boxes.count >= 4 {
+        let sortedHeights = boxes.map { $0.height }.sorted()
+        let medianH = sortedHeights[sortedHeights.count / 2]
+        let minHeadlineH = max(0.018, medianH * 1.32)
+
+        // Group top-region large boxes into visual lines
+        let topLarge = boxes.filter { $0.topY < 0.42 && $0.height >= minHeadlineH }
+        if !topLarge.isEmpty {
+            let byY = topLarge.sorted { $0.topY < $1.topY }
+            var lineGroups: [[VisionTextBox]] = []
+            for box in byY {
+                if var last = lineGroups.last, let first = last.first, abs(first.topY - box.topY) <= max(0.014, first.height * 0.65) {
+                    last.append(box)
+                    lineGroups[lineGroups.count - 1] = last
+                } else {
+                    lineGroups.append([box])
+                }
+            }
+
+            var validLines: [(text: String, topY: CGFloat, bottomY: CGFloat, height: CGFloat)] = []
+            for grp in lineGroups {
+                let text = grp.sorted { $0.minX < $1.minX }.map { $0.text }.joined(separator: " ")
+                if let cleaned = cleanCandidateTitleLine(text) {
+                    let topY = grp.map { $0.topY }.min() ?? 0
+                    let bottomY = grp.map { $0.topY + $0.height }.max() ?? 0
+                    let avgH = grp.map { $0.height }.reduce(0, +) / CGFloat(grp.count)
+                    validLines.append((cleaned, topY, bottomY, avgH))
+                }
+            }
+
+            if let first = validLines.first {
+                var combined = first.text
+                var prevBottom = first.bottomY
+                for next in validLines.dropFirst().prefix(2) {
+                    if (next.topY - prevBottom) <= max(0.025, first.height * 1.6) && (combined.count + 1 + next.text.count) <= 95 {
+                        combined += " " + next.text
+                        prevBottom = next.bottomY
+                    } else {
+                        break
+                    }
+                }
+                return combined
+            }
+        }
+    }
+    return pickNearbyTitleHint(from: fallbackText)
+}
+
+func looksLikeRecipePage(_ text: String) -> Bool {
+    guard text.count >= 320 else { return false }
+    let low = text.lowercased()
+    var cues = 0
+    let patterns = [
+        #"\b\d+\s*(?:g|kg|ml|cl|dl|l)\b"#,
+        #"\b(?:vitesse|velocidad|varoma|thermomix)\b"#,
+        #"\b(?:ingr[eé]dients?|ingredientes?|pr[eé]paration|preparaci[oó]n)\b"#,
+        #"\b\d+\s*(?:min|mn|minutos?|sec|segundos?)\b"#,
+        #"\b(?:pour\s+\d|para\s+\d|cuill[eè]re|cucharad|gousse|diente)\b"#
+    ]
+    for pat in patterns {
+        if low.range(of: pat, options: .regularExpression) != nil {
+            cues += 1
+            if cues >= 2 { return true }
+        }
+    }
+    return false
 }
 
 // MARK: - Scanned PDF Photo Detector (Phase 2 — Apple Vision)
@@ -855,6 +954,7 @@ func runExtractPhotos(args: [String]) -> Never {
     try? FileManager.default.createDirectory(at: outDirURL, withIntermediateDirectories: true)
 
     var nativeTexts: [Int: String] = [:]
+    var pageRatios: [Int: Double] = [:]
     var rawEmbedded: [RawEmbeddedImage] = []
     var errorsOut: [String: String] = [:]
     var scannedPageCount = 0
@@ -864,6 +964,12 @@ func runExtractPhotos(args: [String]) -> Never {
             errorsOut[String(pageNum)] = "Page out of range"
             continue
         }
+        let bounds = page.bounds(for: .mediaBox)
+        let rot = ((page.rotation % 360) + 360) % 360
+        let pw = Double((rot == 90 || rot == 270) ? bounds.height : bounds.width)
+        let ph = Double((rot == 90 || rot == 270) ? bounds.width : bounds.height)
+        pageRatios[pageNum] = ph > 0 ? (pw / ph) : 0.72
+
         let txt = (page.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         nativeTexts[pageNum] = txt
         if needsOCR(txt, minChars: 40) { scannedPageCount += 1 }
@@ -877,7 +983,20 @@ func runExtractPhotos(args: [String]) -> Never {
     for img in rawEmbedded { freq[img.sigKey, default: 0] += 1 }
     let uniqueEmbedded = rawEmbedded.filter { (freq[$0.sigKey] ?? 0) <= 2 }
 
-    let isMostlyScanned = pageNumbers.count > 0 && Double(scannedPageCount) / Double(pageNumbers.count) >= 0.65
+    // Detect searchable scanned PDFs (every page is a full-page scan image with an embedded OCR layer)
+    var fullPageScanPages = Set<Int>()
+    for img in uniqueEmbedded {
+        let isLarge = (img.width >= 650 && img.height >= 850) || (img.width >= 850 && img.height >= 650)
+        if isLarge {
+            let imgRatio = Double(img.width) / Double(max(1, img.height))
+            let pRatio = pageRatios[img.page] ?? 0.72
+            if abs(imgRatio - pRatio) / max(0.1, pRatio) <= 0.25 {
+                fullPageScanPages.insert(img.page)
+            }
+        }
+    }
+    let isSearchableScanned = pageNumbers.count >= 4 && Double(fullPageScanPages.count) / Double(pageNumbers.count) >= 0.65
+    let isMostlyScanned = pageNumbers.count > 0 && (Double(scannedPageCount) / Double(pageNumbers.count) >= 0.65 || isSearchableScanned)
 
     // Phase 1: Native embedded XObject photos (when book has native text & embedded photos)
     if !uniqueEmbedded.isEmpty && !isMostlyScanned {
@@ -932,6 +1051,7 @@ func runExtractPhotos(args: [String]) -> Never {
         let page: Int
         let kind: String
         let text: String
+        let boxes: [VisionTextBox]
         let crops: [(file: String, w: Int, h: Int, title: String, mode: String)]
     }
 
@@ -1022,7 +1142,7 @@ func runExtractPhotos(args: [String]) -> Never {
                     }
                 }
 
-                scannedResults[pageNum] = ScannedPageResult(page: pageNum, kind: pageKind, text: text, crops: crops)
+                scannedResults[pageNum] = ScannedPageResult(page: pageNum, kind: pageKind, text: text, boxes: boxes, crops: crops)
             }
         }
     }
@@ -1033,7 +1153,9 @@ func runExtractPhotos(args: [String]) -> Never {
         for crop in res.crops {
             var titleHint = crop.title
             var nearbyText = res.text
-            if crop.mode == "full_photo" {
+            let needsNeighborRecipe = (crop.mode == "full_photo") || (crop.mode == "mixed_photo" && !looksLikeRecipePage(res.text))
+
+            if needsNeighborRecipe {
                 if let ptr = pointers[pageNum - 1], ptr.0 == "next" {
                     titleHint = ptr.1
                     nearbyText = scannedResults[pageNum - 1]?.text ?? ""
@@ -1041,16 +1163,32 @@ func runExtractPhotos(args: [String]) -> Never {
                     titleHint = ptr.1
                     nearbyText = scannedResults[pageNum + 1]?.text ?? ""
                 } else {
+                    var matchedNeighbor: ScannedPageResult? = nil
+                    // First pass: prefer facing page that genuinely contains a recipe
                     for neighbor in [pageNum - 1, pageNum + 1] {
-                        if let nt = scannedResults[neighbor]?.text, nt.count >= 80 {
-                            titleHint = pickNearbyTitleHint(from: nt)
-                            nearbyText = nt
+                        if let nr = scannedResults[neighbor], looksLikeRecipePage(nr.text) {
+                            matchedNeighbor = nr
                             break
                         }
                     }
+                    // Second pass for pure full_photo: fall back to any substantial neighbor text
+                    if matchedNeighbor == nil && crop.mode == "full_photo" {
+                        for neighbor in [pageNum - 1, pageNum + 1] {
+                            if let nr = scannedResults[neighbor], nr.text.count >= 80 {
+                                matchedNeighbor = nr
+                                break
+                            }
+                        }
+                    }
+                    if let nr = matchedNeighbor {
+                        titleHint = pickTitleHintFromBoxes(nr.boxes, fallbackText: nr.text)
+                        nearbyText = nr.text
+                    } else if crop.mode == "mixed_photo" && titleHint.isEmpty {
+                        titleHint = pickTitleHintFromBoxes(res.boxes, fallbackText: res.text)
+                    }
                 }
             } else if crop.mode == "mixed_photo" && titleHint.isEmpty {
-                titleHint = pickNearbyTitleHint(from: res.text)
+                titleHint = pickTitleHintFromBoxes(res.boxes, fallbackText: res.text)
             } else if crop.mode == "quad_card" {
                 nearbyText = titleHint
             }

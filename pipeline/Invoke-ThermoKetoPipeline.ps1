@@ -259,7 +259,7 @@ function Get-PdfBatchUnits {
     $startPage = $StartIndex + 1
     $endPage = $EndIndex + 1
     $spec = if ($startPage -eq $endPage) { "$startPage" } else { "$startPage-$endPage" }
-    $json = (& $PdfHelperPath extract-text $PdfPath $spec) -join "`n"
+    $json = (& $PdfHelperPath extract-text $PdfPath $spec 2>$null) -join "`n"
     if ($LASTEXITCODE -ne 0 -or -not $json) {
         throw "pdf_helper extract-text a échoué sur $PdfPath ($spec)"
     }
@@ -423,7 +423,7 @@ function Invoke-PipelineSingleFile {
                 if ($hasPdfInfoInvoker) {
                     $totalUnits = [int](& $Context.PdfInfoInvoker $Item.FullPath)
                 } else {
-                    $infoJson = (& $Context.PdfHelperPath info $Item.FullPath) -join "`n"
+                    $infoJson = (& $Context.PdfHelperPath info $Item.FullPath 2>$null) -join "`n"
                     if ($LASTEXITCODE -ne 0 -or -not $infoJson) { throw 'Impossible de lire les métadonnées PDF.' }
                     $infoObj = ConvertFrom-Json -InputObject $infoJson -AsHashtable
                     $totalUnits = [int]$infoObj['pageCount']
